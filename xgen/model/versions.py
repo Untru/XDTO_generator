@@ -45,9 +45,11 @@ def compatibility(xml_version: str) -> tuple[str | None, str | None]:
     return item.get("compatibility"), item.get("extension_compatibility")
 
 
-def profile(platform_version: str) -> dict:
-    """Модель и формат выгрузки для установленной платформы."""
-    model = xdto.XDToModel.from_platform_bin(platform.find(platform_version))
+def profile(platform_version: str, *, source: str = "platform",
+            edt_dir=None) -> dict:
+    """Модель и формат выгрузки для установленной платформы или EDT."""
+    model = xdto.XDToModel.from_source(
+        platform_version, source=source, edt_dir=edt_dir)
     return {
         "platform": platform_version,
         "xml": xml_version(platform_version),
@@ -58,8 +60,25 @@ def profile(platform_version: str) -> dict:
     }
 
 
-def installed() -> list[dict]:
-    """Все установленные платформы с профилем (без загрузки дважды)."""
+def installed(*, source: str = "platform", edt_dir=None) -> list[dict]:
+    """Все установленные платформы (или семейства EDT) с профилем."""
+    if source == "edt":
+        from . import edt
+
+        try:
+            versions = list(reversed(edt.available_families(edt_dir)))
+        except edt.EdtError as error:
+            return [{"platform": "EDT", "xml": None, "error": str(error)}]
+        result = []
+        for version in versions:
+            try:
+                result.append(profile(version, source="edt",
+                                      edt_dir=edt_dir))
+            except Exception as error:  # noqa: BLE001 - показать, а не упасть
+                result.append({"platform": version,
+                               "xml": xml_version(version),
+                               "error": str(error)})
+        return result
     result, seen = [], set()
     for item in platform.describe():
         version = item["version"]

@@ -4,10 +4,36 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from . import defaults, lint, paths, render
+
+
+def _model_source(args):
+    """Выбранный источник XDTO-модели и каталог EDT из аргументов/окружения."""
+    source = (getattr(args, "xdto_source", None)
+              or os.environ.get("XGEN_XDTO_SOURCE", "platform"))
+    edt_dir = getattr(args, "edt_dir", None)
+    if edt_dir is None and os.environ.get("XGEN_EDT_DIR"):
+        edt_dir = Path(os.environ["XGEN_EDT_DIR"])
+    return source, edt_dir
+
+
+def _source_args():
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument(
+        "--xdto-source", choices=("platform", "edt"),
+        default=os.environ.get("XGEN_XDTO_SOURCE", "platform"),
+        help="источник XDTO-модели: ресурсы установленной платформы "
+             "или *.xdto из поставки EDT (XGEN_XDTO_SOURCE)")
+    parser.add_argument(
+        "--edt-dir", type=Path,
+        default=(Path(os.environ["XGEN_EDT_DIR"])
+                 if os.environ.get("XGEN_EDT_DIR") else None),
+        help="каталог поставки EDT (корень, data или plugins; XGEN_EDT_DIR)")
+    return parser
 
 
 def _cmd_lint(args) -> int:
@@ -102,14 +128,24 @@ def _cmd_defaults(args) -> int:
 def _cmd_model(args) -> int:
     from .model import platform, xdto
 
+    source, edt_dir = _model_source(args)
+    version = args.version
+    if source == "edt" and not version and args.bin:
+        version = Path(args.bin).parent.name
     try:
-        binary = Path(args.bin) if args.bin else platform.find(args.version)
-        model = xdto.XDToModel.from_platform_bin(binary)
+        if source == "edt":
+            model = xdto.XDToModel.from_source(
+                version, source="edt", edt_dir=edt_dir)
+            label = "EDT %s" % (version or "latest")
+        else:
+            binary = Path(args.bin) if args.bin else platform.find(version)
+            model = xdto.XDToModel.from_platform_bin(binary)
+            label = binary.parent.name
     except (platform.PlatformError, xdto.ModelError) as error:
         print("ошибка модели: %s" % error, file=sys.stderr)
         return 2
     dangling = model.dangling_types()
-    print("платформа: %s" % binary.parent.name)
+    print("платформа: %s" % label)
     print("видов: %d, перечислений: %d, типов: %d"
           % (len(model.kinds), len(model.enums), len(model.type_names)))
     print("свойств Document: %d" % len(model.properties("Document")))
@@ -356,12 +392,14 @@ def _cmd_verify(args) -> int:
 
 def _cmd_coverage(args) -> int:
     from . import coverage
-    from .model import platform, xdto
+    from .model import edt, platform, xdto
 
+    source, edt_dir = _model_source(args)
     try:
-        model = xdto.XDToModel.from_platform_bin(
-            Path(args.bin) if args.bin else platform.find(args.version))
-    except (platform.PlatformError, xdto.ModelError) as error:
+        model = xdto.XDToModel.from_source(
+            args.version, source=source, edt_dir=edt_dir,
+            binary=Path(args.bin) if args.bin else None)
+    except (edt.EdtError, platform.PlatformError, xdto.ModelError) as error:
         print("нет модели: %s" % error, file=sys.stderr)
         return 2
     if args.set:
@@ -404,7 +442,7 @@ def _cmd_coverage(args) -> int:
 def _cmd_digest(args) -> int:
     from . import digest, generate
     from .cases import variants
-    from .model import platform, xdto
+    from .model import edt, platform, xdto
 
     kinds = list(args.kind)
     if args.all:
@@ -412,9 +450,19 @@ def _cmd_digest(args) -> int:
     if not kinds:
         print("нужен --kind или --all", file=sys.stderr)
         return 2
-    binary = Path(args.bin) if args.bin else platform.find(args.version)
-    version = binary.parent.name
-    model = xdto.XDToModel.from_platform_bin(binary)
+    source, edt_dir = _model_source(args)
+    try:
+        if source == "edt":
+            version = args.version or edt.latest_family(edt_dir)
+            model = xdto.XDToModel.from_source(
+                version, source="edt", edt_dir=edt_dir)
+        else:
+            binary = Path(args.bin) if args.bin else platform.find(args.version)
+            version = binary.parent.name
+            model = xdto.XDToModel.from_platform_bin(binary)
+    except (edt.EdtError, platform.PlatformError, xdto.ModelError) as error:
+        print("нет модели: %s" % error, file=sys.stderr)
+        return 2
     document = digest.compute(
         model, kinds, limit=args.limit, rules=variants.load_rules(),
         platform_version=version, xml_version=args.xml_version)
@@ -435,12 +483,18 @@ def _cmd_digest(args) -> int:
 
 def _cmd_versions(args) -> int:
     from . import generate
-    from .model import versions
+    from .model import edt, platform, versions, xdto
 
-    if args.version:
-        items = [versions.profile(args.version)]
-    else:
-        items = versions.installed()
+    source, edt_dir = _model_source(args)
+    try:
+        if args.version:
+            items = [versions.profile(
+                args.version, source=source, edt_dir=edt_dir)]
+        else:
+            items = versions.installed(source=source, edt_dir=edt_dir)
+    except (edt.EdtError, platform.PlatformError, xdto.ModelError) as error:
+        print("нет профиля версии: %s" % error, file=sys.stderr)
+        return 2
     descriptors = generate.descriptors()
     failed = False
     for item in items:
@@ -462,6 +516,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="xgen", description="Генератор метаданных 1С из XDTO-модели")
     sub = parser.add_subparsers(dest="command", required=True)
+    source_parent = _source_args()
 
     p_lint = sub.add_parser("lint", help="аудит шаблонов-пустышек")
     p_lint.add_argument("--root", type=Path, default=paths.TEMPLATES)
@@ -491,12 +546,14 @@ def main(argv=None) -> int:
     p_defaults.set_defaults(func=_cmd_defaults)
 
     p_versions = sub.add_parser(
-        "versions", help="профили версий: платформа → формат выгрузки")
+        "versions", help="профили версий: платформа → формат выгрузки",
+        parents=[source_parent])
     p_versions.add_argument("--version")
     p_versions.add_argument("--check", action="store_true")
     p_versions.set_defaults(func=_cmd_versions)
 
-    p_model = sub.add_parser("model", help="XDTO-модель платформы")
+    p_model = sub.add_parser("model", help="XDTO-модель платформы",
+                             parents=[source_parent])
     p_model.add_argument("what", choices=("check", "kinds"), default="check",
                          nargs="?")
     p_model.add_argument("--version")
@@ -511,7 +568,8 @@ def main(argv=None) -> int:
     p_schema.add_argument("--out", type=Path)
     p_schema.set_defaults(func=_cmd_schema)
 
-    p_gen = sub.add_parser("gen", help="сборка объектов")
+    p_gen = sub.add_parser("gen", help="сборка объектов",
+                           parents=[source_parent])
     p_gen.add_argument("what", choices=("object", "matrix", "build", "config",
                                         "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
@@ -600,7 +658,8 @@ def main(argv=None) -> int:
     p_verify.add_argument("--isolate", action="store_true")
     p_verify.set_defaults(func=_cmd_verify)
 
-    p_cov = sub.add_parser("coverage", help="карта покрытия по XDTO-модели")
+    p_cov = sub.add_parser("coverage", help="карта покрытия по XDTO-модели",
+                           parents=[source_parent])
     p_cov.add_argument("--version")
     p_cov.add_argument("--bin", type=Path)
     p_cov.add_argument("--json", type=Path, default=Path("out/coverage.json"))
@@ -612,7 +671,8 @@ def main(argv=None) -> int:
     p_cov.set_defaults(func=_cmd_coverage)
 
     p_digest = sub.add_parser(
-        "digest", help="хеш матрицы в памяти и сверка с эталоном")
+        "digest", help="хеш матрицы в памяти и сверка с эталоном",
+        parents=[source_parent])
     p_digest.add_argument("--kind", action="append", default=[])
     p_digest.add_argument("--all", action="store_true")
     p_digest.add_argument("--limit", type=int)

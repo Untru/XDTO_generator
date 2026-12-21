@@ -155,6 +155,31 @@ class XDToModel:
         return cls._parse(documents, sources)
 
     @classmethod
+    def from_edt(cls, edt_dir=None, version: str | None = None):
+        """Модель из XDTO-ресурсов поставки EDT (JAR-плагины платформы)."""
+        from . import edt
+
+        try:
+            documents = edt.documents(edt_dir, version)
+        except edt.EdtError as error:
+            raise ModelError(str(error)) from error
+        return cls.from_documents(documents)
+
+    @classmethod
+    def from_source(cls, version: str | None = None, *,
+                    source: str = "platform", edt_dir=None,
+                    binary: pathlib.Path | None = None):
+        """Модель из выбранного источника: ресурсы платформы или EDT."""
+        if source == "edt":
+            return cls.from_edt(edt_dir, version)
+        if source not in (None, "", "platform"):
+            raise ModelError("неизвестный источник XDTO: %s" % source)
+        from . import platform
+
+        bin_dir = pathlib.Path(binary) if binary else platform.find(version)
+        return cls.from_platform_bin(bin_dir)
+
+    @classmethod
     def from_directory(cls, directory, files=MODEL_FILES):
         """Каталог выгрузки ресурсов платформы (Xdto_Xsd_<версия>)."""
         directory = pathlib.Path(directory)

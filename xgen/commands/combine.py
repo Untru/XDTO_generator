@@ -13,12 +13,13 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 from .. import children, defaults, generate, paths, textio, versioning
 from ..cases import form_fields, helpers, variants
-from ..model import platform, xdto
+from ..model import xdto
 from ..render import det_uuid, template_set
 
 EDS = {"Table", "Cube", "DimensionTable"}
@@ -59,8 +60,11 @@ def build(dst, *, version: str | None = None,
           xml_version: str = "2.20", limit: int | None = None,
           with_forms: bool = True, form_limit: int | None = 2,
           form_parent: str = "Catalog", kinds=None,
-          bodies: bool = False) -> dict:
-    model = xdto.XDToModel.from_platform_bin(platform.find(version))
+          bodies: bool = False, model=None,
+          source: str = "platform", edt_dir=None) -> dict:
+    if model is None:
+        model = xdto.XDToModel.from_source(
+            version, source=source, edt_dir=edt_dir)
     rules = variants.load_rules()
     root = Path(dst)
     objects = []
@@ -163,13 +167,19 @@ def build(dst, *, version: str | None = None,
 
 
 def combine(args) -> int:
+    source = (getattr(args, "xdto_source", None)
+              or os.environ.get("XGEN_XDTO_SOURCE", "platform"))
+    edt_dir = getattr(args, "edt_dir", None)
+    if edt_dir is None and os.environ.get("XGEN_EDT_DIR"):
+        edt_dir = Path(os.environ["XGEN_EDT_DIR"])
     try:
         document = build(args.dst or Path("out/combine"),
                          version=args.version, xml_version=args.xml_version,
                          limit=args.limit,
                          with_forms=not args.no_forms,
                          form_limit=args.form_limit,
-                         kinds=args.kinds, bodies=args.bodies)
+                         kinds=args.kinds, bodies=args.bodies,
+                         source=source, edt_dir=edt_dir)
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("конфигурация не собралась: %s" % error, file=sys.stderr)
         return 2

@@ -27,7 +27,7 @@
 | Литеральные GUID | 0 |
 | Стандартные ТЧ `ChartOfCalculationTypes`, `ChartOfAccounts` | в JSON, 0 литералов |
 | `Configuration` | в JSON: 51 свойство, 38 функций, 7 ClassId; ObjectId генерятся |
-| XDTO-модель | читается из `.res`; проверено на 8.3.26 / 8.3.27 / 8.5.1 / 8.5.4 |
+| XDTO-модель | читается из `.res`; проверено на 8.3.26 / 8.3.27 / 8.5.1 / 8.5.4; альтернативно из EDT `*.xdto` (8.3.8–8.3.27, 8.5.1) |
 | Версии выгрузки | 2.19 (8.3.26), 2.20 (8.3.27), 2.21 (8.5.1), 2.22 (8.5.4, включая `Queue`) |
 | Проба дефолтов | `Catalog`, `Subsystem`, `WebSocketClient`, `ChartOfAccounts`, `Role` + 24 вида |
 | Дочерние объекты | реквизиты и ТЧ: варианты по свойствам ребёнка; формы/макеты — декларация + файл |
@@ -59,6 +59,28 @@ python -m xgen gen pair --kind all
 `combine` — устаревший алиас `matrix`, `pairs` — алиас `pair`.
 `pair-case` — низкоуровневый один кейс свойства (`--property/--left/--right`),
 а не основной режим.
+
+### Альтернативный источник XDTO — EDT
+
+Команды `model`, `versions`, `coverage`, `gen`, `digest` принимают
+`--xdto-source platform|edt` и `--edt-dir <каталог поставки EDT>` (корень,
+`data` или `plugins`; также окружение `XGEN_XDTO_SOURCE` / `XGEN_EDT_DIR`).
+В режиме `edt` модель читается из `resources/v<семейство>/xdto/*.xdto` в
+JAR-плагинах `com._1c.g5.v8.dt.platform_v<семейство>_*.jar`. Версия
+платформы сводится к семейству (`8.3.27.2170` → `8.3.27`).
+
+```bash
+python -m xgen model --xdto-source edt --edt-dir <EDT> --version 8.3.27.2170
+python -m xgen versions --xdto-source edt --edt-dir <EDT>
+python -m xgen gen config --xdto-source edt --edt-dir <EDT> \
+    --version 8.3.27.2170 --object Catalog:Тест
+```
+
+EDT даёт модели `8.3.8`–`8.3.27` и `8.5.1`; для `8.5.4` EDT-бандла нет —
+источник отказывает. Модели EDT не побайтовы копии `.res` (возможны
+единичные расхождения типов/свойств и лишняя метамодель XDTO), поэтому
+эталоном для доказательства остаётся установленная платформа. Файлы EDT
+в репозиторий не копируются.
 
 Вспомогательные команды:
 

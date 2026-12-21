@@ -25,8 +25,17 @@ def element_spec(text: str) -> dict:
 
 
 def _model(args):
-    return xdto.XDToModel.from_platform_bin(
-        Path(args.bin) if args.bin else platform.find(args.version))
+    source = getattr(args, "xdto_source", None) or os.environ.get(
+        "XGEN_XDTO_SOURCE", "platform")
+    edt_dir = getattr(args, "edt_dir", None)
+    if edt_dir is None and os.environ.get("XGEN_EDT_DIR"):
+        edt_dir = Path(os.environ["XGEN_EDT_DIR"])
+    version = getattr(args, "version", None)
+    binary = Path(args.bin) if getattr(args, "bin", None) else None
+    if source == "edt" and not version and binary is not None:
+        version = binary.parent.name
+    return xdto.XDToModel.from_source(
+        version, source=source, edt_dir=edt_dir, binary=binary)
 
 
 def _write_tree(dst, collection, specs) -> int:
@@ -91,7 +100,8 @@ def matrix(args) -> int:
         document = combine.build(
             target, version=args.version, xml_version=args.xml_version,
             limit=args.limit, with_forms=not args.no_forms,
-            form_limit=args.form_limit, kinds=kinds, bodies=args.bodies)
+            form_limit=args.form_limit, kinds=kinds, bodies=args.bodies,
+            model=model)
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("матрица не собралась: %s" % error, file=sys.stderr)
         return 2
@@ -142,6 +152,7 @@ def configuration(args) -> int:
             args.dst or Path("out/config"), all_objects,
             name=args.name or "Конфигурация",
             version=args.version, xml_version=args.xml_version,
+            model=_model(args),
             object_children=children,
             object_options=options, object_synonyms=synonyms)
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
@@ -159,6 +170,7 @@ def build(args) -> int:
         written = generate.build_object(
             args.kind, args.name, args.dst or Path("out/build"),
             version=args.version, xml_version=args.xml_version,
+            model=_model(args),
             external=args.bodies,
             modules=args.bodies and not args.no_modules,
             config_name=args.config_name)
@@ -181,8 +193,17 @@ def pair(args) -> int:
     # Без `--version` пара собирается и доказывается билдом того формата,
     # который выгружаем (2.20 → 8.3.27), а не самой свежей платформой:
     # re-export 8.5.1 даёт 2.21 и набор перестаёт совпадать.
+    source = (getattr(args, "xdto_source", None)
+              or os.environ.get("XGEN_XDTO_SOURCE", "platform"))
     if not args.version:
-        args.version = platform.version_for_xml(args.xml_version)
+        if source == "edt":
+            from ..model import versions
+
+            profile = versions.by_xml(args.xml_version)
+            args.version = (profile.get("platform")
+                            or platform.version_for_xml(args.xml_version))
+        else:
+            args.version = platform.version_for_xml(args.xml_version)
     model = _model(args)
     kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
     # `--dst` общий для gen; для пары умолчание своё, чтобы не смешивать
