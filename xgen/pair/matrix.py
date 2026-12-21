@@ -1305,7 +1305,7 @@ def build(model, kind, dst, *, limit: int | None = None,
     `kind` — строка или список строк. В одном наборе каждый вид добавляет
     свои объекты в общий `Configuration.xml`; проверка остаётся одна.
     """
-    with versioning.use(xml_version):
+    with versioning.use(xml_version), versioning.use_model(model):
         return _build(model, kind, dst, limit=limit, version=version,
                       xml_version=xml_version, bodies=bodies,
                       body_property=body_property)

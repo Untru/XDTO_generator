@@ -13,6 +13,7 @@ from pathlib import Path
 
 from . import defaults, paths, textio, versioning
 from .errors import GenerateError, ValuesError
+from .modelfilter import filter_model
 from .render import TemplateError, det_uuid, template_set
 
 # Коллекции и скалярные списки, которые шаблоны ожидают в контексте.
@@ -94,8 +95,8 @@ def object_data(kind: str, name: str, uuid: str | None = None,
         "standardTabularSections":
             defaults.standard_tabular_sections(kind),
         "xmlVersion": xml_version,
-        "v21": xml_version >= "2.21",
-        "v22": xml_version >= "2.22",
+        "v21": versioning.at_least(xml_version, "2.21"),
+        "v22": versioning.at_least(xml_version, "2.22"),
     })
     for key in LIST_KEYS:
         data.setdefault(key, [])
@@ -117,12 +118,14 @@ def object_data(kind: str, name: str, uuid: str | None = None,
         if isinstance(value, list):
             for item in value:
                 if isinstance(item, dict):
-                    item.setdefault("v21", xml_version >= "2.21")
-                    item.setdefault("v22", xml_version >= "2.22")
+                    item.setdefault("v21", versioning.at_least(
+                        xml_version, "2.21"))
+                    item.setdefault("v22", versioning.at_least(
+                        xml_version, "2.22"))
                     item.setdefault("xmlVersion", xml_version)
     # Дети могли быть собраны до включения контекста версии (служебные
     # объекты в CLI): дозаполняем версионные умолчания из overlay.
-    if xml_version >= "2.21":
+    if versioning.at_least(xml_version, "2.21"):
         for item in data.get("enumValues") or []:
             if isinstance(item, dict) and not item.get("color"):
                 item["color"] = defaults.kind_properties(
@@ -145,7 +148,7 @@ def render_object(kind: str, name: str, uuid: str | None = None,
                   synonym: list | None = None,
                   marker: str | None = None,
                   children: dict | None = None,
-                  xml_version: str | None = None) -> str:
+                  xml_version: str | None = None, model=None) -> str:
     xml_version = xml_version or versioning.current()
     template = "%s_template.xml" % kind
     try:
@@ -153,6 +156,7 @@ def render_object(kind: str, name: str, uuid: str | None = None,
             text = template_set(paths.TEMPLATES).render(
                 template, object_data(kind, name, uuid, synonym, marker,
                                       children, xml_version))
+        text = filter_model(text, model or versioning.current_model())
         return apply_xml_version(text, xml_version)
     except TemplateError as error:
         raise GenerateError(str(error)) from error
@@ -169,7 +173,7 @@ def child_template(parent_kind: str, child_kind: str) -> str:
 
 
 def render_child(parent_kind: str, child_kind: str, data: dict,
-                 xml_version: str | None = None) -> str:
+                 xml_version: str | None = None, model=None) -> str:
     """Отрендерить объявление ребёнка по его шаблону."""
     import re
 
@@ -180,10 +184,11 @@ def render_child(parent_kind: str, child_kind: str, data: dict,
     context = root.group(1) if root else child_kind.lower()
     data = dict(data)
     data.setdefault("xmlVersion", xml_version)
-    data.setdefault("v21", xml_version >= "2.21")
-    data.setdefault("v22", xml_version >= "2.22")
+    data.setdefault("v21", versioning.at_least(xml_version, "2.21"))
+    data.setdefault("v22", versioning.at_least(xml_version, "2.22"))
     with versioning.use(xml_version):
         text = template_set(paths.TEMPLATES).render(name, {context: data})
+    text = filter_model(text, model or versioning.current_model())
     return apply_xml_version(text, xml_version)
 
 
@@ -210,7 +215,7 @@ def matrix(model, kind: str, base_name: str, limit: int | None = None,
             excluded.append({"kind": kind, "property": None,
                              "reason": "нет шаблона вида"})
         return []
-    with versioning.use(xml_version):
+    with versioning.use(xml_version), versioning.use_model(model):
         return _matrix(model, kind, base_name, limit, rules, bodies)
 
 
@@ -446,7 +451,8 @@ def _build_object(kind: str, name: str, dst, model=None, version: str | None = N
         binary = platform.find(version)
         model = xdto.XDToModel.from_platform_bin(binary)
     text = render_object(kind, name, uuid=uuid, synonym=synonym, marker=marker,
-                         children=children, xml_version=xml_version)
+                         children=children, xml_version=xml_version,
+                         model=model)
     if overrides:
         from . import values
 
@@ -494,7 +500,8 @@ def _build_object(kind: str, name: str, dst, model=None, version: str | None = N
         metadata = file.with_suffix("") / "Forms" / ("%s.xml" % form_name)
         form_text = None
         if not metadata.exists():
-            form_text = render_child(kind, "Form", form, xml_version)
+            form_text = render_child(kind, "Form", form, xml_version,
+                                     model=model)
             textio.write_xml(metadata, form_text)
             written.append(metadata)
         if form_text is None:
@@ -544,6 +551,18 @@ def _child_order(xml_version: str, model=None) -> list[str]:
             order = [kind for kind in order if kind in allowed]
             order += [kind for kind in allowed if kind not in order]
         return order
+    child_order = getattr(model, "child_object_order", None)
+    if child_order is not None:
+        allowed = child_order("Configuration")
+        canonical_path = (paths.DATA / "kinds" / "child_order"
+                          / "2.22.json")
+        if allowed and canonical_path.is_file():
+            canonical = json.loads(
+                canonical_path.read_text(encoding="utf-8"))["order"]
+            allowed_set = set(allowed)
+            order = [kind for kind in canonical if kind in allowed_set]
+            order += [kind for kind in allowed if kind not in order]
+            return order
     path = paths.DATA / "schema" / (xml_version + ".json")
     if not path.is_file():
         # Молчаливый входной порядок платформа может отвергнуть: лучше явно.
@@ -659,22 +678,26 @@ def _build_configuration(dst, objects, name: str = "Конфигурация",
     configuration = defaults.configuration(
         name=name, uuid=uuid, child_objects=declarations,
         compatibility_mode=compatibility_mode,
-        extension_compatibility_mode=extension_compatibility_mode)
-    configuration["v21"] = xml_version >= "2.21"
-    configuration["v22"] = xml_version >= "2.22"
+        extension_compatibility_mode=extension_compatibility_mode,
+        model=model)
+    configuration["v21"] = versioning.at_least(xml_version, "2.21")
+    configuration["v22"] = versioning.at_least(xml_version, "2.22")
     # Поля расширения пишутся только для конфигурации-расширения; обычная
     # конфигурация их не содержит ни в 2.20, ни в 2.21.
     configuration["hasExtensionProperties"] = False
-    text = apply_xml_version(template_set(paths.TEMPLATES).render(
-        "Configuration_template.xml", {"configuration": configuration}),
-        xml_version)
+    text = filter_model(apply_xml_version(
+        template_set(paths.TEMPLATES).render(
+            "Configuration_template.xml", {"configuration": configuration}),
+        xml_version), model)
     root.mkdir(parents=True, exist_ok=True)
     textio.write_xml(root / "Configuration.xml", text)
-    language_text = apply_xml_version(template_set(paths.TEMPLATES).render(
-        "Language_template.xml", {"language": {
-            "uuid": det_uuid("Language", language), "name": language,
-            "synonym": [{"lang": "ru", "content": language}],
-            "languageCode": "ru"}}), xml_version)
+    language_text = filter_model(apply_xml_version(
+        template_set(paths.TEMPLATES).render(
+            "Language_template.xml", {"language": {
+                "uuid": det_uuid("Language", language), "name": language,
+                "synonym": [{"lang": "ru", "content": language}],
+                "languageCode": "ru"}}),
+        xml_version), model)
     languages = root / "Languages"
     textio.write_xml(languages / ("%s.xml" % language), language_text)
     written = [root / "Configuration.xml", languages / ("%s.xml" % language)]

@@ -43,7 +43,7 @@ def format_version(text: str, xml_version: str | None = None) -> str:
     version = xml_version or versioning.current()
     if version != "2.20":
         text = text.replace(BASE_VERSION, 'version="%s"' % version)
-    if version < "2.21":
+    if not versioning.at_least(version, "2.21"):
         text = text.replace(" " + PALETTE_NS, "")
     elif PALETTE_NS not in text:
         if LOGFORM_NS in text:

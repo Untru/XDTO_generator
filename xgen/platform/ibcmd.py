@@ -94,30 +94,39 @@ def run(ibcmd, work, *command) -> tuple[bool, str]:
     work = Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)
     data = _data_directory(work)
-    full = [str(ibcmd), *map(str, command), "--data=%s" % data]
     session = _session_directory()
+    extras = ["--data=%s" % data]
     if session is not None:
-        full.append("--session-data=%s" % session)
+        extras.append("--session-data=%s" % session)
+    base = [str(ibcmd), *map(str, command)]
     timeout = int(os.environ.get("XGEN_IBCMD_TIMEOUT", "900"))
-    try:
-        done = subprocess.run(full, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              env=dict(os.environ, LANG="ru_RU.UTF-8"),
-                              timeout=timeout)
-    except subprocess.TimeoutExpired as error:
-        message = ("[ERROR] ibcmd timeout %s с: %s"
-                   % (timeout, " ".join(map(str, full))))
-        with (work / "refusals.jsonl").open("a", encoding="utf-8") as log:
-            log.write(json.dumps({"command": full, "code": "timeout",
-                                  "timeout": timeout,
-                                  "stdout": (error.stdout or ""),
-                                  "stderr": (error.stderr or "")},
-                                 ensure_ascii=False) + "\n")
-        return False, message
-    output = (done.stdout + done.stderr).strip()
+    attempts = [base + extras, base] if extras else [base]
+    for index, argv in enumerate(attempts):
+        try:
+            done = subprocess.run(
+                argv, capture_output=True, text=True, encoding="utf-8",
+                errors="replace", env=dict(os.environ, LANG="ru_RU.UTF-8"),
+                timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            message = ("[ERROR] ibcmd timeout %s с: %s"
+                       % (timeout, " ".join(argv)))
+            with (work / "refusals.jsonl").open("a", encoding="utf-8") as log:
+                log.write(json.dumps({"command": argv, "code": "timeout",
+                                      "timeout": timeout,
+                                      "stdout": (error.stdout or ""),
+                                      "stderr": (error.stderr or "")},
+                                     ensure_ascii=False) + "\n")
+            return False, message
+        output = (done.stdout + done.stderr).strip()
+        legacy = done.returncode and index == 0 and (
+            "Ошибка разбора параметра" in output
+            or "Unknown parameter" in output)
+        if legacy:
+            continue
+        break
     if done.returncode:
         with (work / "refusals.jsonl").open("a", encoding="utf-8") as log:
-            log.write(json.dumps({"command": full, "code": done.returncode,
+            log.write(json.dumps({"command": argv, "code": done.returncode,
                                   "stdout": done.stdout, "stderr": done.stderr},
                                  ensure_ascii=False) + "\n")
     return done.returncode == 0, output

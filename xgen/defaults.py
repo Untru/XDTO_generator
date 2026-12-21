@@ -79,7 +79,7 @@ def property_available(kind: str, name: str) -> bool:
     current = versioning.current()
     if name in (overlay(current).get(kind, {}).get("removed") or []):
         return False
-    if current >= "2.22":
+    if versioning.at_least(current, "2.22"):
         return True
     if name in _base_property_names(kind):
         return True
@@ -90,7 +90,7 @@ def property_available(kind: str, name: str) -> bool:
         return True
     for path in sorted(paths.DEFAULTS.glob("*/overrides.json")):
         version = path.parent.name
-        if version <= current:
+        if versioning.key(version) <= versioning.key(current):
             continue
         added = overlay(version).get(kind, {}).get("properties") or {}
         if name in added:
@@ -210,7 +210,7 @@ def configuration(name: str = "Конфигурация", uuid: str | None = Non
                   compatibility_mode: str | None = None,
                   extension_compatibility_mode: str | None = None,
                   default_language: str | None = None,
-                  child_objects: str = "") -> dict:
+                  child_objects: str = "", model=None) -> dict:
     """Данные рендера корня конфигурации из `defaults/kinds/Configuration.json`.
 
     `ObjectId` не хранится: он детерминированно выводится из имени
@@ -243,11 +243,22 @@ def configuration(name: str = "Конфигурация", uuid: str | None = Non
         data["defaultLanguage"] = default_language
     data["childObjects"] = child_objects
     data["usePurposes"] = ["PlatformApplication"]
-    data["mobileFunctionalities"] = document.get("mobileFunctionalities", [])
+    functionalities = document.get("mobileFunctionalities", [])
+    if model is not None:
+        allowed = getattr(model, "enum_values", lambda name: [])(
+            "MobileApplicationFunctionalities")
+        if allowed:
+            allowed_set = set(allowed)
+            functionalities = [item for item in functionalities
+                               if item.get("name") in allowed_set]
+    data["mobileFunctionalities"] = functionalities
+    current = versioning.current()
     data["containedObjects"] = [
         {"classId": item["classId"],
          "objectId": det_uuid("Configuration.ContainedObject",
                               "%s/%d" % (name, index))}
         for index, item in enumerate(document.get("containedObjects", []))
+        if not item.get("since") or versioning.at_least(
+            current, item["since"])
     ]
     return data

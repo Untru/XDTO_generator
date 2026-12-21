@@ -38,12 +38,15 @@ def _configuration(root: Path, objects, model=None,
     compatibility, extension = versions.compatibility(xml_version)
     data = defaults.configuration(name="Матрица", child_objects=declarations,
                                   compatibility_mode=compatibility,
-                                  extension_compatibility_mode=extension)
-    data["v21"] = xml_version >= "2.21"
-    data["v22"] = xml_version >= "2.22"
+                                  extension_compatibility_mode=extension,
+                                  model=model)
+    data["v21"] = versioning.at_least(xml_version, "2.21")
+    data["v22"] = versioning.at_least(xml_version, "2.22")
     data["hasExtensionProperties"] = False
-    text = generate.apply_xml_version(template_set(paths.TEMPLATES).render(
-        "Configuration_template.xml", {"configuration": data}), xml_version)
+    text = generate.filter_model(generate.apply_xml_version(
+        template_set(paths.TEMPLATES).render(
+            "Configuration_template.xml", {"configuration": data}),
+        xml_version), model)
     _write(root / "Configuration.xml", text)
     language = generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
@@ -84,7 +87,7 @@ def build(dst, *, version: str | None = None,
         elif kind not in EDS:
             excluded.append({"kind": kind, "property": None,
                              "reason": "нет шаблона вида"})
-    with versioning.use(xml_version):
+    with versioning.use(xml_version), versioning.use_model(model):
         for kind in selected:
             for spec, text in generate.matrix(
                     model, kind, kind + "_Base", rules=rules, limit=limit,

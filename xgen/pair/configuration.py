@@ -26,7 +26,7 @@ def build(dst, model, *, version: str | None = None,
     root = Path(dst)
     if root.exists():
         shutil.rmtree(root)
-    with versioning.use(xml_version):
+    with versioning.use(xml_version), versioning.use_model(model):
         specs = configuration_cases.specs(model, limit=limit)
         base = specs[0]
         wanted = set(properties or CONFIGURATION_LABELS)

@@ -282,7 +282,8 @@
       "classId": "e68182ea-4237-4383-967f-90c1e3370bc7"
     },
     {
-      "classId": "fb282519-d103-4dd3-bc12-cb271d631dfc"
+      "classId": "fb282519-d103-4dd3-bc12-cb271d631dfc",
+      "since": "2.10"
     }
   ],
   "mobileFunctionalities": [

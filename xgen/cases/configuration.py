@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import identity, paths, textio, values
+from .. import identity, paths, textio, values, versioning
 from ..errors import XgenError
 from . import variants
 
@@ -316,7 +316,8 @@ def _build_matrix(dst, model, *, version: str | None = None,
             compatibility_mode=compatibility,
             object_options=options)
         if item["overrides"] and not (
-                item["property"] in EXTENSION_ONLY and xml_version < "2.21"):
+                item["property"] in EXTENSION_ONLY
+            and not versioning.at_least(xml_version, "2.21")):
             path = case_dir / "Configuration.xml"
             text = path.read_text(encoding="utf-8-sig")
             try:

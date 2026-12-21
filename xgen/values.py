@@ -627,6 +627,18 @@ def root_enums() -> dict:
     result = {name: list(values)
               for name, values in _root_enums_base().items()}
     result.update(_root_enums_overlay(versioning.current()))
+    from .model import versions
+
+    profile = versions.by_xml(versioning.current()).get("platform") or ""
+    limit = tuple(int(part) for part in profile.split(".") if part.isdigit())
+    if limit:
+        for name, values in result.items():
+            result[name] = [
+                value for value in values
+                if not value.startswith("Version")
+                or tuple(int(part) for part in
+                         value[len("Version"):].split("_") if part.isdigit())
+                <= limit]
     return result
 
 
