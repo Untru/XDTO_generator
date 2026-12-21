@@ -1,0 +1,806 @@
+[
+  {
+    "id": "G1-001",
+    "direction": "model",
+    "owner": "G1",
+    "old": {
+      "path": "Core/xdto_model.py",
+      "symbol": "XDToModel._parse / properties / enum_values / child_object_order / dangling_types",
+      "lines": "160-238"
+    },
+    "new": {
+      "path": "xgen/model/xdto.py",
+      "symbol": "XDToModel"
+    },
+    "status": "ported",
+    "capability": "XDTO-модель: виды, свойства (name/type/prefix/list/xmlattr/bounds), перечисления, порядок детей, type_names, dangling_types",
+    "evidence": "На бандлах 8.3.27.2214 оба разбора дают 78 видов / 1561 свойство / 312 перечислений / 34 ChildObjects / 1423 имени типов; поля Property совпали все (xdto_model.py:65-109 против xgen/model/xdto.py:68-112).",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/model/xdto.py",
+    "data": [
+      "<platform>/bin/*_root.res!model.xdto"
+    ],
+    "tests": [
+      "tests/test_model.py::ParseModel",
+      "tests/test_model.py::RealPlatform"
+    ],
+    "platform_proof": true,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "не читаются nillable (4 свойства), form=Element, base у objectType; в MDClasses 8.3.27 base отсутствует, потери нет",
+    "reason": null,
+    "registry_id": "xdto_model",
+    "depends_on": []
+  },
+  {
+    "id": "G1-002",
+    "direction": "model",
+    "owner": "G1",
+    "old": {
+      "path": "Core/xdto_model.py",
+      "symbol": "from_files / from_platform_bin / _parse (SystemExit)",
+      "lines": "125-152,166-178"
+    },
+    "new": {
+      "path": "xgen/model/xdto.py",
+      "symbol": "ModelError / from_files / from_platform_bin"
+    },
+    "status": "replaced",
+    "capability": "ошибки чтения модели: исключение слоя вместо выхода из процесса",
+    "evidence": "Старый на любой сбой модели делает SystemExit (xdto_model.py:130,142,147,149,169) — CLI не отличит ошибку от успеха; наш бросает ModelError(ValueError) (xgen/model/xdto.py:38-39,133,145,150,152,178).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": "xgen/model/xdto.py",
+    "data": [],
+    "tests": [
+      "tests/test_model.py::ParseModel::test_broken_xml_raises_model_error"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": null,
+    "reason": "SystemExit из библиотечного кода — дефект (ломает обработку ошибок в CLI); переносить не нужно",
+    "registry_id": "xdto_model",
+    "depends_on": []
+  },
+  {
+    "id": "G1-003",
+    "direction": "resources",
+    "owner": "G1",
+    "old": {
+      "path": "Core/res_bundle.py",
+      "symbol": "ResBundle / RNode / read_resource / table_keys",
+      "lines": "1-469"
+    },
+    "new": {
+      "path": "xgen/model/res.py",
+      "symbol": "ResBundle / RNode / read_resource / table_keys"
+    },
+    "status": "ported",
+    "capability": "чтение ICU .res: заголовок, indexes/keys, Table/Table32/Table16, Array/Array16, String/String-v2/Binary/Int/IntVector/Alias, адресные find/find_binary",
+    "evidence": "Файлы совпадают побайтово, кроме строки docstring (диff: 1 строка). На 1091 .res из 4 сборок платформы 4140 ключей верхнего уровня дали одинаковые (kind, длина) и одинаковые байты model.xdto.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/model/res.py",
+    "data": [
+      "<platform>/bin/*_root.res"
+    ],
+    "tests": [
+      "tests/test_model.py::ResFormat",
+      "tests/test_model.py::RealPlatform::test_resource_bundle_has_model"
+    ],
+    "platform_proof": true,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "пул-бандлы и big-endian не поддержаны (G1-004)",
+    "reason": null,
+    "registry_id": "res_bundle",
+    "depends_on": []
+  },
+  {
+    "id": "G1-004",
+    "direction": "resources",
+    "owner": "G1",
+    "old": {
+      "path": "Core/res_bundle.py",
+      "symbol": "_parse_header (pool) / _table32 (pool-ключ) / big-endian",
+      "lines": "160-162,184-188,295-298"
+    },
+    "new": {
+      "path": "xgen/model/res.py",
+      "symbol": "_parse_header (pool) / _table32 (pool-ключ) / big-endian"
+    },
+    "status": "not_applicable",
+    "capability": "pool-бандлы (attributes & 4, formatVersion >= 3 с пулом) и big-endian",
+    "evidence": "Оба читателя бросают NotImplementedError при pool-бите (res_bundle.py:184-188; res.py:184-188). В 8.3.26.1498, 8.3.27.1989, 8.3.27.2214, 8.5.1.1150: 1091 .res, 0 pool-бандлов, 0 ошибок.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": "xgen/model/res.py",
+    "data": [],
+    "tests": [],
+    "platform_proof": true,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "pool-бандл в новой версии платформы остановит чтение модели",
+    "reason": "в четырёх установленных сборках пул-бандлов нет; поддержка пула не нужна, пока платформа их не поставляет",
+    "registry_id": "res_bundle",
+    "depends_on": []
+  },
+  {
+    "id": "G1-005",
+    "direction": "render",
+    "owner": "G1",
+    "old": {
+      "path": "Core/template_render.py",
+      "symbol": "TemplateSet.render / _lines / _include / _substitute / det_uuid",
+      "lines": "1-191"
+    },
+    "new": {
+      "path": "xgen/render.py",
+      "symbol": "TemplateSet / det_uuid / lookup / escape"
+    },
+    "status": "ported",
+    "capability": "рендерер: {{path}}, {{{raw}}}, #each с this, #if, {{> partial}} с выравниванием, экранирование &<>, схлопывание пустых тегов, удаление комментариев и пустых строк, детерминированный uuid",
+    "evidence": "На одних и тех же 126 шаблонах старый и новый движок дают побайтово одинаковый вывод при пустых данных (0 расхождений). С непустыми данными (Catalog, 2 реквизита) отличия только из G1-008.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/render.py",
+    "data": [
+      "data/templates/**/*_template.xml"
+    ],
+    "tests": [
+      "tests/test_render.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "режим omit_empty и strict в старом отсутствовали; их отсутствие в сборке — G1-006",
+    "reason": null,
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-006",
+    "direction": "render",
+    "owner": "G3",
+    "old": {
+      "path": "Core/template_render.py",
+      "symbol": "TemplateSet.render (пустое → <Prop/>)",
+      "lines": "109-117"
+    },
+    "new": {
+      "path": "xgen/render.py",
+      "symbol": "render(omit_empty=True) / generate.render_object"
+    },
+    "status": "partial",
+    "capability": "различение «элемента нет» и «элемент пуст»: omit_empty при сборке, а не только в `xgen render`",
+    "evidence": "Старый всегда схлопывал пустое в <Prop/> (template_render.py:115-116). Наш умеет не писать элемент (render.py:114-125,205-221), но generate.render_object/render_child вызывают render без флага (generate.py:114,138,166), поэтому TEMPLATES.md §3 не действует в сборке.",
+    "impact": "P1",
+    "proposal": "rewrite",
+    "target": "xgen/generate.py",
+    "data": [
+      "data/defaults/kinds/*.json",
+      "data/templates/**/*_template.xml"
+    ],
+    "tests": [
+      "tests/test_render.py::Blocks::test_omit_empty_drops_scalar_element",
+      "tests/test_generate.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "violates: TEMPLATES.md §3 «скалярное пусто → элемент не пишется» — в сборке пишется <Prop/>",
+    "estimate": "M",
+    "risks": "слепое удаление пустых элементов разойдётся с выгрузкой там, где платформа пишет <X/> (форма empty у пробы)",
+    "reason": null,
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-007",
+    "direction": "render",
+    "owner": "G1",
+    "old": {
+      "path": "Core/template_render.py",
+      "symbol": "TemplateSet.__init__ (silent overwrite)",
+      "lines": "100-107"
+    },
+    "new": {
+      "path": "xgen/render.py",
+      "symbol": "TemplateSet.__init__"
+    },
+    "status": "replaced",
+    "capability": "загрузка набора шаблонов при совпадении имён файлов в разных каталогах",
+    "evidence": "Старый молча перезаписывал partial по имени, что выживет — решал sorted(rglob) (template_render.py:103-107); в старом дереве так терялся template/Template_template.xml vs Documents/. Наш бросает TemplateError (render.py:103-112) и старый каталог целиком не открывает.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": "xgen/render.py",
+    "data": [],
+    "tests": [
+      "tests/test_render.py::Includes::test_duplicate_template_name_is_an_error"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "сравнительные утилиты не смогут открыть старый template/ напрямую (нужна дедупликация)",
+    "reason": "молчаливая потеря шаблона — дефект; явная ошибка предпочтительнее, в data/templates дублей нет",
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-008",
+    "direction": "render",
+    "owner": "G1",
+    "old": {
+      "path": "Core/template_render.py",
+      "symbol": "TemplateSet._include",
+      "lines": "153-164"
+    },
+    "new": {
+      "path": "xgen/render.py",
+      "symbol": "TemplateSet._include"
+    },
+    "status": "replaced",
+    "capability": "вставка фрагмента, не заканчивающегося переводом строки",
+    "evidence": "65 из 77 включаемых фрагментов не кончаются на \\n; старый склеивал последнюю строку фрагмента со следующей строкой родителя, наш дописывает \\n (render.py:182-184). Catalog с 2 реквизитами: old '</Attribute>\\t\\t\\t<Attribute…>' одной строкой, new — отдельными строками.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": "xgen/render.py",
+    "data": [],
+    "tests": [
+      "tests/test_render.py::Includes::test_include_is_indented_by_insertion_point",
+      "tests/test_render.py::test_include_keeps_line_boundary (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": null,
+    "reason": "склейка строк — дефект форматирования старого движка; наш вывод ближе к выгрузке платформы",
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-009",
+    "direction": "render",
+    "owner": "G1",
+    "old": {
+      "path": "Core/template_render.py",
+      "symbol": "lookup",
+      "lines": "80-94"
+    },
+    "new": {
+      "path": "xgen/render.py",
+      "symbol": "lookup(strict=True)"
+    },
+    "status": "replaced",
+    "capability": "строгий режим: отсутствующее значение — ошибка, а не пустая строка",
+    "evidence": "Старый на отсутствующий путь всегда возвращал '' (template_render.py:89-92); наш strict=True бросает TemplateError (render.py:90-91), включается флагом CLI --strict (cli.py:298-299), по умолчанию поведение прежнее.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": "xgen/render.py",
+    "data": [],
+    "tests": [
+      "tests/test_render.py::test_strict_missing_value_raises (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "в строгом режиме сборка упадёт на каждом незаполненном placeholder — нужен только для диагностики",
+    "reason": "новый режим диагностики; переносить из старого нечего, поведение по умолчанию сохранено",
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-010",
+    "direction": "types",
+    "owner": "G1",
+    "old": {
+      "path": "Core/type_desc.py",
+      "symbol": "describe_type / describe_single",
+      "lines": "18-86"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "читаемое описание типа из брекет-формата CF: S/N/B/D/#/U/L, Pattern-обёртка, составной и вложенный",
+    "evidence": "Формы: ['Pattern',['S',10,1]]→'Строка(10)', ['N',15,2], ['B'], ['D','T'], ['#',uuid], ['U'], ['L'], вложенный список (type_desc.py:59-85). Потребители — CF-слой: extract.py:17,230; node_fields.py:34,198,245.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если понадобятся человекочитаемые отчёты по CF-дампу, функцию придётся писать заново",
+    "reason": "CF-слой другого продукта (GOAL §9); в XML-дампе тип пишется фрагментом v8:Type, RU-описание не участвует в загрузке",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G1-011",
+    "direction": "types",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "TYPE_DESCRIPTION_LINES / set_type_description",
+      "lines": "479-484,881-892"
+    },
+    "new": {
+      "path": "xgen/values.py",
+      "symbol": "_type_description"
+    },
+    "status": "partial",
+    "capability": "значения свойства типа TypeDescription: примитивы с квалификаторами и ссылки на объекты",
+    "evidence": "Старый: Type и CommandParameterType — string с Length=11, Source — cfg:CatalogObject.Справочник1, иначе <v8:Type>{value}</v8:Type> (gen_xdto_matrix.py:881-892). Наш: string Length=10, decimal, boolean, dateTime, CatalogRef, DocumentRef и пара CatalogRef+DocumentRef без учёта имени свойства (values.py:208-227).",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/values.py",
+    "data": [
+      "data/fragments.json"
+    ],
+    "tests": [
+      "tests/test_values.py::Domains::test_type_description_has_two_types",
+      "tests/test_values.py::test_type_description_forms (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "CommandParameterType получает 6 форм вместо одной: покрытие шире, вариантов больше; формы cfg:CatalogObject нет",
+    "registry_id": "xdto_props",
+    "depends_on": [],
+    "reason": null
+  },
+  {
+    "id": "G1-012",
+    "direction": "types",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "set_typed_value / apply_value_edit / apply_pair",
+      "lines": "623-627,1348-1349,1372-1375"
+    },
+    "new": {
+      "path": "xgen/values.py",
+      "symbol": "domains (TYPED_VALUES)"
+    },
+    "status": "partial",
+    "capability": "типизированные значения MinValue/MaxValue/FillValue",
+    "evidence": "Старый пишет <MinValue xsi:type=\"xs:string\">A</MinValue> (gen_xdto_matrix.py:623-627); наш — <MinValue>A</MinValue> и <MinValue xsi:nil=\"true\"/> без xsi:type (values.py:25,381-390). Проба платформы для голого объекта даёт nil (data/defaults/kinds/Constant.json).",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/values.py",
+    "data": [
+      "data/fragments.json"
+    ],
+    "tests": [
+      "tests/test_values.py::WriteInXml::test_nil_value",
+      "tests/test_values.py::test_typed_value_has_xsi_type (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если платформа требует xsi:type у непустого значения, все варианты «A» будут отвергнуты — нужна проба",
+    "registry_id": "xdto_props",
+    "depends_on": [],
+    "reason": null
+  },
+  {
+    "id": "G1-013",
+    "direction": "xml",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "properties_span / set_property_value / replace_property / set_empty",
+      "lines": "305-311,347-357,408-421,1225-1227"
+    },
+    "new": {
+      "path": "xgen/xmlwrite.py",
+      "symbol": "element / block / write_in_properties / write_in_child"
+    },
+    "status": "ported",
+    "capability": "запись значения в <Properties>: замена существующего элемента, ошибка при отсутствии, <Prop/> для пустого",
+    "evidence": "Оба требуют существующий элемент и падают при отсутствии (SystemExit gen_xdto_matrix.py:354-355; ValuesError xmlwrite.py:47,53); пустое в обоих — <Prop/> (set_empty:1225-1227; element():14-20). 11 из 12 проверенных форм значений совпали побайтово после нормализации пробелов (расхождение — MinValue, G1-012).",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/xmlwrite.py",
+    "data": [
+      "data/fragments.json"
+    ],
+    "tests": [
+      "tests/test_values.py::WriteInXml"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "наш writer пишет значение одной строкой, старый — с отступами; на загрузку не влияет, на побайтовый diff с выгрузкой влияет",
+    "reason": null,
+    "registry_id": "xdto_props",
+    "depends_on": []
+  },
+  {
+    "id": "G1-014",
+    "direction": "xml",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "properties_span / set_property_value",
+      "lines": "305-311,347-357"
+    },
+    "new": {
+      "path": "xgen/xmlwrite.py",
+      "symbol": "write_in_properties"
+    },
+    "status": "partial",
+    "capability": "границы блока <Properties> и единственность вхождения свойства при правке",
+    "evidence": "Старый падает, если блока нет, и если вхождений свойства не ровно одно (gen_xdto_matrix.py:308-310,354-355). Наш при отсутствии блока ищет по всему тексту (xmlwrite.py:36-38) и берёт первое вхождение count=1 (xmlwrite.py:48-55).",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/xmlwrite.py",
+    "data": [],
+    "tests": [
+      "tests/test_values.py::WriteInXml::test_missing_property_raises",
+      "tests/test_values.py::test_missing_properties_block_raises (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "violates: ARCHITECTURE §3 (запрет «тихих» подстановок) — без <Properties> правка уходит в первый найденный элемент",
+    "estimate": "S",
+    "risks": "правка может попасть в ребёнка с тем же именем свойства вместо свойств объекта",
+    "registry_id": "xdto_props",
+    "depends_on": [],
+    "reason": null
+  },
+  {
+    "id": "G1-015",
+    "direction": "xml",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "set_style_value / set_typed_value (атрибуты только литералами)",
+      "lines": "547-579,623-627"
+    },
+    "new": {
+      "path": "xgen/xmlwrite.py",
+      "symbol": "element (attrs без экранирования)"
+    },
+    "status": "partial",
+    "capability": "экранирование значений внутри атрибутов при записи",
+    "evidence": "element() склеивает attrs без экранирования: ' %s=\"%s\"' (xmlwrite.py:15-16); текст экранируется у вызывающего (values.text/local/nil, values.py:41-48,60-61). Старый атрибуты из данных не строил — только литералами set_style_value:547-579.",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/xmlwrite.py",
+    "data": [],
+    "tests": [
+      "tests/test_values.py::test_attribute_quote_is_escaped (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "значение из данных с кавычкой даст невалидный XML; сейчас все attrs — константы кода и data/templates/style_values.json",
+    "registry_id": "xdto_props",
+    "depends_on": [],
+    "reason": null
+  },
+  {
+    "id": "G1-016",
+    "direction": "schema",
+    "owner": "G1",
+    "old": {
+      "path": "Core/schemas.py",
+      "symbol": "load_schema / _validate_positions / configuration",
+      "lines": "1-92"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "Saby-схемы объектов CF: paths/slots/collections/ExternalProperties и проверка уникальности position",
+    "evidence": "load_schema читает Core/data/<name>.json, _validate_positions ловит дубли position (schemas.py:38-87). Потребители — CF-слой: config.py:192,490,695; io.py:183,303; extract.py:461,485; canonical.py:454,511,553,689; cfproject.py:135,190; slots.py:27,53.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если понадобится чтение CF-дампа, схемы придётся добывать заново (это не XSD и не дескрипторы видов)",
+    "reason": "CF-слой другого продукта (GOAL §9: конвертер .cf↔XML — не цель); data/schema/*.json в xgen — про XSD, другая предметная область",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G1-017",
+    "direction": "schema",
+    "owner": "G1",
+    "old": {
+      "path": null,
+      "symbol": null,
+      "lines": null
+    },
+    "new": {
+      "path": "xgen/schema.py",
+      "symbol": "parse / element_order / kind_property_order / required_property_order / platform_order / compare_templates"
+    },
+    "status": "not_applicable",
+    "capability": "XSD designer → JSON: порядок свойств и детей, обязательность, InternalInfo, сравнение шаблонов по уровням error/hint",
+    "evidence": "Старый XSD не разбирал: единственное упоминание — комментарий gen_attribute_matrix.py:706. Наш parse строит 184 типа и 74 вида из v8.1c.ru-8.3-MDClasses.xsd 2.20 (sha256 совпал с TestData/namespace-forest).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [
+      "data/schema/2.20.json"
+    ],
+    "tests": [
+      "tests/test_order.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "в data/schema только версия 2.20, импорт ручной (CLI schema import --xsd)",
+    "reason": "переносить нечего: в metadata_tools XSD не читался; XSD-импорт — новая функция, покрыта tests/test_order.py",
+    "registry_id": "schema_xsd",
+    "depends_on": []
+  },
+  {
+    "id": "G1-018",
+    "direction": "schema",
+    "owner": "G1",
+    "old": {
+      "path": "TestData/namespace-forest/schemas/designer/2.20/v8.1c.ru-8.3-MDClasses.xsd",
+      "symbol": "ConfigurationProperties / CommonModuleProperties (<xs:choice>)",
+      "lines": "884-885,1007-1008"
+    },
+    "new": {
+      "path": "xgen/schema.py",
+      "symbol": "_sequence / kind_property_order"
+    },
+    "status": "partial",
+    "capability": "порядок свойств видов, чей XSD-тип объявлен через <xs:choice>",
+    "evidence": "ConfigurationProperties (XSD 2.20:1007-1008) и CommonModuleProperties (884-885) объявлены через <xs:choice>; _sequence читает только <sequence>/<extension> (schema.py:32-49), поэтому в data/schema/2.20.json у этих двух видов 0 элементов (у Configuration в XSD 80).",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/schema.py",
+    "data": [
+      "data/schema/2.20.json"
+    ],
+    "tests": [
+      "tests/test_order.py::test_xsd_choice_types_have_order (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "для видов с authoritative-пробой порядок берётся из неё; подсказка XSD по этим двум видам не работает",
+    "registry_id": "schema_xsd",
+    "depends_on": [],
+    "reason": null
+  },
+  {
+    "id": "G1-019",
+    "direction": "schema",
+    "owner": "G1",
+    "old": {
+      "path": "Core/template_configuration.py",
+      "symbol": "declarations (порядок из XDTO, XSD не используется)",
+      "lines": "59-83"
+    },
+    "new": {
+      "path": "xgen/schema.py",
+      "symbol": "platform_order / compare_templates / required_property_order"
+    },
+    "status": "replaced",
+    "capability": "разрешение противоречий XSD ↔ выгрузка платформы: истина — выгрузка, XSD — подсказка",
+    "evidence": "XSD 2.20 требует 69 обязательных свойств Configuration, включая 17 ExternalProperty (XSD:1007-1090), а проба даёт 52 свойства. Наш platform_order читает только authoritative (schema.py:202-218), compare различает error/hint (244-279), но список исключений зашит в код: EXTERNAL_PROPERTY/CONDITIONAL (schema.py:185-188).",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/schema/2.20.json",
+    "data": [
+      "data/schema/2.20.json",
+      "data/defaults/kinds/Configuration.json"
+    ],
+    "tests": [
+      "tests/test_order.py::ExportIsTruth"
+    ],
+    "platform_proof": true,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "список условных и внешних свойств зашит в код (нарушает ARCHITECTURE §2); в data/schema только 2.20, установлена и 8.5.1",
+    "reason": null,
+    "registry_id": "schema_xsd",
+    "depends_on": []
+  },
+  {
+    "id": "G1-020",
+    "direction": "enum",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_enum_json.py",
+      "symbol": "parse_xcore / collect / build",
+      "lines": "1-181"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "числовые коды enum из EDT xcore → Core/data/enums.json (474 имени, 187 КБ)",
+    "evidence": "parse_xcore разбирает `enum Name { Literal = N }` из edt/**/*.xcore (gen_enum_json.py:29-31,41-80); выход — Core/data/enums.json. Читателей в старом коде нет: grep по enums.json находит только сам генератор (DEFAULT_OUT 31).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если коды всё же понадобятся для CF/1CD, источником должен быть .res, а не EDT (вопрос Q3)",
+    "reason": "источник — EDT xcore, а GOAL §2 п.2 прямо запрещает чтение EDT; в XML пишутся имена перечислений из XDTO (model.enum_values), коды не нужны; потребителя в старом коде нет",
+    "registry_id": "gen_enum_json",
+    "depends_on": []
+  },
+  {
+    "id": "G1-021",
+    "direction": "templates",
+    "owner": "G1",
+    "old": {
+      "path": "template/Template_template.xml",
+      "symbol": null,
+      "lines": "1-18"
+    },
+    "new": {
+      "path": "data/templates/Template_template.xml",
+      "symbol": null
+    },
+    "status": "replaced",
+    "capability": "шаблон объявления макета (Template)",
+    "evidence": "Тело совпадает: 18 строк старого против тех же 18 строк + комментарий 13 строк у нас; diff — только вставленный комментарий (2069−1299=770 Б). Комментарий взят из старого Documents/Template_template.xml с убранным путём TestData.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/templates/Template_template.xml",
+    "data": [
+      "data/templates/Template_template.xml"
+    ],
+    "tests": [
+      "tests/test_render.py::Determinism::test_real_template_set_loads"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "старый Documents/Template_template.xml (2189 Б) отдельно не перенесён: при загрузке старого набора он перекрывался корневым файлом",
+    "reason": null,
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-022",
+    "direction": "docs",
+    "owner": "G1",
+    "old": {
+      "path": "template/README.md",
+      "symbol": null,
+      "lines": "1-395"
+    },
+    "new": {
+      "path": "data/templates/README.md",
+      "symbol": null
+    },
+    "status": "partial",
+    "capability": "документация синтаксиса шаблонов, подстановок и сборки",
+    "evidence": "Файлы побайтово равны (24 559 Б). README описывает старую архитектуру (Core/template_render.py, Core/template_document.py — README:111-115) и обещает экранирование кавычки (README:197), которого нет ни в старом, ни в нашем escape (template_render.py:70-77; render.py:68-74).",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/templates/README.md",
+    "data": [
+      "data/templates/README.md"
+    ],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "читатель получит неверные пути к модулям и неверное правило экранирования",
+    "reason": null,
+    "registry_id": "template_render",
+    "depends_on": []
+  },
+  {
+    "id": "G1-023",
+    "direction": "resources",
+    "owner": "G1",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "_palette_from_bin / color_palette",
+      "lines": "1063-1073,1091-1103"
+    },
+    "new": {
+      "path": "xgen/values.py",
+      "symbol": "style_values / _style_item_value"
+    },
+    "status": "partial",
+    "capability": "палитры web/win из ресурсного бандла (core83_root.res) как домен StyleItem.Value",
+    "evidence": "Старый читает строки core83_root.res и сортирует имена (gen_xdto_matrix.py:1063-1073,1091-1103); наш берёт готовый JSON (values.py:138-141,319-320). Для 8.3.27.2214 живой список совпал с JSON: web 146, win 30, расхождений 0.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "xgen/model/res.py",
+    "data": [
+      "data/templates/style_values.json"
+    ],
+    "tests": [
+      "tests/test_values.py::test_style_item_value_forms (предлагается)"
+    ],
+    "platform_proof": true,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "снимок привязан к версии платформы; для 8.5.1 палитра не перепроверена",
+    "reason": null,
+    "registry_id": "xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G1-024",
+    "direction": "errors",
+    "owner": "G1",
+    "old": {
+      "path": "Core/template_render.py",
+      "symbol": "TemplateError / ResFormatError / SystemExit",
+      "lines": "66-67"
+    },
+    "new": {
+      "path": "xgen/errors.py",
+      "symbol": "XgenError / ValuesError / GenerateError (и пять чужих типов)"
+    },
+    "status": "partial",
+    "capability": "единый тип ошибок слоя (ARCHITECTURE §3)",
+    "evidence": "В xgen пять независимых типов: ModelError (model/xdto.py:38), ResFormatError(Exception) (model/res.py:100), PlatformError (model/platform.py:18), SchemaError (schema.py:24), TemplateError (render.py:59); только ValuesError/GenerateError наследуют XgenError (errors.py:4-13).",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/errors.py",
+    "data": [],
+    "tests": [
+      "tests/test_architecture.py::test_layer_errors_derive_from_xgen (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "violates: ARCHITECTURE §3 «несколько ошибок на слой» — пять типов ошибок вне errors.py",
+    "estimate": "S",
+    "risks": "перевод на общий базовый класс меняет except-блоки в cli и defaults",
+    "registry_id": null,
+    "depends_on": [],
+    "reason": null
+  },
+  {
+    "id": "G1-025",
+    "direction": "defaults",
+    "owner": "G6",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "base_text из эталонного корпуса (read_text / clone_object)",
+      "lines": "301-302,716,2561"
+    },
+    "new": {
+      "path": "xgen/defaults.py",
+      "symbol": "kind_properties / defaults_probe.refused"
+    },
+    "status": "partial",
+    "capability": "базовые значения свойств вида, который платформа не грузит «голым» (регистры, журналы, ФО)",
+    "evidence": "8 видов имеют authoritative: true и properties: [] плюс refused (defaults_probe.py:214-230, файлы AccountingRegister/CalculationRegister/DocumentJournal/InformationRegister/FunctionalOption/FunctionalOptionsParameter/Sequence/Style). kind_properties на refused не смотрит (defaults.py:108-118) → AccountingRegister рендерится с <ChartOfAccounts/> вместо значений.",
+    "impact": "P1",
+    "proposal": "rewrite",
+    "target": "xgen/defaults_probe.py",
+    "data": [
+      "data/templates/matrix_rules.json",
+      "data/defaults/kinds/*.json"
+    ],
+    "tests": [
+      "tests/test_defaults_probe.py",
+      "tests/test_defaults.py"
+    ],
+    "platform_proof": true,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "нужны обязательные дети (регистратор, план видов расчёта, регистрируемые документы) — это данные matrix_rules.minimalChildren, а не код",
+    "reason": null,
+    "registry_id": "defaults_probe",
+    "depends_on": []
+  }
+]

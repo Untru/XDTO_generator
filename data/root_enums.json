@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "note": "Проверенные значения перечислений корня; XDTO 8.3.27 обрывает CompatibilityMode на Version8_3_12.",
+  "enums": {
+    "CompatibilityMode": [
+      "DontUse",
+      "Version8_1",
+      "Version8_2_13",
+      "Version8_2_16",
+      "Version8_3_1",
+      "Version8_3_2",
+      "Version8_3_3",
+      "Version8_3_4",
+      "Version8_3_5",
+      "Version8_3_6",
+      "Version8_3_7",
+      "Version8_3_8",
+      "Version8_3_9",
+      "Version8_3_10",
+      "Version8_3_11",
+      "Version8_3_12",
+      "Version8_3_13",
+      "Version8_3_14",
+      "Version8_3_15",
+      "Version8_3_16",
+      "Version8_3_17",
+      "Version8_3_18",
+      "Version8_3_19",
+      "Version8_3_20",
+      "Version8_3_21",
+      "Version8_3_22",
+      "Version8_3_23",
+      "Version8_3_24",
+      "Version8_3_25",
+      "Version8_3_26",
+      "Version8_3_27"
+    ]
+  }
+}

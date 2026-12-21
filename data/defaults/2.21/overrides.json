@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "note": "Отличия умолчаний 2.21 от базы 2.20 (снято с выгрузки 8.5.1.1150). Только изменённые виды.",
+  "kinds": {
+    "Configuration": {
+      "properties": {
+        "Version85InterfaceMigrationMode": "DontUse",
+        "MainClientApplicationWindowInterfaceVariant": "NavigationLeft",
+        "ClientApplicationTheme": "Auto",
+        "ClientApplicationWindowsOpenVariant": "OpenDataInDialogs",
+        "AuxiliaryReportForm": "",
+        "AuxiliaryReportVariantForm": "",
+        "AuxiliaryReportSettingsForm": "",
+        "AuxiliaryDynamicListSettingsForm": "",
+        "AuxiliaryDataHistoryChangeHistoryForm": "",
+        "AuxiliaryDataHistoryVersionDataForm": "",
+        "AuxiliaryDataHistoryVersionDifferencesForm": "",
+        "AuxiliaryCollaborationSystemUsersChoiceForm": "",
+        "Caption": "",
+        "ShortCaption": ""
+      }
+    },
+    "CommonForm": {
+      "properties": {
+        "UseInInterfaceCompatibilityMode": "Any"
+      }
+    },
+    "Form": {
+      "properties": {
+        "UseInInterfaceCompatibilityMode": "Any"
+      }
+    },
+    "EnumValue": {
+      "properties": {
+        "Color": "auto"
+      }
+    },
+    "Report": {
+      "properties": {
+        "AuxiliaryVariantForm": ""
+      }
+    },
+    "ExternalReport": {
+      "properties": {
+        "AuxiliaryVariantForm": ""
+      }
+    }
+  }
+}

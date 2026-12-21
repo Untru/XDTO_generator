@@ -1,0 +1,14 @@
+{
+  "kind": "DefinedType",
+  "collection": "DefinedTypes",
+  "context": "definedType",
+  "roles": [
+    [
+      "DefinedType",
+      "DefinedType"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

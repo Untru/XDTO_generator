@@ -1,0 +1,11 @@
+{
+  "kind": "WebService",
+  "collection": "WebServices",
+  "context": "webService",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": [
+    "Operation"
+  ]
+}

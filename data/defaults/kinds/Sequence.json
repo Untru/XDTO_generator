@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "Sequence",
+  "collection": "Sequences",
+  "authoritative": false,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export; refused/empty -> not authoritative"
+  },
+  "minimal_form": null,
+  "requires": [
+    "Documents"
+  ],
+  "properties": [],
+  "children": [],
+  "refused": "Последовательность.CovDefaults - Не один документ не участвует в последовательности",
+  "attempts": [
+    {
+      "form": "uuid+Name+ChildObjects",
+      "error": "Последовательность.CovDefaults - Не один документ не участвует в последовательности"
+    },
+    {
+      "form": "uuid+Name+Synonym+Comment+ChildObjects",
+      "error": "Последовательность.CovDefaults - Не один документ не участвует в последовательности"
+    },
+    {
+      "form": "uuid+Name+Synonym+Comment",
+      "error": "Импорт конфигурации из XML завершен с ошибкой Файл - scratch/probe-Sequence/tree-2/Sequences/CovDefaults.xml: ошибка формата документа - читаемое свойство не соответствует ожидаемому. Текущее Sequence, ожидаемое ChildObjects."
+    }
+  ]
+}

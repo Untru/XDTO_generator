@@ -1,0 +1,18 @@
+{
+  "kind": "WebService",
+  "name": "WebСервисМатрица",
+  "operations": [
+    {
+      "name": "Операция1",
+      "returningValueType": "xs:string",
+      "procedureName": "Операция1",
+      "parameters": [
+        {
+          "name": "Параметр1",
+          "valueType": "xs:string",
+          "transferDirection": "In"
+        }
+      ]
+    }
+  ]
+}

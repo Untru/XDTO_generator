@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<Task uuid="{{task.uuid}}">
+		<InternalInfo>
+			{{#each task.generatedTypes}}
+			<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+				<xr:TypeId>{{this.typeId}}</xr:TypeId>
+				<xr:ValueId>{{this.valueId}}</xr:ValueId>
+			</xr:GeneratedType>
+			{{/each}}
+		</InternalInfo>
+		<Properties>
+			<Name>{{task.name}}</Name>
+			<Synonym>
+				{{#each task.synonym}}
+				<v8:item>
+					<v8:lang>{{this.lang}}</v8:lang>
+					<v8:content>{{this.content}}</v8:content>
+				</v8:item>
+				{{/each}}
+			</Synonym>
+			<Comment/>
+			<UseStandardCommands>true</UseStandardCommands>
+			<NumberType>String</NumberType>
+			<NumberLength>9</NumberLength>
+			<NumberAllowedLength>Variable</NumberAllowedLength>
+			<CheckUnique>true</CheckUnique>
+			<Autonumbering>true</Autonumbering>
+			<TaskNumberAutoPrefix>DontUse</TaskNumberAutoPrefix>
+			<DescriptionLength>25</DescriptionLength>
+			<Addressing>{{task.addressing}}</Addressing>
+			<MainAddressingAttribute>{{task.mainAddressingAttribute}}</MainAddressingAttribute>
+			<CurrentPerformer>{{task.currentPerformer}}</CurrentPerformer>
+			<BasedOn>
+				{{#each task.basedOn}}
+				<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
+				{{/each}}
+			</BasedOn>
+			{{#if task.standardAttributes}}
+			<StandardAttributes>
+				{{#each task.standardAttributes}}
+				{{> TaskStandardAttribute_template.xml}}
+				{{/each}}
+			</StandardAttributes>
+			{{/if}}
+			<Characteristics/>
+			<DefaultPresentation>AsDescription</DefaultPresentation>
+			<EditType>InDialog</EditType>
+			<InputByString>
+				<xr:Field>Task.{{task.name}}.StandardAttribute.Description</xr:Field>
+				<xr:Field>Task.{{task.name}}.StandardAttribute.Number</xr:Field>
+			</InputByString>
+			<SearchStringModeOnInputByString>Begin</SearchStringModeOnInputByString>
+			<FullTextSearchOnInputByString>DontUse</FullTextSearchOnInputByString>
+			<ChoiceDataGetModeOnInputByString>Directly</ChoiceDataGetModeOnInputByString>
+			<CreateOnInput>DontUse</CreateOnInput>
+			<DefaultObjectForm>{{task.defaultObjectForm}}</DefaultObjectForm>
+			<DefaultListForm>{{task.defaultListForm}}</DefaultListForm>
+			<DefaultChoiceForm>{{task.defaultChoiceForm}}</DefaultChoiceForm>
+			<AuxiliaryObjectForm>{{task.auxiliaryObjectForm}}</AuxiliaryObjectForm>
+			<AuxiliaryListForm>{{task.auxiliaryListForm}}</AuxiliaryListForm>
+			<AuxiliaryChoiceForm>{{task.auxiliaryChoiceForm}}</AuxiliaryChoiceForm>
+			<ChoiceHistoryOnInput>Auto</ChoiceHistoryOnInput>
+			<IncludeHelpInContents>false</IncludeHelpInContents>
+			<DataLockFields>
+				{{#each task.dataLockFields}}
+				<xr:Field>{{this}}</xr:Field>
+				{{/each}}
+			</DataLockFields>
+			<DataLockControlMode>Managed</DataLockControlMode>
+			<FullTextSearch>Use</FullTextSearch>
+			<ObjectPresentation/>
+			<ExtendedObjectPresentation/>
+			<ListPresentation/>
+			<ExtendedListPresentation/>
+			<Explanation/>
+			<DataHistory>DontUse</DataHistory>
+			<UpdateDataHistoryImmediatelyAfterWrite>false</UpdateDataHistoryImmediatelyAfterWrite>
+			<ExecuteAfterWriteDataHistoryVersionProcessing>false</ExecuteAfterWriteDataHistoryVersionProcessing>
+		</Properties>
+		<ChildObjects>
+			{{#each task.attributes}}
+			{{> TaskAttribute_template.xml}}
+			{{/each}}
+			{{#each task.tabularSections}}
+			{{> TaskTabularSection_template.xml}}
+			{{/each}}
+			{{#each task.forms}}
+			<Form>{{this.name}}</Form>
+			{{/each}}
+			{{#each task.templates}}
+			<Template>{{this.name}}</Template>
+			{{/each}}
+			{{#each task.addressingAttributes}}
+			{{> TaskAddressingAttribute_template.xml}}
+			{{/each}}
+			{{#each task.commands}}
+			{{> Command_template.xml}}
+			{{/each}}
+		</ChildObjects>
+	</Task>
+</MetaDataObject>

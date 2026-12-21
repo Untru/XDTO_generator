@@ -1,0 +1,26 @@
+{
+  "kind": "Catalog",
+  "name": "СправочникМатрица",
+  "forms": [
+    {
+      "name": "ФормаЭлемента",
+      "kind": "object"
+    },
+    {
+      "name": "ФормаСписка",
+      "kind": "list"
+    },
+    {
+      "name": "ФормаВыбора",
+      "kind": "choice"
+    },
+    {
+      "name": "ФормаГруппы",
+      "kind": "folder"
+    },
+    {
+      "name": "ФормаВыбораГруппы",
+      "kind": "folderchoice"
+    }
+  ]
+}

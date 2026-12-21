@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "kind": "ChartOfCalculationTypes",
+  "collection": "ChartsOfCalculationTypes",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 524,
+  "properties": [
+    {
+      "name": "ActionPeriodUse",
+      "form": "text",
+      "value": "false",
+      "observed": 521,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryListForm",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryObjectForm",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "BaseCalculationTypes",
+      "form": "text",
+      "value": "",
+      "observed": 3,
+      "variants": 1
+    },
+    {
+      "name": "BasedOn",
+      "form": "text",
+      "value": "",
+      "observed": 520,
+      "variants": 1
+    },
+    {
+      "name": "Characteristics",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 1
+    },
+    {
+      "name": "ChoiceDataGetModeOnInputByString",
+      "form": "text",
+      "value": "Directly",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceMode",
+      "form": "text",
+      "value": "BothWays",
+      "observed": 522,
+      "variants": 3
+    },
+    {
+      "name": "CodeAllowedLength",
+      "form": "text",
+      "value": "Variable",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "CodeLength",
+      "form": "text",
+      "value": "9",
+      "observed": 521,
+      "variants": 4
+    },
+    {
+      "name": "CodeType",
+      "form": "text",
+      "value": "String",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "CreateOnInput",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 522,
+      "variants": 3
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed",
+      "observed": 522,
+      "variants": 3
+    },
+    {
+      "name": "DataLockFields",
+      "form": "text",
+      "value": "",
+      "observed": 522,
+      "variants": 1
+    },
+    {
+      "name": "DefaultChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 513,
+      "variants": 12
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "text",
+      "value": "",
+      "observed": 513,
+      "variants": 12
+    },
+    {
+      "name": "DefaultObjectForm",
+      "form": "text",
+      "value": "",
+      "observed": 513,
+      "variants": 12
+    },
+    {
+      "name": "DefaultPresentation",
+      "form": "text",
+      "value": "AsDescription",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "DependenceOnCalculationTypes",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 522,
+      "variants": 3
+    },
+    {
+      "name": "DescriptionLength",
+      "form": "text",
+      "value": "40",
+      "observed": 520,
+      "variants": 5
+    },
+    {
+      "name": "EditType",
+      "form": "text",
+      "value": "InDialog",
+      "observed": 522,
+      "variants": 3
+    },
+    {
+      "name": "ExecuteAfterWriteDataHistoryVersionProcessing",
+      "form": "text",
+      "value": "false",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "Explanation",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedObjectPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 1
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "Use",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "FullTextSearchOnInputByString",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "InputByString",
+      "form": "text",
+      "value": "",
+      "observed": 1,
+      "variants": 1
+    },
+    {
+      "name": "ListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 1
+    },
+    {
+      "name": "ObjectPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 523,
+      "variants": 1
+    },
+    {
+      "name": "PredefinedDataUpdate",
+      "form": "text",
+      "value": "Auto",
+      "observed": 522,
+      "variants": 3
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "false",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "SearchStringModeOnInputByString",
+      "form": "text",
+      "value": "Begin",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "UpdateDataHistoryImmediatelyAfterWrite",
+      "form": "text",
+      "value": "false",
+      "observed": 523,
+      "variants": 2
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true",
+      "observed": 523,
+      "variants": 2
+    }
+  ],
+  "refused": [],
+  "requires": [],
+  "children": []
+}

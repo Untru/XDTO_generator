@@ -1,0 +1,520 @@
+"""CLI-команды сборки: объект, матрица, дерево, пара, дети, форма."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+from .. import generate, textio, values, versioning
+from ..cases import children
+from ..model import platform, xdto
+from ..bodies import forms
+from . import verify_set
+
+
+def element_spec(text: str) -> dict:
+    """`Kind:Name[:DataPath]` -> спецификация элемента формы."""
+    parts = text.split(":")
+    if len(parts) < 2:
+        raise ValueError("элемент задаётся как Kind:Name[:DataPath]")
+    spec = {"kind": parts[0], "name": parts[1]}
+    if len(parts) > 2:
+        spec["dataPath"] = parts[2]
+    return spec
+
+
+def _model(args):
+    return xdto.XDToModel.from_platform_bin(
+        Path(args.bin) if args.bin else platform.find(args.version))
+
+
+def _write_tree(dst, collection, specs) -> int:
+    from .. import identity
+
+    written = 0
+    for spec, text in specs:
+        name = spec.get("name") or identity.object_name(spec["kind"], spec["marker"])
+        path = Path(dst) / collection / ("%s.xml" % name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        textio.write_xml(path, text)
+        written += 1
+    return written
+
+
+def matrix(args) -> int:
+    """Одна конфигурация: все выбранные виды и их варианты."""
+    from . import combine
+
+    if args.kind == "Configuration":
+        from ..cases import configuration
+
+        try:
+            document = configuration.build_matrix(
+                args.dst, _model(args), version=args.version,
+                xml_version=args.xml_version, limit=args.limit,
+                compatibility=getattr(args, "compatibility", None))
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("матрица конфигураций не собралась: %s" % error,
+                  file=sys.stderr)
+            return 2
+        print("Configuration: %d конфигураций -> %s"
+              % (document["objects"], args.dst))
+        if getattr(args, "verify", False):
+            from ..model import platform as discovery
+            from ..verify import config_matrix
+
+            ibcmd = (Path(args.ibcmd) if args.ibcmd
+                     else discovery.ibcmd(args.version))
+            designer = (Path(args.designer) if args.designer
+                        else discovery.designer(args.version))
+            work = (args.work or Path("scratch/verify/configs")
+                    / Path(args.dst).name)
+            result = config_matrix.verify_matrix(
+                ibcmd, designer, args.dst, work,
+                property_name=getattr(args, "property", None),
+                report_type=getattr(args, "verify_report_type", "Brief"))
+            print("сравнение: изменено %d, равно %d, dropped %d, "
+                  "input_only %d, stored_external %d, не сравнимо %d, "
+                  "ошибок %d"
+                  % (result["changed"], result["equal"], result["dropped"],
+                     result["input_only"], result["stored_external"],
+                     result["ignored"], result["errors"]))
+            if result["errors"] or result["ignored"]:
+                return 2
+        return 0
+
+    model = _model(args)
+    kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
+    target = Path(args.dst)
+    try:
+        document = combine.build(
+            target, version=args.version, xml_version=args.xml_version,
+            limit=args.limit, with_forms=not args.no_forms,
+            form_limit=args.form_limit, kinds=kinds, bodies=args.bodies)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("матрица не собралась: %s" % error, file=sys.stderr)
+        return 2
+    print("%s: %d объектов (метаданные %d, тел %d) -> %s"
+          % (args.kind or "all", document["objects"], document["metadata"],
+             document["extra_files"], target))
+    if getattr(args, "verify", False):
+        return verify_set.run(args, target)
+    return 0
+
+
+def combine_mode(args) -> int:
+    """Устаревшее имя `matrix --kind all`; остаётся алиасом."""
+    from . import combine
+
+    target = Path(args.dst)
+    if target == Path("out/matrix"):
+        target = Path("out/combine")
+    if args.kind and not args.kinds:
+        args.kinds = [args.kind]
+    args.dst = target
+    return combine.combine(args)
+
+
+def configuration(args) -> int:
+    from ..cases import helpers
+
+    objects = []
+    for item in args.object or []:
+        kind, _, name = item.partition(":")
+        if not kind or not name:
+            print("нужно --object Kind:Name", file=sys.stderr)
+            return 2
+        objects.append((kind, name))
+    helper_specs = [] if args.no_helpers else helpers.specs(objects)
+    all_objects = objects + [(spec["kind"], spec["name"])
+                             for spec in helper_specs]
+    children = {(spec["kind"], spec["name"]): helpers.children(spec)
+                for spec in helper_specs}
+    options = {(spec["kind"], spec["name"]): {
+        "modules": spec.get("modules", False), "help": False}
+        for spec in helper_specs}
+    synonyms = {(spec["kind"], spec["name"]):
+                [{"lang": "ru", "content": spec.get("marker") or spec["name"]}]
+                for spec in helper_specs}
+    try:
+        written = generate.build_configuration(
+            args.dst or Path("out/config"), all_objects,
+            name=args.name or "Конфигурация",
+            version=args.version, xml_version=args.xml_version,
+            object_children=children,
+            object_options=options, object_synonyms=synonyms)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("конфигурация не собралась: %s" % error, file=sys.stderr)
+        return 2
+    print("конфигурация: %d файлов -> %s" % (len(written), args.dst or "out/config"))
+    if getattr(args, "verify", False):
+        return verify_set.run(args, args.dst or Path("out/config"),
+                              collection=None)
+    return 0
+
+
+def build(args) -> int:
+    try:
+        written = generate.build_object(
+            args.kind, args.name, args.dst or Path("out/build"),
+            version=args.version, xml_version=args.xml_version,
+            external=args.bodies,
+            modules=args.bodies and not args.no_modules,
+            config_name=args.config_name)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("сборка не удалась: %s" % error, file=sys.stderr)
+        return 2
+    print("%s.%s: %d файлов -> %s"
+          % (args.kind, args.name, len(written), args.dst or "out/build"))
+    return 0
+
+
+def pair(args) -> int:
+    """Две конфигурации: все выбранные виды, по одной дельте на объект."""
+    from ..pair import matrix as pair_matrix
+
+    if args.property or args.left is not None or args.right is not None:
+        print("для одного свойства используйте gen pair-case "
+              "(--property/--left/--right)", file=sys.stderr)
+        return 2
+    # Без `--version` пара собирается и доказывается билдом того формата,
+    # который выгружаем (2.20 → 8.3.27), а не самой свежей платформой:
+    # re-export 8.5.1 даёт 2.21 и набор перестаёт совпадать.
+    if not args.version:
+        args.version = platform.version_for_xml(args.xml_version)
+    model = _model(args)
+    kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
+    # `--dst` общий для gen; для пары умолчание своё, чтобы не смешивать
+    # её с матрицей в out/matrix.
+    target = Path(args.dst)
+    if target == Path("out/matrix"):
+        target = Path("out/pair")
+    final_target = target
+    ram_root = None
+    if getattr(args, "ram", False):
+        from .. import ramdisk
+
+        ram_root = ramdisk.ensure()
+        # `--data` (ipc/perf/temp) — на обычном томе, но отдельным на прогон:
+        # общий service-каталог накапливает данные прошлых версий/наборов.
+        os.environ["XGEN_SERVICE_ROOT"] = str(
+            Path("xgen-service") / final_target.name)
+        ramdisk.prepare_environment(ram_root, final_target.name)
+        target = ramdisk.staging(final_target)
+        args.work = ramdisk.workdir(final_target)
+        # Рабочий корень на RAM — разрешённый для уборки (workdir.is_safe).
+        os.environ["XGEN_WORK_ROOT"] = str(Path(args.work).parent)
+        print("RAM: %s -> staging %s" % (ram_root, target), flush=True)
+    if kinds == ["Configuration"]:
+        from ..pair import configuration as pair_configuration
+
+        try:
+            document = pair_configuration.build(
+                target, model, version=args.version,
+                xml_version=args.xml_version, limit=args.limit,
+                compatibility=getattr(args, "compatibility", None))
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("пара Configuration не собралась: %s" % error,
+                  file=sys.stderr)
+            return 2
+        print("Configuration: %d свойств -> %s" % (document["objects"],
+                                                   target))
+        return 0
+    from ..progress import stage
+
+    try:
+        with stage("генерация left/right: %s" % (args.kind or "all")):
+            document = pair_matrix.build(
+                model, kinds, target, limit=args.limit, version=args.version,
+                xml_version=args.xml_version,
+                bodies=args.bodies or bool(args.body),
+                body_property=args.body)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("парная матрица не собралась: %s" % error, file=sys.stderr)
+        return 2
+    if not args.kind or str(args.kind).lower() == "all":
+        from ..pair import configuration as pair_configuration
+
+        try:
+            with stage("генерация Configuration"):
+                config = pair_configuration.build(
+                    target / "Configuration", model, version=args.version,
+                    xml_version=args.xml_version, limit=args.limit)
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("пара Configuration не собралась: %s" % error,
+                  file=sys.stderr)
+            return 2
+        document["configuration"] = {
+            "path": "Configuration",
+            "objects": config["objects"],
+            "excluded": config["excluded"],
+            "cases": config["cases"],
+        }
+        import json
+
+        with stage("запись pairs.json"):
+            (target / "pairs.json").write_text(
+                json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
+    print("%s: %d объектов на сторону, исключено %d -> %s"
+          % (args.kind or "all", document["objects"],
+             len(document["excluded"]),
+             final_target if ram_root is None else target))
+    if getattr(args, "verify", False):
+        code = verify_set.run(args, target, pair_mode=True)
+        if ram_root is not None:
+            if code == 0:
+                copied = ramdisk.publish(target, final_target)
+                print("RAM: опубликовано %s -> %s"
+                      % (", ".join(copied), final_target), flush=True)
+                ramdisk.cleanup_run(target, args.work)
+            else:
+                print("RAM: не опубликовано; staging %s, work %s"
+                      % (target, args.work), file=sys.stderr)
+            ramdisk.cleanup_service()
+        return code
+    return 0
+
+
+def pair_case(args) -> int:
+    """Один объект, одна дельта: низкоуровневый кейс, не основной режим."""
+    from .. import pair as pair_build
+
+    try:
+        document = pair_build.build.build(
+            args.kind, args.name, args.property,
+            values.text(args.left), values.text(args.right),
+            args.dst, model=_model(args), version=args.version,
+            xml_version=args.xml_version)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("пара не собралась: %s" % error, file=sys.stderr)
+        return 2
+    delta = document["delta"][0]
+    print("%s: %s = %r -> %r -> %s"
+          % (document["object"]["name"], args.property,
+             delta["left"], delta["right"], args.dst))
+    return 0
+
+
+def pairs(args) -> int:
+    """Устаревшее имя `pair`; остаётся алиасом."""
+    return pair(args)
+
+
+def child_cases(args) -> int:
+    if not args.child:
+        print("нужен --child (Attribute, TabularSection, Form, …)", file=sys.stderr)
+        return 2
+    try:
+        model = _model(args)
+        cases = children.specs(model, args.kind, args.child,
+                               parent_name="Родитель", limit=args.limit)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("дети не собрались: %s" % error, file=sys.stderr)
+        return 2
+    collection = generate.collection_of(args.kind)
+    target = Path(args.dst) / collection
+    written = 0
+    with versioning.use(args.xml_version):
+        for case in cases:
+            parent = "%s_%s" % (args.kind, case["uuid"].replace("-", "")[:32])
+            text = children.render(args.kind, parent, case)
+            path = target / ("%s.xml" % parent)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            textio.write_xml(path, text)
+            written += 1
+            if (case["child_kind"] in children.children.EXTERNAL
+                    and case["property"] is None):
+                folder = children.children.EXTERNAL[case["child_kind"]]
+                child_path = target / parent / folder / ("%s.xml" % case["name"])
+                textio.write_xml(
+                    child_path, children.child_file(args.kind, parent, case))
+    print("%s.%s: %d объектов -> %s" % (args.kind, args.child, written, args.dst))
+    return 0
+
+
+def form(args) -> int:
+    try:
+        with versioning.use(args.xml_version):
+            text = forms.build(
+                args.kind, args.name,
+                attributes=[{"name": name} for name in (args.attribute or [])],
+                commands=[{"name": name} for name in (args.command or [])],
+                parameters=[{"name": name} for name in (args.parameter or [])],
+                elements=[element_spec(item) for item in (args.element or [])])
+    except forms.FormError as error:
+        print("форма не собралась: %s" % error, file=sys.stderr)
+        return 2
+    form_name = args.form or "Форма"
+    path = (Path(args.dst) / generate.collection_of(args.kind) / args.name
+            / "Forms" / form_name / "Ext" / "Form.xml")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with versioning.use(args.xml_version):
+        textio.write_xml(path, text)
+    print("%s.%s: форма %s -> %s" % (args.kind, args.name, form_name, path))
+    return 0
+
+
+def form_elements(args) -> int:
+    from ..cases import form_elements as elements
+
+    try:
+        element_kind = (args.element or ["InputField"])[-1]
+        cases = elements.specs(element_kind, limit=args.limit)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("элементы не собрались: %s" % error, file=sys.stderr)
+        return 2
+    collection = generate.collection_of(args.kind)
+    written = 0
+    for case in cases:
+        object_name = "%s_%s" % (args.kind, case["uuid"].replace("-", "")[:32])
+        text = elements.render(args.kind, object_name, case)
+        path = (Path(args.dst) / collection / object_name / "Forms" / "Форма"
+                / "Ext" / "Form.xml")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        textio.write_xml(path, text)
+        written += 1
+    print("%s.%s: %d форм -> %s"
+          % (args.kind, element_kind, written, args.dst))
+    return 0
+
+
+def validate(args) -> str | None:
+    """Обязательные аргументы по подкоманде."""
+    if args.what == "config":
+        return None
+    if args.what in ("matrix", "pair", "pairs"):
+        # `--kind` не обязателен: без него режим берёт все виды (all).
+        if args.name:
+            return "имя вычисляется из маркера; --name не используется"
+        return None
+    if args.what == "pair-case":
+        if not args.kind:
+            return "нужен --kind"
+        if not args.property or args.left is None or args.right is None:
+            return "нужны --property, --left, --right"
+        if args.name:
+            return "имя пары вычисляется из маркера; --name не используется"
+        return None
+    if args.what == "children":
+        return None if (args.kind and args.child) else "нужны --kind и --child"
+    if args.what == "form-elements":
+        return None if args.kind else "нужен --kind"
+    if args.what == "form-fields":
+        return None if args.kind else "нужен --kind"
+    if args.what == "sheets":
+        return None
+    if not args.kind or not args.name:
+        return "нужны --kind и --name"
+    return None
+
+
+def sheets(args) -> int:
+    from ..cases import sheets as sheet_cases
+
+    target = Path(args.dst)
+    collection = target / "CommonTemplates"
+    written = 0
+    for case in sheet_cases.cases():
+        spec = sheet_cases.spec(case)
+        metadata = generate.render_object(
+            "CommonTemplate", spec["name"], uuid=spec["uuid"],
+            marker=spec["marker"])
+        name = spec["name"]
+        metadata_path = collection / ("%s.xml" % name)
+        textio.write_xml(metadata_path, metadata)
+        body = collection / name / "Ext" / "Template.xml"
+        textio.write_xml(body, sheet_cases.render_case(case))
+        written += 1
+    all_marker = "Sheet_All"
+    all_spec = {"name": "CommonTemplate_All", "uuid": None, "marker": all_marker}
+    metadata = generate.render_object("CommonTemplate", all_spec["name"])
+    textio.write_xml(collection / (all_spec["name"] + ".xml"), metadata)
+    body = collection / all_spec["name"] / "Ext" / "Template.xml"
+    textio.write_xml(body, sheet_cases.render_all())
+    print("макеты: %d + All -> %s" % (written, target))
+    return 0
+
+
+def form_fields(args) -> int:
+    from ..cases import form_fields as fields
+
+    element = None
+    if args.element:
+        element = args.element[-1] if isinstance(args.element, list) \
+            else args.element
+    try:
+        cases = fields.specs(element, limit=args.limit)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("кейсы формы не собрались: %s" % error, file=sys.stderr)
+        return 2
+    collection = generate.collection_of(args.kind)
+    target = Path(args.dst)
+    written = 0
+    for case in cases:
+        parent = "%s_%s" % (args.kind, case["uuid"].replace("-", "")[:32])
+        form_name = "Форма1"
+        parent_text = generate.render_object(
+            args.kind, parent, children={"forms": [{"name": form_name}]})
+        form = children.children.child_data("Form", form_name, args.kind,
+                                            parent)
+        parent_path = target / collection / ("%s.xml" % parent)
+        textio.write_xml(parent_path, parent_text)
+        form_path = target / collection / parent / "Forms" / (
+            form_name + ".xml")
+        textio.write_xml(form_path,
+                         generate.render_child(args.kind, "Form", form))
+        body = fields.render(args.kind, parent, case)
+        body_path = target / collection / parent / "Forms" / form_name / (
+            "Ext/Form.xml")
+        textio.write_xml(body_path, body)
+        written += 1
+    print("%s: %d форм -> %s" % (args.kind, written, args.dst))
+    return 0
+
+
+def run(args) -> int:
+    """Точка входа `gen`: краевые числа — только по флагу `--edge-values`."""
+    with values.use_edge_numbers(getattr(args, "edge_values", False)):
+        return _run(args)
+
+
+def _run(args) -> int:
+    if args.what == "combine":
+        return combine_mode(args)
+    error = validate(args)
+    if error:
+        print(error, file=sys.stderr)
+        return 2
+    handlers = {
+        "matrix": matrix,
+        "pairs": pairs,
+        "config": configuration,
+        "build": build,
+        "pair": pair,
+        "pair-case": pair_case,
+        "children": child_cases,
+        "form": form,
+        "form-elements": form_elements,
+        "form-fields": form_fields,
+        "sheets": sheets,
+    }
+    if args.what == "object":
+        try:
+            text = generate.render_object(args.kind, args.name, uuid=args.uuid)
+        except (generate.GenerateError, KeyError) as error:
+            print("не собралось: %s" % error, file=sys.stderr)
+            return 2
+        if args.out:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            textio.write_xml(Path(args.out), text)
+            print("%s.%s -> %s" % (args.kind, args.name, args.out))
+        else:
+            sys.stdout.write(text)
+        return 0
+    handler = handlers.get(args.what)
+    if handler is None:
+        print("неизвестная команда: %s" % args.what, file=sys.stderr)
+        return 2
+    return handler(args)

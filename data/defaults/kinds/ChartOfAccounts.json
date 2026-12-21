@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "kind": "ChartOfAccounts",
+  "collection": "ChartsOfAccounts",
+  "source": {
+    "platform_version": "bin",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+ChildObjects",
+  "requires": [],
+  "properties": [
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "BasedOn",
+      "form": "empty"
+    },
+    {
+      "name": "ExtDimensionTypes",
+      "form": "empty"
+    },
+    {
+      "name": "MaxExtDimensionCount",
+      "form": "text",
+      "value": "0"
+    },
+    {
+      "name": "CodeMask",
+      "form": "empty"
+    },
+    {
+      "name": "CodeLength",
+      "form": "text",
+      "value": "9"
+    },
+    {
+      "name": "DescriptionLength",
+      "form": "text",
+      "value": "25"
+    },
+    {
+      "name": "CodeSeries",
+      "form": "text",
+      "value": "WholeChartOfAccounts"
+    },
+    {
+      "name": "CheckUnique",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "DefaultPresentation",
+      "form": "text",
+      "value": "AsCode"
+    },
+    {
+      "name": "Characteristics",
+      "form": "empty"
+    },
+    {
+      "name": "PredefinedDataUpdate",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "EditType",
+      "form": "text",
+      "value": "InDialog"
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ChoiceMode",
+      "form": "text",
+      "value": "BothWays"
+    },
+    {
+      "name": "InputByString",
+      "form": "structured"
+    },
+    {
+      "name": "SearchStringModeOnInputByString",
+      "form": "text",
+      "value": "Begin"
+    },
+    {
+      "name": "FullTextSearchOnInputByString",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "ChoiceDataGetModeOnInputByString",
+      "form": "text",
+      "value": "Directly"
+    },
+    {
+      "name": "CreateOnInput",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "DefaultObjectForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryObjectForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryListForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "AutoOrderByCode",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "OrderLength",
+      "form": "text",
+      "value": "0"
+    },
+    {
+      "name": "DataLockFields",
+      "form": "empty"
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed"
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "Use"
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "UpdateDataHistoryImmediatelyAfterWrite",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ExecuteAfterWriteDataHistoryVersionProcessing",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ObjectPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ExtendedObjectPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ListPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "Explanation",
+      "form": "empty"
+    }
+  ],
+  "children": [],
+  "refused": null,
+  "authoritative": true
+}

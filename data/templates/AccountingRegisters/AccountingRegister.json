@@ -1,0 +1,63 @@
+{
+  "kind": "AccountingRegister",
+  "collection": "AccountingRegisters",
+  "context": "accountingRegister",
+  "roles": [
+    [
+      "AccountingRegisterRecord",
+      "Record"
+    ],
+    [
+      "AccountingRegisterExtDimensions",
+      "ExtDimensions"
+    ],
+    [
+      "AccountingRegisterRecordSet",
+      "RecordSet"
+    ],
+    [
+      "AccountingRegisterRecordKey",
+      "RecordKey"
+    ],
+    [
+      "AccountingRegisterSelection",
+      "Selection"
+    ],
+    [
+      "AccountingRegisterList",
+      "List"
+    ],
+    [
+      "AccountingRegisterManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [
+    {
+      "name": "Account",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "RecordType",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Active",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "LineNumber",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Recorder",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Period",
+      "fillChecking": "ShowError"
+    }
+  ],
+  "unsupportedChildren": []
+}

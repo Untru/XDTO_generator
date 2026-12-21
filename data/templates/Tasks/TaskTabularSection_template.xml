@@ -1,0 +1,37 @@
+<TabularSection uuid="{{taskTabularSection.uuid}}">
+	<InternalInfo>
+		{{#each taskTabularSection.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	<Properties>
+		<Name>{{taskTabularSection.name}}</Name>
+		<Synonym>
+			{{#each taskTabularSection.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ToolTip/>
+		<FillChecking>DontCheck</FillChecking>
+		{{#if taskTabularSection.standardAttributes}}
+		<StandardAttributes>
+			{{#each taskTabularSection.standardAttributes}}
+			{{> TaskStandardAttribute_template.xml}}
+			{{/each}}
+		</StandardAttributes>
+		{{/if}}
+		<LineNumberLength>9</LineNumberLength>
+	</Properties>
+	<ChildObjects>
+		{{#each taskTabularSection.attributes}}
+		{{> TaskTabularSectionAttribute_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</TabularSection>

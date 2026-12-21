@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "note": "Отличия 2.19 от базы 2.20 (снято с XDTO 8.3.26.1498).",
+  "kinds": {
+    "TabularSection": {
+      "removed": [
+        "LineNumberLength"
+      ]
+    }
+  }
+}

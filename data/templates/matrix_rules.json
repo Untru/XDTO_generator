@@ -1,0 +1,997 @@
+{
+  "excludedProperties": [
+    "Name",
+    "name",
+    "Synonym",
+    "Comment",
+    "ObjectBelonging",
+    "ExtendedConfigurationObject",
+    "ActionOnConfigurationObjectMissing",
+    "ActionOnConfigurationExtensionChangeError",
+    "ActionOnExtendedConfigurationObjectsMissing",
+    "DefaultExtensionPropertyCheckAction",
+    "TypeReductionByConfigurationExtensionMode",
+    "AdditionalIndexes"
+  ],
+  "primitiveTypeChildren": {
+    "Queue": [
+      "Dimension",
+      "Attribute"
+    ]
+  },
+  "maxValuesPerProperty": 6,
+  "propertyValues": {
+    "LevelNumber": [
+      "1",
+      "2"
+    ],
+    "LineNumberLength": [
+      "5",
+      "9"
+    ],
+    "NumberLength": [
+      "5",
+      "9"
+    ],
+    "CodeLength": [
+      "5",
+      "9",
+      "20",
+      "50"
+    ],
+    "DescriptionLength": [
+      "5",
+      "9",
+      "20",
+      "50"
+    ],
+    "Handler": [
+      "CommonModule.ОбщийМодуль_UpdateDBCfg.ПодпискаНаСобытие1ПриЗаписи",
+      "CommonModule.ОбщийМодуль_UpdateDBCfg.ПодпискаНаСобытие1ПередЗаписью"
+    ],
+    "Event": [
+      "BeforeWrite",
+      "BeforeDelete",
+      "FillCheckProcessing",
+      "Filling",
+      "OnCopy",
+      "OnSetNewNumber",
+      "OnWrite",
+      "Posting",
+      "UndoPosting"
+    ],
+    "Location": [
+      "Constant.Константа_UpdateDBCfg",
+      "Constant.Константа2_UpdateDBCfg"
+    ],
+    "MethodName": [
+      "CommonModule.ОбщийМодуль_UpdateDBCfg.ПодпискаНаСобытие1ПередЗаписью",
+      "CommonModule.ОбщийМодуль_UpdateDBCfg.ПодпискаНаСобытие1ПриЗаписи"
+    ],
+    "Shortcut": [
+      "F11",
+      "Alt+S",
+      "Ctrl+C",
+      "Ctrl+F",
+      "Ctrl+M",
+      "Ctrl+S",
+      "Ctrl+Shift+P",
+      "Ctrl+Shift+S",
+      "F1",
+      "F2",
+      "F3",
+      "F5",
+      "F7",
+      "F8",
+      "F12",
+      "Num -",
+      "Num /",
+      "Num +"
+    ],
+    "MaxExtDimensionCount": [
+      "1",
+      "2"
+    ],
+    "InformationRegisterPeriodicity": [
+      "Nonperiodical",
+      "Second",
+      "Day",
+      "Month",
+      "Quarter",
+      "Year",
+      "RecorderPosition"
+    ]
+  },
+  "fieldNames": {
+    "Catalog": [
+      "Description",
+      "Code"
+    ],
+    "Document": [
+      "Number"
+    ],
+    "Task": [
+      "Number",
+      "Description"
+    ],
+    "ChartOfCharacteristicTypes": [
+      "Description",
+      "Code"
+    ],
+    "ChartOfAccounts": [
+      "Code",
+      "Description"
+    ],
+    "ChartOfCalculationTypes": [
+      "Code",
+      "Description"
+    ],
+    "ExchangePlan": [
+      "Code",
+      "Description"
+    ]
+  },
+  "excludedByKind": {
+    "CommonModule": [
+      "Client"
+    ],
+    "ChartOfAccounts": [],
+    "ChartOfCharacteristicTypes": [
+      "Type"
+    ],
+    "InformationRegister": []
+  },
+  "predefinedFields": {
+    "name": [
+      "UpdateDBCfg",
+      "Тест"
+    ],
+    "code": [
+      "000000001",
+      "000000002"
+    ],
+    "description": [
+      "UpdateDBCfg",
+      "Тест"
+    ],
+    "isFolder": [
+      false,
+      true
+    ]
+  },
+  "requiredProperties": [
+    "NameInDataSource",
+    "ExpressionInDataSource",
+    "RootURL",
+    "Template",
+    "Namespace",
+    "DescriptorFileName",
+    "ProcedureName",
+    "XDTOValueType"
+  ],
+  "standardAttributeExclusions": {
+    "AccumulationRegister": {
+      "RegisterType": {
+        "Turnovers": [
+          "RecordType"
+        ]
+      }
+    }
+  },
+  "standardAttributeAdditions": {
+    "AccountingRegister": [
+      {
+        "name": "PeriodAdjustment",
+        "property": "PeriodAdjustmentLength",
+        "absent": [
+          "-1"
+        ]
+      }
+    ]
+  },
+  "marker": "UpdateDBCfg",
+  "propertyDependencies": {
+    "InformationRegister": {
+      "InformationRegisterPeriodicity": {
+        "RecorderPosition": {
+          "WriteMode": "RecorderSubordinate"
+        }
+      },
+      "MainFilterOnPeriod": {
+        "true": {
+          "InformationRegisterPeriodicity": "Day"
+        }
+      }
+    },
+    "CommonAttribute": {
+      "DataSeparation": {
+        "Separate": {
+          "DataSeparationValue": "SessionParameter.ПараметрСеансаЗначение_UpdateDBCfg",
+          "DataSeparationUse": "SessionParameter.ПараметрСеансаИспользование_UpdateDBCfg",
+          "SeparatedDataUse": "IndependentlyAndSimultaneously"
+        }
+      }
+    },
+    "ExchangePlan": {
+      "IncludeConfigurationExtensions": {
+        "true": {
+          "DistributedInfoBase": "true"
+        }
+      }
+    },
+    "ChartOfCharacteristicTypes": {
+      "CharacteristicExtValues": {
+        "empty": {
+          "Type": {
+            "attrs": {},
+            "inner": "<v8:Type>cfg:CatalogRef.Справочник_UpdateDBCfg</v8:Type>"
+          }
+        },
+        "Catalog.Справочник_UpdateDBCfg": {
+          "Type": {
+            "attrs": {},
+            "inner": "<v8:Type>cfg:CatalogRef.Справочник_UpdateDBCfg</v8:Type>"
+          }
+        },
+        "Catalog.Справочник2_UpdateDBCfg": {
+          "Type": {
+            "attrs": {},
+            "inner": "<v8:Type>cfg:CatalogRef.Справочник2_UpdateDBCfg</v8:Type>"
+          }
+        }
+      }
+    },
+    "ChartOfAccounts": {
+      "MaxExtDimensionCount": {
+        "1": {
+          "ExtDimensionTypes": "ChartOfCharacteristicTypes.ПланВидовХарактеристик_UpdateDBCfg"
+        },
+        "2": {
+          "ExtDimensionTypes": "ChartOfCharacteristicTypes.ПланВидовХарактеристик_UpdateDBCfg"
+        },
+        "2147483647": {
+          "ExtDimensionTypes": "ChartOfCharacteristicTypes.ПланВидовХарактеристик_UpdateDBCfg"
+        }
+      }
+    },
+    "CalculationRegister": {
+      "ActionPeriod": {
+        "true": {
+          "Schedule": "InformationRegister.РегистрСведений_UpdateDBCfg",
+          "ScheduleValue": "InformationRegister.РегистрСведений_UpdateDBCfg.Resource.Ресурс_UpdateDBCfg",
+          "ScheduleDate": "InformationRegister.РегистрСведений_UpdateDBCfg.Dimension.Измерение_UpdateDBCfg"
+        }
+      }
+    },
+    "ChartOfCalculationTypes": {
+      "DependenceOnCalculationTypes": {
+        "OnRegistrationPeriod": {
+          "BaseCalculationTypes": {
+            "attrs": {},
+            "inner": "<xr:Item xsi:type=\"xr:MDObjectRef\">ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg</xr:Item>"
+          }
+        },
+        "OnActionPeriod": {
+          "BaseCalculationTypes": {
+            "attrs": {},
+            "inner": "<xr:Item xsi:type=\"xr:MDObjectRef\">ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg</xr:Item>"
+          }
+        }
+      }
+    }
+  },
+  "nestedChains": {
+    "HTTPService": [
+      {
+        "parent": "URLTemplate",
+        "key": "urlTemplates",
+        "child": "Method",
+        "childKey": "methods"
+      }
+    ],
+    "WebService": [
+      {
+        "parent": "Operation",
+        "key": "operations",
+        "child": "Parameter",
+        "childKey": "parameters"
+      }
+    ]
+  },
+  "refPool": {
+    "Catalog": [
+      "Catalog.Справочник_UpdateDBCfg",
+      "Catalog.Справочник2_UpdateDBCfg"
+    ],
+    "Document": [
+      "Document.Документ_UpdateDBCfg",
+      "Document.Документ2_UpdateDBCfg"
+    ],
+    "Constant": [
+      "Constant.Константа_UpdateDBCfg",
+      "Constant.Константа2_UpdateDBCfg"
+    ],
+    "CommandGroup": [
+      "CommandGroup.ГруппаКоманд_UpdateDBCfg",
+      "CommandGroup.ГруппаКоманд2_UpdateDBCfg"
+    ],
+    "CommonModule": [
+      "CommonModule.ОбщийМодуль_UpdateDBCfg"
+    ],
+    "CommonForm": [
+      "CommonForm.ОбщаяФорма_UpdateDBCfg",
+      "CommonForm.ОбщаяФорма2_UpdateDBCfg"
+    ],
+    "CommonPicture": [
+      "CommonPicture.ОбщаяКартинка_UpdateDBCfg",
+      "CommonPicture.ОбщаяКартинка2_UpdateDBCfg"
+    ],
+    "Enum": [
+      "Enum.Перечисление_UpdateDBCfg"
+    ],
+    "Subsystem": [
+      "Subsystem.Подсистема_UpdateDBCfg"
+    ],
+    "ChartOfAccounts": [
+      "ChartOfAccounts.ПланСчетов_UpdateDBCfg"
+    ],
+    "ChartOfCalculationTypes": [
+      "ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg",
+      "ChartOfCalculationTypes.ПланВидовРасчета2_UpdateDBCfg"
+    ],
+    "InformationRegister": [
+      "InformationRegister.РегистрСведений_UpdateDBCfg"
+    ],
+    "SessionParameter": [
+      "SessionParameter.ПараметрСеансаЗначение_UpdateDBCfg",
+      "SessionParameter.ПараметрСеансаИспользование_UpdateDBCfg"
+    ],
+    "Task": [
+      "Task.Задача_UpdateDBCfg",
+      "Task.Задача2_UpdateDBCfg"
+    ],
+    "DocumentNumerator": [
+      "DocumentNumerator.Нумератор_UpdateDBCfg",
+      "DocumentNumerator.Нумератор2_UpdateDBCfg"
+    ],
+    "AccumulationRegister": [
+      "AccumulationRegister.РегистрНакопления_UpdateDBCfg"
+    ],
+    "ChartOfCharacteristicTypes": [
+      "ChartOfCharacteristicTypes.ПланВидовХарактеристик_UpdateDBCfg"
+    ],
+    "SettingsStorage": [
+      "SettingsStorage.ХранилищеНастроек_UpdateDBCfg"
+    ],
+    "SessionParameterString": [
+      "SessionParameter.ПараметрСеансаЗначение_UpdateDBCfg",
+      "SessionParameter.ПараметрСеансаСтрока2_UpdateDBCfg"
+    ],
+    "SessionParameterBoolean": [
+      "SessionParameter.ПараметрСеансаИспользование_UpdateDBCfg",
+      "SessionParameter.ПараметрСеансаБулево2_UpdateDBCfg"
+    ],
+    "AccountingRegister": [
+      "AccountingRegister.РегистрБухгалтерии_UpdateDBCfg"
+    ],
+    "CalculationRegister": [
+      "CalculationRegister.РегистрРасчета_UpdateDBCfg"
+    ]
+  },
+  "refFields": {
+    "References": "Attribute.Реквизит_UpdateDBCfg"
+  },
+  "refTargets": {
+    "Owners": [
+      "Catalog"
+    ],
+    "BasedOn": [
+      "Catalog",
+      "Document"
+    ],
+    "Content": [
+      "Catalog",
+      "Document"
+    ],
+    "Location": [
+      "Constant"
+    ],
+    "Documents": [
+      "Document"
+    ],
+    "RegisterRecords": [
+      "AccumulationRegister",
+      "AccountingRegister",
+      "CalculationRegister"
+    ],
+    "ConditionalSeparation": [
+      "Constant"
+    ],
+    "DataSeparationValue": [
+      "SessionParameterString"
+    ],
+    "DataSeparationUse": [
+      "SessionParameterBoolean"
+    ],
+    "Picture": [
+      "CommonPicture"
+    ],
+    "Group": [
+      "CommandGroup"
+    ],
+    "References": [
+      "Document.Документ_UpdateDBCfg",
+      "Document.Документ2_UpdateDBCfg"
+    ],
+    "DocumentMap": [
+      "Document"
+    ],
+    "RegisterRecordsMap": [
+      "Document"
+    ],
+    "LeadingRegisterData": [
+      "InformationRegister"
+    ],
+    "AccountingFlag": [
+      "ChartOfAccounts"
+    ],
+    "ExtDimensionAccountingFlag": [
+      "ChartOfAccounts"
+    ],
+    "RegisterDimension": [
+      "InformationRegister"
+    ],
+    "Use": [
+      "Catalog"
+    ],
+    "CharacteristicExtValues": [
+      "Catalog"
+    ],
+    "Numerator": [
+      "DocumentNumerator"
+    ],
+    "RegisteredDocuments": [
+      "Document"
+    ],
+    "BaseCalculationTypes": [
+      "ChartOfCalculationTypes"
+    ],
+    "ChartOfAccounts": [
+      "ChartOfAccounts"
+    ],
+    "ChartOfCalculationTypes": [
+      "ChartOfCalculationTypes"
+    ],
+    "Task": [
+      "Task"
+    ],
+    "ExtDimensionTypes": [
+      "ChartOfCharacteristicTypes"
+    ],
+    "CurrentPerformer": [
+      "SessionParameter"
+    ],
+    "Addressing": [
+      "InformationRegister"
+    ],
+    "SettingsStorage": [
+      "SettingsStorage"
+    ],
+    "VariantsStorage": [
+      "SettingsStorage"
+    ]
+  },
+  "excludedChildByKind": {
+    "AccumulationRegister": {
+      "Dimension": [
+        "DocumentMap",
+        "RegisterRecordsMap"
+      ]
+    },
+    "AccountingRegister": {
+      "Dimension": [],
+      "Resource": []
+    },
+    "CalculationRegister": {
+      "Dimension": []
+    },
+    "ExternalDataSource": {
+      "Field": [
+        "AllowNull"
+      ],
+      "Table": []
+    }
+  },
+  "formSets": {
+    "Catalog": [
+      {
+        "name": "ФормаЭлемента",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      },
+      {
+        "name": "ФормаГруппы",
+        "kind": "folder"
+      },
+      {
+        "name": "ФормаВыбораГруппы",
+        "kind": "folderchoice"
+      }
+    ],
+    "ChartOfCharacteristicTypes": [
+      {
+        "name": "ФормаЭлемента",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      },
+      {
+        "name": "ФормаГруппы",
+        "kind": "folder"
+      },
+      {
+        "name": "ФормаВыбораГруппы",
+        "kind": "folderchoice"
+      }
+    ],
+    "Document": [
+      {
+        "name": "ФормаДокумента",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "ChartOfAccounts": [
+      {
+        "name": "ФормаСчета",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "ChartOfCalculationTypes": [
+      {
+        "name": "ФормаВидаРасчета",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "ExchangePlan": [
+      {
+        "name": "ФормаЭлемента",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "Task": [
+      {
+        "name": "ФормаЗадачи",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "BusinessProcess": [
+      {
+        "name": "ФормаБизнесПроцесса",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "DataProcessor": [
+      {
+        "name": "ФормаОбработки",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      }
+    ],
+    "Report": [
+      {
+        "name": "ФормаОтчета",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаНастроек",
+        "kind": "settings"
+      },
+      {
+        "name": "ФормаВарианта",
+        "kind": "variant"
+      }
+    ],
+    "DocumentJournal": [
+      {
+        "name": "ФормаЖурнала",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "InformationRegister": [
+      {
+        "name": "ФормаЗаписи",
+        "kind": "record"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      }
+    ],
+    "AccumulationRegister": [
+      {
+        "name": "ФормаЗаписи",
+        "kind": "record"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      }
+    ],
+    "AccountingRegister": [
+      {
+        "name": "ФормаЗаписи",
+        "kind": "record"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      }
+    ],
+    "CalculationRegister": [
+      {
+        "name": "ФормаЗаписи",
+        "kind": "record"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      }
+    ],
+    "Enum": [
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      },
+      {
+        "name": "ФормаВыбора",
+        "kind": "choice"
+      }
+    ],
+    "FilterCriterion": [
+      {
+        "name": "Форма",
+        "kind": "object"
+      },
+      {
+        "name": "ФормаСписка",
+        "kind": "list"
+      }
+    ],
+    "SettingsStorage": [
+      {
+        "name": "ФормаСохранения",
+        "kind": "save"
+      },
+      {
+        "name": "ФормаЗагрузки",
+        "kind": "load"
+      }
+    ]
+  },
+  "requiredValues": [
+    "Documents",
+    "Location",
+    "Handler",
+    "Event",
+    "MethodName",
+    "Use",
+    "RegisteredDocuments",
+    "ChartOfCalculationTypes",
+    "Task",
+    "Numerator",
+    "DataSeparationValue",
+    "DataSeparationUse"
+  ],
+  "typeDescriptions": {
+    "Source": [
+      "<v8:Type>cfg:CatalogObject.Справочник_UpdateDBCfg</v8:Type>",
+      "<v8:Type>cfg:DocumentObject.Документ_UpdateDBCfg</v8:Type>"
+    ]
+  },
+  "minimalChildren": {
+    "AccumulationRegister": [
+      "resources"
+    ],
+    "AccountingRegister": [
+      "resources"
+    ],
+    "CalculationRegister": [
+      "resources",
+      "dimensions"
+    ],
+    "InformationRegister": [
+      "resources"
+    ]
+  },
+  "maxValuesByKind": {
+    "StyleItem": 200
+  },
+  "choiceParameterName": "Отбор.ПараметрМатрицы",
+  "selfPaths": {
+    "MainAddressingAttribute": {
+      "tag": "AddressingAttribute",
+      "list": "addressingAttributes",
+      "name": "РеквизитАдресацииМатрицы"
+    },
+    "MainDataCompositionSchema": {
+      "tag": "Template",
+      "list": "templates",
+      "name": "ОсновнаяСхемаКомпоновкиДанных",
+      "extra": {
+        "templateType": "DataCompositionSchema"
+      }
+    }
+  },
+  "choiceParameterDataPath": "Document.Документ_UpdateDBCfg.Attribute.Реквизит_UpdateDBCfg",
+  "formExtendedPresentationKinds": [
+    "DataProcessor",
+    "Report"
+  ],
+  "standardAttributePropertyExclusions": {
+    "ChartOfAccounts": [
+      "ToolTip",
+      "FillChecking"
+    ]
+  },
+  "flagBlocks": {
+    "ChartOfCalculationTypes": [
+      {
+        "property": "StandardTabularSections"
+      }
+    ]
+  },
+  "propertyCompanions": {
+    "DataSeparationValue": {
+      "DataSeparation": "Separate"
+    },
+    "DataSeparationUse": {
+      "DataSeparation": "Separate"
+    },
+    "DataSeparation": {
+      "DataSeparationValue": "SessionParameter.ПараметрСеансаЗначение_UpdateDBCfg",
+      "DataSeparationUse": "SessionParameter.ПараметрСеансаИспользование_UpdateDBCfg",
+      "SeparatedDataUse": "IndependentlyAndSimultaneously"
+    },
+    "IncludeConfigurationExtensions": {
+      "DistributedInfoBase": "true"
+    },
+    "MainFilterOnPeriod": {
+      "InformationRegisterPeriodicity": "Day"
+    },
+    "DefaultFolderForm": {
+      "Hierarchical": "true"
+    },
+    "DefaultFolderChoiceForm": {
+      "Hierarchical": "true"
+    },
+    "AuxiliaryFolderForm": {
+      "Hierarchical": "true"
+    },
+    "AuxiliaryFolderChoiceForm": {
+      "Hierarchical": "true"
+    }
+  },
+  "propertyValuesByKind": {
+    "CommonTemplate": {
+      "TemplateType": [
+        "SpreadsheetDocument",
+        "TextDocument"
+      ]
+    },
+    "Catalog": {
+      "CodeLength": [
+        "5",
+        "9",
+        "20",
+        "50"
+      ],
+      "DescriptionLength": [
+        "5",
+        "9",
+        "20",
+        "50"
+      ],
+      "LevelCount": [
+        "1",
+        "2",
+        "5",
+        "10"
+      ]
+    },
+    "Document": {
+      "NumberLength": [
+        "1",
+        "5",
+        "9",
+        "50"
+      ]
+    },
+    "Task": {
+      "NumberLength": [
+        "1",
+        "9",
+        "100",
+        "634"
+      ],
+      "DescriptionLength": [
+        "1",
+        "9",
+        "100",
+        "633"
+      ]
+    },
+    "BusinessProcess": {
+      "NumberLength": [
+        "1",
+        "9",
+        "100",
+        "634"
+      ],
+      "DescriptionLength": [
+        "1",
+        "9",
+        "100",
+        "633"
+      ]
+    },
+    "ExchangePlan": {
+      "CodeLength": [
+        "5",
+        "9",
+        "25",
+        "634"
+      ],
+      "DescriptionLength": [
+        "5",
+        "9",
+        "25",
+        "634"
+      ]
+    },
+    "ChartOfAccounts": {
+      "MaxExtDimensionCount": [
+        "0",
+        "1",
+        "2",
+        "2147483647"
+      ]
+    },
+    "WebSocketClient": {
+      "Timeout": [
+        "1",
+        "10",
+        "60",
+        "600"
+      ]
+    },
+    "ScheduledJob": {
+      "RestartCountOnFailure": [
+        "0",
+        "1",
+        "5",
+        "10"
+      ],
+      "RestartIntervalOnFailure": [
+        "0",
+        "1",
+        "5",
+        "10"
+      ]
+    },
+    "HTTPService": {
+      "SessionMaxAge": [
+        "1",
+        "20",
+        "60",
+        "600"
+      ]
+    },
+    "WebService": {
+      "SessionMaxAge": [
+        "1",
+        "20",
+        "60",
+        "600"
+      ]
+    },
+    "DocumentNumerator": {
+      "NumberLength": [
+        "1",
+        "5",
+        "9",
+        "20"
+      ]
+    },
+    "ChartOfCalculationTypes": {
+      "CodeLength": [
+        "5",
+        "9",
+        "20",
+        "40"
+      ]
+    }
+  },
+  "maxValuesByProperty": {
+    "TemplateType": 20,
+    "Event": 9,
+    "Shortcut": 19,
+    "Picture": 7,
+    "HTTPMethod": 18
+  }
+}

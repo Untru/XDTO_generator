@@ -1,0 +1,41 @@
+{
+  "kind": "Table",
+  "collection": "ExternalDataSources",
+  "context": "table",
+  "roles": [
+    [
+      "ExternalDataSourceTableManager",
+      "Manager"
+    ],
+    [
+      "ExternalDataSourceTableObject",
+      "Object"
+    ],
+    [
+      "ExternalDataSourceTableRef",
+      "Ref"
+    ],
+    [
+      "ExternalDataSourceTableList",
+      "List"
+    ],
+    [
+      "ExternalDataSourceTableRecord",
+      "Record"
+    ],
+    [
+      "ExternalDataSourceTableRecordSet",
+      "RecordSet"
+    ],
+    [
+      "ExternalDataSourceTableRecordKey",
+      "RecordKey"
+    ],
+    [
+      "ExternalDataSourceTableRecordManager",
+      "RecordManager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "unsupportedChildren": []
+}

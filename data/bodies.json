@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "note": "Тела: ресурсы и шаблоны. Данные, не код; расширяется без правки логики.",
+  "formAssets": {
+    "object": "Form_Object.xml",
+    "choice": "Form_Choice.xml",
+    "list": "Form_List.xml",
+    "empty": "Form_Empty.xml",
+    "ordinary": "Form_Ordinary.bin"
+  },
+  "defaultRights": [
+    "ThinClient",
+    "WebClient",
+    "MobileClient",
+    "MainWindowModeNormal",
+    "MainWindowModeWorkplace",
+    "MainWindowModeEmbeddedWorkplace",
+    "MainWindowModeFullscreenWorkplace",
+    "MainWindowModeKiosk",
+    "AnalyticsSystemClient",
+    "SaveUserData",
+    "Output"
+  ],
+  "templates": {
+    "help": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Help xmlns=\"http://v8.1c.ru/8.3/xcf/extrnprops\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.20\">\n\t<Page>{lang}</Page>\n</Help>\n",
+    "rights": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Rights xmlns=\"http://v8.1c.ru/8.2/roles\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"Rights\" version=\"2.20\">\n\t<setForNewObjects>false</setForNewObjects>\n\t<setForAttributesByDefault>true</setForAttributesByDefault>\n\t<independentRightsOfChildObjects>false</independentRightsOfChildObjects>\n\t<object>\n\t\t<name>Configuration.{config}</name>\n{rights}\t</object>\n</Rights>\n",
+    "right": "\t\t<right>\n\t\t\t<name>{name}</name>\n\t\t\t<value>true</value>\n\t\t</right>\n",
+    "wsdefinition": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<definitions xmlns=\"http://schemas.xmlsoap.org/wsdl/\" xmlns:soap=\"http://schemas.xmlsoap.org/wsdl/soap/\" name=\"{name}\" targetNamespace=\"urn:metadata_tools\">\n</definitions>\n"
+  },
+  "external": {
+    "moduleSuffix": "Module",
+    "module": "// {property} - {kind}.{name}\n",
+    "helpText": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\"><html><body><p>// Help - {kind}.{name}</p></body></html>",
+    "commandInterfaceCommands": [
+      "Catalog.Справочник_UpdateDBCfg.StandardCommand.OpenList"
+    ],
+    "packageNamespace": "http://www.sample-package.org"
+  },
+  "optional": [
+    "Predefined",
+    "AdditionalIndexes",
+    "Content",
+    "Recalculation",
+    "Picture",
+    "Schedule",
+    "Template",
+    "ParentConfigurations",
+    "MobileClientSignature",
+    "MobileClientSign",
+    "HomePageWorkArea",
+    "StartPageWorkingArea"
+  ]
+}

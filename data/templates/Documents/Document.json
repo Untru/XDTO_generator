@@ -1,0 +1,54 @@
+{
+  "kind": "Document",
+  "collection": "Documents",
+  "context": "document",
+  "roles": [
+    [
+      "DocumentObject",
+      "Object"
+    ],
+    [
+      "DocumentRef",
+      "Ref"
+    ],
+    [
+      "DocumentSelection",
+      "Selection"
+    ],
+    [
+      "DocumentList",
+      "List"
+    ],
+    [
+      "DocumentManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "DocumentTabularSection",
+    "DocumentTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "Posted",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Date",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Number",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

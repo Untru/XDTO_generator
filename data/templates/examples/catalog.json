@@ -1,0 +1,54 @@
+{
+  "kind": "Catalog",
+  "name": "СправочникШаблон",
+  "synonym": "Справочник из шаблона",
+  "attributes": [
+    {
+      "name": "Реквизит1",
+      "length": 10
+    }
+  ],
+  "tabularSections": [
+    {
+      "name": "Таблица1",
+      "attributes": [
+        {
+          "name": "РеквизитТЧ1",
+          "length": 10
+        }
+      ]
+    }
+  ],
+  "forms": [
+    {
+      "name": "ФормаЭлемента",
+      "kind": "object",
+      "module": true
+    },
+    {
+      "name": "ФормаСписка",
+      "kind": "list"
+    },
+    {
+      "name": "ФормаВыбора",
+      "kind": "choice"
+    }
+  ],
+  "templates": [
+    {
+      "name": "Макет"
+    }
+  ],
+  "commandGroups": [
+    {
+      "name": "ГруппаКомандШаблон"
+    }
+  ],
+  "commands": [
+    {
+      "name": "Команда1",
+      "group": "CommandGroup.ГруппаКомандШаблон"
+    }
+  ],
+  "profile": "maximal"
+}

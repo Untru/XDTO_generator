@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "kind": "Subsystem",
+  "collection": "Subsystems",
+  "source": {
+    "platform_version": "bin",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+ChildObjects",
+  "requires": [],
+  "properties": [
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "IncludeInCommandInterface",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "UseOneCommand",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Explanation",
+      "form": "empty"
+    },
+    {
+      "name": "Picture",
+      "form": "empty"
+    },
+    {
+      "name": "Content",
+      "form": "empty"
+    }
+  ],
+  "children": [],
+  "refused": null,
+  "authoritative": true
+}

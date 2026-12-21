@@ -1,0 +1,9 @@
+{
+  "kind": "CommonCommand",
+  "collection": "CommonCommands",
+  "context": "commonCommand",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

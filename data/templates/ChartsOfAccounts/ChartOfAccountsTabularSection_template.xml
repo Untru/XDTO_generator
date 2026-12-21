@@ -1,0 +1,37 @@
+<TabularSection uuid="{{chartOfAccountsTabularSection.uuid}}">
+	<InternalInfo>
+		{{#each chartOfAccountsTabularSection.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	<Properties>
+		<Name>{{chartOfAccountsTabularSection.name}}</Name>
+		<Synonym>
+			{{#each chartOfAccountsTabularSection.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ToolTip/>
+		<FillChecking>DontCheck</FillChecking>
+		{{#if chartOfAccountsTabularSection.standardAttributes}}
+		<StandardAttributes>
+			{{#each chartOfAccountsTabularSection.standardAttributes}}
+			{{> ChartOfAccountsStandardAttribute_template.xml}}
+			{{/each}}
+		</StandardAttributes>
+		{{/if}}
+		<LineNumberLength>9</LineNumberLength>
+	</Properties>
+	<ChildObjects>
+		{{#each chartOfAccountsTabularSection.attributes}}
+		{{> ChartOfAccountsTabularSectionAttribute_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</TabularSection>

@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "source": "metadata_tools (read-only). Инвентарь снят по 32 файлам Core/scripts и 8 модулям генераторного кластера Core/*.py",
+  "scripts_total": 32,
+  "modules_total": 8,
+  "statuses": [
+    "done",
+    "partial",
+    "planned",
+    "skip",
+    "no"
+  ],
+  "scripts": [
+    {
+      "id": "analyze_attribute_matrix",
+      "lines": 814,
+      "capability": "XML-свойство → слот {27,…} по распакованному CF",
+      "target": "analysis/slots",
+      "status": "planned"
+    },
+    {
+      "id": "analyze_corpus_types",
+      "lines": 200,
+      "capability": "реальные представления неподдержанных типов из корпусов",
+      "target": "corpus/observe",
+      "status": "planned"
+    },
+    {
+      "id": "audit_vocab_names",
+      "lines": 294,
+      "capability": "сверка таблиц словаря с реальными Template.xml",
+      "target": "bodies/sheets/audit",
+      "status": "planned"
+    },
+    {
+      "id": "build_document_from_template",
+      "lines": 226,
+      "capability": "сборка документа из шаблона и спецификации",
+      "target": "xgen/generate.py",
+      "status": "partial",
+      "note": "есть сборка из дефолтов; спецификация (атрибуты, формы, макеты) — следующий шаг"
+    },
+    {
+      "id": "build_dump_index",
+      "lines": 114,
+      "capability": "индекс uuid → файл дампа",
+      "target": "corpus/index",
+      "status": "planned"
+    },
+    {
+      "id": "build_sheet_vocabulary_sets",
+      "lines": 174,
+      "capability": "входы наборов макетов из зонда словаря",
+      "target": "bodies/sheets/sets",
+      "status": "planned"
+    },
+    {
+      "id": "cf_cycle",
+      "lines": 183,
+      "capability": "DESIGNER: load → dump XML → dump CF → v8unpack",
+      "target": "xgen/platform/ibcmd.py",
+      "status": "partial",
+      "note": "load/export/save покрыты; dumpcf + unpack — на Python (xgen/cf), без v8unpack; slot-анализ — P2",
+      "evidence": "tests/test_bodies.py; platform_proven"
+    },
+    {
+      "id": "compare_template_matrix",
+      "lines": 245,
+      "capability": "сравнение макетов по значению, а не по написанию",
+      "target": "bodies/sheets/compare",
+      "status": "planned"
+    },
+    {
+      "id": "coverage_compare",
+      "lines": 140,
+      "capability": "паритет покрытия v1/v2",
+      "target": "analysis/coverage",
+      "status": "planned"
+    },
+    {
+      "id": "diff_catalog_properties",
+      "lines": 296,
+      "capability": "дифференциал свойства справочника: XML-правка → слот",
+      "target": "analysis/slots",
+      "status": "planned"
+    },
+    {
+      "id": "gen_attribute_matrix",
+      "lines": 1381,
+      "capability": "корпус маркеров реквизитов (14 видов)",
+      "target": "cases/attribute_matrix",
+      "status": "planned"
+    },
+    {
+      "id": "gen_catalog_object_matrix",
+      "lines": 413,
+      "capability": "корпус маркеров свойств справочника",
+      "target": "cases/catalog_matrix",
+      "status": "planned"
+    },
+    {
+      "id": "gen_config_tree",
+      "lines": 822,
+      "capability": "дерево метаданных из YAML 1C-MCP",
+      "target": "vocab/config_tree",
+      "status": "planned",
+      "note": "низкий приоритет: справочные данные"
+    },
+    {
+      "id": "gen_defined_types4",
+      "lines": 202,
+      "capability": "типы DefinedType.Type в домене: Ref/Object, DocumentRef, WSReferenceManager (Selection/List/ConstantManager платформа отвергает)",
+      "target": "xgen/values.py",
+      "status": "done"
+    },
+    {
+      "id": "gen_eds_matrix",
+      "lines": 485,
+      "capability": "матрица детей ExternalDataSource",
+      "target": "xgen/cases/eds.py",
+      "status": "done",
+      "note": "Table/Cube/DimensionTable/Field/Function + пути полей"
+    },
+    {
+      "id": "gen_enum_json",
+      "lines": 185,
+      "capability": "enum-коды из EDT xcore",
+      "target": "vocab/enums",
+      "status": "planned"
+    },
+    {
+      "id": "gen_kind_template",
+      "lines": 602,
+      "capability": "шаблон вида и дескриптор из эталонного дампа",
+      "target": "metadata/templates_from_dump",
+      "status": "planned",
+      "note": "исходные шаблоны уже перенесены; генератор нужен для новых видов"
+    },
+    {
+      "id": "gen_matrix_all",
+      "lines": 119,
+      "capability": "все виды и варианты в одной выгрузке",
+      "target": "xgen/commands/combine.py",
+      "status": "done",
+      "note": "gen combine: метаданные + формы + helpers; load DESIGNER"
+    },
+    {
+      "id": "gen_style_values",
+      "lines": 62,
+      "capability": "таблицы цветов/шрифтов/рамок из словаря",
+      "target": "vocab/styles",
+      "status": "planned"
+    },
+    {
+      "id": "gen_template_matrix",
+      "lines": 375,
+      "capability": "корпус макетов по словарю платформы",
+      "target": "bodies/sheets/matrix",
+      "status": "planned"
+    },
+    {
+      "id": "gen_xdto_matrix",
+      "lines": 2690,
+      "capability": "матрица вариантов: свойство → значения, пары",
+      "target": "xgen/cases/variants.py",
+      "status": "done",
+      "note": "свойства объекта, стандартные реквизиты/ТЧ, ТЧ-атрибуты, цепочки, EDS, predefined, flagBlocks; 0 непокрытых свойств против МатрицаВсе2",
+      "evidence": "xgen coverage --reference; tests/test_layers.py"
+    },
+    {
+      "id": "import_type_code_fixture",
+      "lines": 235,
+      "capability": "самодостаточная фикстура type_codes",
+      "target": "fixtures/type_codes",
+      "status": "planned"
+    },
+    {
+      "id": "make_empty_config",
+      "lines": 117,
+      "capability": "конфигурация только из «грузящихся пустыми» видов",
+      "target": "cases/empty",
+      "status": "planned"
+    },
+    {
+      "id": "mxl_to_xlsx--copy",
+      "lines": 1367,
+      "capability": "копия конвертера MXL → XLSX",
+      "target": "-",
+      "status": "skip",
+      "note": "дубль, не переносится"
+    },
+    {
+      "id": "mxl_to_xlsx",
+      "lines": 1369,
+      "capability": "конвертер MXL → XLSX (текст и картинки)",
+      "target": "bodies/sheets/mxl",
+      "status": "planned",
+      "note": "extra [sheets]: openpyxl, PIL"
+    },
+    {
+      "id": "platform_matrix_cycle",
+      "lines": 132,
+      "capability": "X0 → CF1 → X1 → CF2 → X2 (фиксированная точка)",
+      "target": "xgen/verify/round_trip.py",
+      "status": "partial",
+      "note": "фиксированная точка (export1 == export2) есть; сохранение CF1/X1 и сравнение по значению — bodies/sheets (P2)",
+      "evidence": "platform_proven: 7 файлов, .cf 80 КБ"
+    },
+    {
+      "id": "probe_style_codes",
+      "lines": 324,
+      "capability": "карта числовых кодов StyleItem в CF → XML",
+      "target": "probe/style_codes",
+      "status": "planned"
+    },
+    {
+      "id": "probe_vocab_gaps",
+      "lines": 322,
+      "capability": "зонд спорных значений словаря против платформы",
+      "target": "probe/vocab_gaps",
+      "status": "planned"
+    },
+    {
+      "id": "run_matrix_all",
+      "lines": 102,
+      "capability": "прогон матрицы по видам с проверкой",
+      "target": "cli/run_matrix",
+      "status": "planned"
+    },
+    {
+      "id": "verify_descriptor_structure",
+      "lines": 181,
+      "capability": "позиционная структура CF-объектов",
+      "target": "analysis/descriptor",
+      "status": "planned"
+    },
+    {
+      "id": "verify_empty_defaults",
+      "lines": 284,
+      "capability": "какие виды грузятся пустыми и их дефолты",
+      "target": "xgen/defaults_probe.py",
+      "status": "partial",
+      "note": "снятие дефолтов и отказов есть; сравнение с эталоном и отчёт по фазам — далее"
+    },
+    {
+      "id": "verify_xdto_matrix",
+      "lines": 433,
+      "capability": "load → dump, нормализация, отчёт отличий",
+      "target": "xgen/verify/round_trip.py",
+      "status": "partial",
+      "evidence": "out/config-test/manifest.json (platform_proven)",
+      "note": "два круга, манифест и изоляция есть; отчёт нормализации — далее"
+    }
+  ],
+  "modules": [
+    {
+      "id": "res_bundle",
+      "lines": 469,
+      "capability": "чтение ICU .res платформы",
+      "target": "xgen/model/res.py",
+      "status": "done",
+      "evidence": "tests/test_model.py"
+    },
+    {
+      "id": "xdto_model",
+      "lines": 238,
+      "capability": "виды, свойства, перечисления из XDTO",
+      "target": "xgen/model/xdto.py",
+      "status": "done",
+      "evidence": "tests/test_model.py; 77–79 видов на трёх сборках"
+    },
+    {
+      "id": "template_render",
+      "lines": 192,
+      "capability": "рендерер шаблонов",
+      "target": "xgen/render.py",
+      "status": "done",
+      "evidence": "tests/test_render.py; добавлены omit_empty и запрет дублей"
+    },
+    {
+      "id": "template_object",
+      "lines": 613,
+      "capability": "сборка объекта: генерируемые типы, стандартные части, дети, тела",
+      "target": "xgen/generate.py",
+      "status": "partial",
+      "note": "объект из дефолтов, external_files, helper_specs (cases/helpers.py); формы/макеты/команды в составе объекта и EDS-дети — впереди"
+    },
+    {
+      "id": "template_configuration",
+      "lines": 122,
+      "capability": "корень дампа: Configuration.xml + Language + декларации",
+      "target": "xgen/generate.py",
+      "status": "done",
+      "evidence": "tests/test_generate.py; два круга подтверждены вручную"
+    },
+    {
+      "id": "xdto_props",
+      "lines": 429,
+      "capability": "домены значений по типу XDTO и запись значения в XML",
+      "target": "xgen/values.py",
+      "status": "done",
+      "evidence": "tests/test_values.py"
+    },
+    {
+      "id": "xdto_matrix",
+      "lines": 858,
+      "capability": "варианты: свойство → пары, дети, стандартные части",
+      "target": "xgen/cases/variants.py",
+      "status": "partial",
+      "note": "свойства объекта покрыты (cases/variants); дети и стандартные части — следующий шаг",
+      "evidence": "tests/test_variants.py, tests/test_generate.py"
+    },
+    {
+      "id": "external_files",
+      "lines": 162,
+      "capability": "внешние файлы: модули, справка, права, WSDefinition, форма",
+      "target": "xgen/bodies/files.py",
+      "status": "done",
+      "evidence": "tests/test_bodies.py"
+    }
+  ],
+  "new_in_xgen": [
+    {
+      "id": "defaults_probe",
+      "capability": "снятие платформенных дефолтов «голым» объектом",
+      "status": "done",
+      "evidence": "tests/test_defaults_probe.py; 5 видов + отказ"
+    },
+    {
+      "id": "schema_xsd",
+      "capability": "XSD → JSON: порядок, обязательность, дети (подсказка)",
+      "status": "done",
+      "evidence": "tests/test_order.py"
+    },
+    {
+      "id": "lint_templates",
+      "capability": "аудит пустышек: литералы, GUID, дубли",
+      "status": "done",
+      "evidence": "tests/test_lint.py"
+    },
+    {
+      "id": "pair_mode",
+      "capability": "две конфигурации с одной identity: /CompareCfg и /MergeCfg",
+      "status": "partial",
+      "note": "генерация пары и сравнение есть; /MergeCfg и control-пара — далее",
+      "evidence": "out/pair-cat/compare.json: /CompareCfg подтвердил одну дельту"
+    },
+    {
+      "id": "order_truth",
+      "capability": "истина порядка — выгрузка платформы, XSD — подсказка",
+      "status": "done",
+      "evidence": "tests/test_order.py: XSD расходится на 3 видах"
+    },
+    {
+      "id": "numeric_scan",
+      "capability": "границы числовых доменов сканом по скобочному телу CF: патч числа, упаковка, загрузка, остановка на первом отказе",
+      "status": "planned",
+      "note": "концепция в NUMERIC_SCAN.md; попутно даёт карту слотов"
+    },
+    {
+      "id": "children",
+      "capability": "дочерние объекты: реквизиты, ТЧ, команды, формы, макеты; варианты по свойствам ребёнка",
+      "status": "partial",
+      "evidence": "tests/test_children.py; gen children Document.Attribute — 24 кейса",
+      "note": "тела форм и макетов, их элементы и реквизиты — следующий шаг"
+    },
+    {
+      "id": "form_bodies",
+      "capability": "тела форм: реквизиты, команды, параметры, элементы",
+      "status": "partial",
+      "evidence": "tests/test_forms.py, tests/test_form_elements.py; измерено: Visible=true не выгружается",
+      "note": "свойства элементов, дефолты (платформа не пишет равные дефолту), события; модуль формы — далее"
+    },
+    {
+      "id": "sheet_bodies",
+      "capability": "тела макетов: линии, цвета, шрифты, узоры; словарь из style_values",
+      "status": "partial",
+      "evidence": "tests/test_sheets.py; 205 случаев; платформенная загрузка/выгрузка проверена",
+      "note": "картинки и DrawingLine-варианты в макете-образце; CRLF-нормализация"
+    },
+    {
+      "id": "coverage_map",
+      "capability": "карта покрытия: виды, свойства, дети, тела; unknown отдельно",
+      "status": "done",
+      "evidence": "xgen coverage: 60 видов, 870 свойств, 0 без провайдера"
+    },
+    {
+      "id": "helpers",
+      "capability": "служебные объекты-адресаты refPool (update_dbcfg.json): 32 объекта, движения регистров по WriteMode",
+      "status": "done",
+      "evidence": "xgen/cases/helpers.py; tests/test_helpers.py; gen config -> 42 файла"
+    },
+    {
+      "id": "matrix_parity_guard",
+      "capability": "стражи паритета: все дескрипторы собирают матрицу, каждая ссылка refPool разрешима",
+      "status": "done",
+      "evidence": "tests/test_parity.py"
+    },
+    {
+      "id": "template_presence",
+      "capability": "вариант только при слоте в шаблоне (_present); проверка домена в coverage тоже",
+      "status": "done",
+      "evidence": "tests/test_variants.py; 49 видов без ошибок"
+    },
+    {
+      "id": "parity_audit",
+      "capability": "аудит переноса: ключи правил, генераторы, данные; что потеряно",
+      "status": "done",
+      "evidence": "PARITY.md"
+    },
+    {
+      "id": "layers",
+      "capability": "слои матрицы: ТЧ-атрибуты, стандартные ТЧ, EDS, цепочки, predefined, flagBlocks",
+      "status": "done",
+      "evidence": "xgen coverage --reference: 0 непокрытых свойств"
+    },
+    {
+      "id": "combine",
+      "capability": "одна конфигурация: метаданные + формы + служебные объекты; фильтр --kinds",
+      "status": "done",
+      "evidence": "gen combine: 12 081 объект; DESIGNER X1/X2: 17 157 файлов, 0 different"
+    },
+    {
+      "id": "forms_model",
+      "capability": "модель форм из mngbase_root.res!model.xdto: 36 видов, 1536 свойств",
+      "status": "done",
+      "evidence": "data/forms_model.json; tests/test_form_fields.py"
+    }
+  ],
+  "priorities": {
+    "P1": [],
+    "P2": [
+      "gen_matrix_all",
+      "run_matrix_all",
+      "gen_eds_matrix",
+      "gen_attribute_matrix",
+      "gen_catalog_object_matrix",
+      "analyze_corpus_types",
+      "diff_catalog_properties",
+      "analyze_attribute_matrix",
+      "verify_descriptor_structure",
+      "coverage_compare",
+      "gen_template_matrix",
+      "probe_vocab_gaps",
+      "audit_vocab_names",
+      "compare_template_matrix",
+      "gen_kind_template"
+    ],
+    "P3": [
+      "make_empty_config",
+      "gen_defined_types4",
+      "build_sheet_vocabulary_sets",
+      "probe_style_codes",
+      "mxl_to_xlsx",
+      "gen_enum_json",
+      "gen_style_values",
+      "gen_config_tree",
+      "build_dump_index",
+      "import_type_code_fixture"
+    ]
+  },
+  "not_ported": [
+    {
+      "id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+      "lines": 0,
+      "capability": "CF-слой: bracket, канонический объект, сборка .cf",
+      "target": "-",
+      "status": "no",
+      "note": "другой продукт; в генераторе не нужен"
+    }
+  ],
+  "ported_extra": [
+    {
+      "id": "v8_container",
+      "lines": 563,
+      "capability": "CF-контейнер Format15/16: чтение и запись без v8unpack",
+      "target": "xgen/cf/container.py",
+      "status": "done",
+      "evidence": "tests/test_cf.py; прочитан реальный .cf от ibcmd (format 16)"
+    }
+  ]
+}

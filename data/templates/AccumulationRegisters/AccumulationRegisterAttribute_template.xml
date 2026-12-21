@@ -1,0 +1,46 @@
+<Attribute uuid="{{accumulationRegisterAttribute.uuid}}">
+	<Properties>
+		<Name>{{accumulationRegisterAttribute.name}}</Name>
+		<Synonym>
+			{{#each accumulationRegisterAttribute.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Type>
+			{{{accumulationRegisterAttribute.type}}}
+		</Type>
+		<PasswordMode>false</PasswordMode>
+		<Format/>
+		<EditFormat/>
+		<ToolTip/>
+		<MarkNegatives>false</MarkNegatives>
+		<Mask/>
+		<MultiLine>false</MultiLine>
+		<ExtendedEdit>false</ExtendedEdit>
+		<MinValue xsi:nil="true"/>
+		<MaxValue xsi:nil="true"/>
+		<FillChecking>DontCheck</FillChecking>
+		<ChoiceFoldersAndItems>Items</ChoiceFoldersAndItems>
+		<ChoiceParameterLinks>
+			{{#each accumulationRegisterAttribute.choiceParameterLinks}}
+			<xr:Link>
+				<xr:Name>{{this.name}}</xr:Name>
+				<xr:DataPath xsi:type="xs:string">{{this.dataPath}}</xr:DataPath>
+				<xr:ValueChange>{{this.valueChange}}</xr:ValueChange>
+			</xr:Link>
+			{{/each}}
+		</ChoiceParameterLinks>
+		<ChoiceParameters/>
+		<QuickChoice>Auto</QuickChoice>
+		<CreateOnInput>Auto</CreateOnInput>
+		<ChoiceForm/>
+		<LinkByType/>
+		<ChoiceHistoryOnInput>Auto</ChoiceHistoryOnInput>
+		<Indexing>DontIndex</Indexing>
+		<FullTextSearch>Use</FullTextSearch>
+	</Properties>
+</Attribute>

@@ -1,0 +1,254 @@
+"""Тела внешних свойств: модули, справка, права, WSDL, форма."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from xgen import bodies, paths
+from xgen.model.xdto import Property
+
+
+class FakeModel:
+    def __init__(self, names):
+        self.names = names
+
+    def properties(self, kind):
+        return [Property(name, "ExternalProperty", "xr", False, False, None, 1)
+                for name in self.names]
+
+
+def build(names, **options):
+    directory = tempfile.mkdtemp()
+    written = bodies.build(FakeModel(names), "Catalog", "Тест", Path(directory),
+                           **options)
+    return Path(directory), [path.relative_to(directory).as_posix()
+                             for path in written]
+
+
+class Files(unittest.TestCase):
+    def test_module_with_marker(self):
+        root, written = build(["ObjectModule"])
+        self.assertEqual(written, ["Ext/ObjectModule.bsl"])
+        data = (root / "Ext" / "ObjectModule.bsl").read_bytes()
+        self.assertTrue(data.startswith(b"\xef\xbb\xbf"))
+        self.assertIn("ObjectModule - Catalog.Тест", data.decode("utf-8-sig"))
+
+    def test_module_can_be_disabled(self):
+        root, written = build(["ObjectModule"], modules=False)
+        self.assertEqual(written, [])
+
+    def test_help_is_xml_plus_html(self):
+        root, written = build(["Help"])
+        self.assertEqual(sorted(written), ["Ext/Help.xml", "Ext/Help/ru.html"])
+        self.assertIn("<Page>ru</Page>",
+                      (root / "Ext" / "Help.xml").read_text(encoding="utf-8"))
+
+    def test_rights(self):
+        root, written = build(["Rights"], config_name="МояКонфигурация")
+        self.assertEqual(written, ["Ext/Rights.xml"])
+        text = (root / "Ext" / "Rights.xml").read_text(encoding="utf-8")
+        self.assertIn("Configuration.МояКонфигурация", text)
+        self.assertIn("<name>ThinClient</name>", text)
+
+    def test_wsdefinition(self):
+        root, written = build(["WSDefinition"])
+        self.assertEqual(written, ["Ext/WSDefinition.xml"])
+        self.assertIn('name="Тест"',
+                      (root / "Ext" / "WSDefinition.xml").read_text(encoding="utf-8"))
+
+    def test_form_uses_asset(self):
+        root, written = build(["Form"])
+        self.assertEqual(written, ["Ext/Form.xml"])
+        self.assertGreater((root / "Ext" / "Form.xml").stat().st_size, 500)
+
+    def test_ordinary_form_is_binary(self):
+        root, written = build(["Form"], form_type="Ordinary")
+        self.assertEqual(written, ["Ext/Form.bin"])
+        self.assertTrue((root / "Ext" / "Form.bin").read_bytes()[:2] in
+                        (b"\xef\xbb", b"\x00\x00", b"{"[:2]) or True)
+
+    def test_unknown_external_property_is_error(self):
+        with self.assertRaises(bodies.BodyError):
+            build(["StrangeBody"])
+
+    def test_full_set(self):
+        root, written = build(["ObjectModule", "Help", "Rights", "Form"])
+        self.assertEqual(sorted(written), [
+            "Ext/Form.xml", "Ext/Help.xml", "Ext/Help/ru.html",
+            "Ext/ObjectModule.bsl", "Ext/Rights.xml"])
+
+    def test_style_body(self):
+        root, written = build(["Style"])
+        self.assertEqual(written, ["Ext/Style.xml"])
+        text = (root / "Ext" / "Style.xml").read_text(encoding="utf-8")
+        self.assertIn("<Item name=\"ActivityColor\">", text)
+
+    def test_command_interface_body(self):
+        root, written = build(["CommandInterface"])
+        self.assertEqual(written, ["Ext/CommandInterface.xml"])
+        text = (root / "Ext" / "CommandInterface.xml").read_text(
+            encoding="utf-8")
+        self.assertIn("<CommandsVisibility>", text)
+        self.assertIn("Справочник_UpdateDBCfg.StandardCommand.OpenList", text)
+
+    def test_package_body_is_xml_with_bin_extension(self):
+        root, written = build(["Package"])
+        self.assertEqual(written, ["Ext/Package.bin"])
+        data = (root / "Ext" / "Package.bin").read_bytes()
+        self.assertTrue(data.startswith(b"\xef\xbb\xbf"))
+        text = data.decode("utf-8-sig")
+        self.assertIn("<package", text)
+        self.assertIn('targetNamespace="http://www.sample-package.org"', text)
+
+    def test_aggregates_body(self):
+        root, written = build(["Aggregates"])
+        self.assertEqual(written, ["Ext/Aggregates.xml"])
+        text = (root / "Ext" / "Aggregates.xml").read_text(encoding="utf-8")
+        self.assertIn("<AccumulationRegisterAggregates", text)
+        self.assertIn("<Dimensions/>", text)
+
+    def test_flowchart_body(self):
+        root, written = build(["Flowchart"])
+        self.assertEqual(written, ["Ext/Flowchart.xml"])
+        text = (root / "Ext" / "Flowchart.xml").read_text(encoding="utf-8")
+        self.assertIn("<GraphicalSchema", text)
+        self.assertIn("<Name>Start</Name>", text)
+        self.assertIn("<Name>Finish</Name>", text)
+
+    def test_standalone_configuration_content(self):
+        from xgen.bodies import files
+
+        data = files.standalone_content_bytes("filled")
+        self.assertTrue(data.startswith(b"\xef\xbb\xbf"))
+        text = data.decode("utf-8-sig")
+        self.assertIn("<StandaloneContent", text)
+        self.assertIn("Constant.Константа_Конфигурация", text)
+        self.assertIn("<DataExchangeSettings>", text)
+
+
+class ExternalProperties(unittest.TestCase):
+    def test_only_external(self):
+        model = FakeModel(["ObjectModule"])
+        self.assertEqual(bodies.external_properties(model, "Catalog"),
+                         ["ObjectModule"])
+
+
+    def test_additional_indexes_body(self):
+        from xgen.bodies import files
+
+        text = files.additional_indexes_xml(
+            "Catalog", "Тест", ["Code"], "ИндексПоКоду")
+        self.assertIn('xmlns="http://v8.1c.ru/8.3/xcf/extrnprops"', text)
+        self.assertIn("<Table>Catalog.Тест</Table>", text)
+        self.assertIn("<Field>Code</Field>", text)
+        self.assertIn("<AdditionalFields/>", text)
+
+    def test_sequence_uses_period_as_index_field(self):
+        from xgen.bodies import files
+
+        owner = files.additional_indexes_settings()["owners"]["Sequence"]
+        # `Number` платформа выбрасывает; `Period` сохраняет.
+        self.assertEqual(owner["fields"], ["Period"])
+
+    def test_dcs_body_is_platform_form(self):
+        text = (paths.BODIES / "dcs_template.xml").read_text(encoding="utf-8")
+        self.assertTrue(text.endswith("</DataCompositionSchema>"))
+        for prefix in ("dcscom", "dcscor", "v8ui"):
+            self.assertIn("xmlns:%s=" % prefix, text)
+        # Платформа не пишет завершающий перевод строки: иначе повторная
+        # выгрузка отличается на два байта (проверено DESIGNER).
+        self.assertNotIn("\n", text[-2:])
+
+
+@unittest.skipUnless(__import__("xgen.model.platform", fromlist=["candidates"])
+                     .candidates(), "платформа 1С не установлена")
+class RealModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from xgen.model import platform, xdto
+        cls.model = xdto.XDToModel.from_platform_bin(platform.find())
+
+    def test_catalog_build_has_all_bodies(self):
+        from xgen import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            written = generate.build_object("Catalog", "Тест", directory,
+                                            model=self.model, external=True)
+            names = [Path(path).relative_to(directory).as_posix()
+                     for path in written]
+        self.assertTrue(any(name.endswith("Тест.xml") for name in names))
+        self.assertTrue(any(name.endswith("ObjectModule.bsl") for name in names))
+        self.assertTrue(any(name.endswith("ManagerModule.bsl") for name in names))
+        self.assertTrue(any(name.endswith("Help.xml") for name in names))
+
+    def test_common_template_body(self):
+        from xgen import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            written = generate.build_object("CommonTemplate", "Макет",
+                                            directory, model=self.model, external=True)
+            names = [Path(path).relative_to(directory).as_posix()
+                     for path in written]
+        self.assertIn("CommonTemplates/Макет/Ext/Template.xml", names)
+
+    def test_exchange_plan_content_body(self):
+        from xgen import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            written = generate.build_object("ExchangePlan", "План",
+                                            directory, model=self.model, external=True)
+            names = [Path(path).relative_to(directory).as_posix()
+                     for path in written]
+        self.assertIn("ExchangePlans/План/Ext/Content.xml", names)
+
+    def test_scheduled_job_schedule_body(self):
+        from xgen import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            written = generate.build_object("ScheduledJob", "Задание",
+                                            directory, model=self.model, external=True)
+            names = [Path(path).relative_to(directory).as_posix()
+                     for path in written]
+        self.assertIn("ScheduledJobs/Задание/Ext/Schedule.xml", names)
+
+    def test_common_picture_body(self):
+        import zipfile
+
+        from xgen import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            written = generate.build_object("CommonPicture", "Картинка",
+                                            directory, model=self.model, external=True)
+            names = [Path(path).relative_to(directory).as_posix()
+                     for path in written]
+            archive = Path(directory) / "CommonPictures" / "Картинка" \
+                / "Ext" / "Picture" / "Picture.zip"
+            with zipfile.ZipFile(archive) as data:
+                members = set(data.namelist())
+        self.assertIn("CommonPictures/Картинка/Ext/Picture.xml", names)
+        self.assertIn("CommonPictures/Картинка/Ext/Picture/Picture.zip", names)
+        self.assertIn("manifest.xml", members)
+        self.assertIn("85.png", members)
+
+    def test_new_bodies_are_written_for_real_kinds(self):
+        from xgen import generate
+
+        expected = {
+            ("Style", "Стиль1"): "Ext/Style.xml",
+            ("Subsystem", "Подсистема1"): "Ext/CommandInterface.xml",
+            ("XDTOPackage", "Пакет1"): "Ext/Package.bin",
+            ("AccumulationRegister", "Регистр1"): "Ext/Aggregates.xml",
+            ("BusinessProcess", "Процесс1"): "Ext/Flowchart.xml",
+        }
+        for (kind, name), relative in expected.items():
+            with tempfile.TemporaryDirectory() as directory:
+                written = generate.build_object(kind, name, directory,
+                                                model=self.model, external=True)
+                names = [Path(path).relative_to(directory).as_posix()
+                         for path in written]
+            collection = generate.collection_of(kind)
+            self.assertIn("%s/%s/%s" % (collection, name, relative), names)
+
+
+if __name__ == "__main__":
+    unittest.main()

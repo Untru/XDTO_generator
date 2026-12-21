@@ -1,0 +1,21 @@
+{
+  "kind": "Report",
+  "collection": "Reports",
+  "context": "report",
+  "roles": [
+    [
+      "ReportObject",
+      "Object"
+    ],
+    [
+      "ReportManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "ReportTabularSection",
+    "ReportTabularSectionRow"
+  ],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

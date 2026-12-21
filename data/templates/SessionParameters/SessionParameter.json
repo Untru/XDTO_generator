@@ -1,0 +1,9 @@
+{
+  "kind": "SessionParameter",
+  "collection": "SessionParameters",
+  "context": "sessionParameter",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

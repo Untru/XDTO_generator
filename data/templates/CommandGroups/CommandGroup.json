@@ -1,0 +1,9 @@
+{
+  "kind": "CommandGroup",
+  "collection": "CommandGroups",
+  "context": "commandGroup",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

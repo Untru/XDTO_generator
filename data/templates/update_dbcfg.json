@@ -1,0 +1,224 @@
+{
+  "helpers": [
+    "Catalog",
+    "ChartOfCalculationTypes",
+    "CommandGroup",
+    "CommonModule",
+    "Constant",
+    "Document",
+    "Task",
+    "ChartOfAccounts",
+    "InformationRegister"
+  ],
+  "helperNames": {
+    "Catalog": "Справочник_UpdateDBCfg",
+    "ChartOfCalculationTypes": "ПланВидовРасчета_UpdateDBCfg",
+    "CommandGroup": "ГруппаКоманд_UpdateDBCfg",
+    "CommonModule": "ОбщийМодуль_UpdateDBCfg",
+    "Constant": "Константа_UpdateDBCfg",
+    "Document": "Документ_UpdateDBCfg",
+    "Task": "Задача_UpdateDBCfg",
+    "ChartOfAccounts": "ПланСчетов_UpdateDBCfg",
+    "InformationRegister": "РегистрСведений_UpdateDBCfg"
+  },
+  "registerKinds": [
+    "AccumulationRegister",
+    "AccountingRegister",
+    "CalculationRegister",
+    "InformationRegister"
+  ],
+  "registerRecordsFor": "Document",
+  "marker": "UpdateDBCfg",
+  "nameSuffix": "_UpdateDBCfg",
+  "helperModules": [
+    "CommonModule"
+  ],
+  "helperFields": {
+    "InformationRegister": {
+      "resources": [
+        {
+          "name": "Ресурс_UpdateDBCfg",
+          "type": "<v8:Type>xs:decimal</v8:Type>\n<v8:NumberQualifiers>\n\t<v8:Digits>10</v8:Digits>\n\t<v8:FractionDigits>0</v8:FractionDigits>\n\t<v8:AllowedSign>Any</v8:AllowedSign>\n</v8:NumberQualifiers>"
+        }
+      ],
+      "dimensions": [
+        {
+          "name": "Измерение_UpdateDBCfg",
+          "type": "<v8:Type>xs:dateTime</v8:Type>\n<v8:DateQualifiers>\n\t<v8:DateFractions>Date</v8:DateFractions>\n</v8:DateQualifiers>"
+        }
+      ]
+    },
+    "ChartOfAccounts": {
+      "accountingFlags": [
+        {
+          "name": "ПризнакУчета1"
+        },
+        {
+          "name": "ПризнакУчета2",
+          "fillValue": "<FillValue xsi:type=\"xs:boolean\">true</FillValue>"
+        }
+      ],
+      "extDimensionAccountingFlags": [
+        {
+          "name": "ПризнакУчетаСубконто1"
+        },
+        {
+          "name": "ПризнакУчетаСубконто2",
+          "fillValue": "<FillValue xsi:type=\"xs:boolean\">true</FillValue>"
+        }
+      ]
+    },
+    "ChartOfCalculationTypes": {
+      "actionPeriodUse": true
+    },
+    "Document": {
+      "attributes": [
+        {
+          "name": "Реквизит_UpdateDBCfg",
+          "length": 10
+        }
+      ]
+    }
+  },
+  "writeModeProperty": "WriteMode",
+  "writeModeValuesWithoutRegistrar": [
+    "Independent"
+  ],
+  "writeModeDefault": "Independent",
+  "extraHelpers": [
+    {
+      "kind": "SessionParameter",
+      "name": "ПараметрСеансаЗначение_UpdateDBCfg",
+      "type": "<v8:Type>xs:string</v8:Type>\n<v8:StringQualifiers>\n\t<v8:Length>10</v8:Length>\n\t<v8:AllowedLength>Variable</v8:AllowedLength>\n</v8:StringQualifiers>"
+    },
+    {
+      "kind": "SessionParameter",
+      "name": "ПараметрСеансаИспользование_UpdateDBCfg",
+      "type": "<v8:Type>xs:boolean</v8:Type>"
+    },
+    {
+      "kind": "CommonForm",
+      "name": "ОбщаяФорма_UpdateDBCfg"
+    },
+    {
+      "kind": "CommonForm",
+      "name": "ОбщаяФорма2_UpdateDBCfg"
+    },
+    {
+      "kind": "CommonPicture",
+      "name": "ОбщаяКартинка_UpdateDBCfg"
+    },
+    {
+      "kind": "CommonPicture",
+      "name": "ОбщаяКартинка2_UpdateDBCfg"
+    },
+    {
+      "kind": "Enum",
+      "name": "Перечисление_UpdateDBCfg",
+      "enumValues": [
+        {
+          "name": "Значение_UpdateDBCfg"
+        }
+      ]
+    },
+    {
+      "kind": "Constant",
+      "name": "Константа2_UpdateDBCfg",
+      "type": "<v8:Type>xs:decimal</v8:Type>\n<v8:NumberQualifiers>\n\t<v8:Digits>10</v8:Digits>\n\t<v8:FractionDigits>0</v8:FractionDigits>\n\t<v8:AllowedSign>Any</v8:AllowedSign>\n</v8:NumberQualifiers>"
+    },
+    {
+      "kind": "Catalog",
+      "name": "Справочник2_UpdateDBCfg"
+    },
+    {
+      "kind": "Document",
+      "name": "Документ2_UpdateDBCfg",
+      "attributes": [
+        {
+          "name": "Реквизит_UpdateDBCfg",
+          "length": 10
+        }
+      ]
+    },
+    {
+      "kind": "Subsystem",
+      "name": "Подсистема_UpdateDBCfg"
+    },
+    {
+      "kind": "DocumentNumerator",
+      "name": "Нумератор_UpdateDBCfg",
+      "numberType": "String"
+    },
+    {
+      "kind": "CommandGroup",
+      "name": "ГруппаКоманд2_UpdateDBCfg"
+    },
+    {
+      "kind": "ChartOfCalculationTypes",
+      "name": "ПланВидовРасчета2_UpdateDBCfg",
+      "actionPeriodUse": true
+    },
+    {
+      "kind": "Task",
+      "name": "Задача2_UpdateDBCfg"
+    },
+    {
+      "kind": "AccumulationRegister",
+      "name": "РегистрНакопления_UpdateDBCfg",
+      "resources": [
+        {
+          "name": "Ресурс_UpdateDBCfg",
+          "length": 10
+        }
+      ]
+    },
+    {
+      "kind": "DocumentNumerator",
+      "name": "Нумератор2_UpdateDBCfg"
+    },
+    {
+      "kind": "ChartOfCharacteristicTypes",
+      "name": "ПланВидовХарактеристик_UpdateDBCfg"
+    },
+    {
+      "kind": "SettingsStorage",
+      "name": "ХранилищеНастроек_UpdateDBCfg"
+    },
+    {
+      "kind": "SessionParameter",
+      "name": "ПараметрСеансаСтрока2_UpdateDBCfg",
+      "type": "<v8:Type>xs:string</v8:Type>\n<v8:StringQualifiers>\n\t<v8:Length>10</v8:Length>\n\t<v8:AllowedLength>Variable</v8:AllowedLength>\n</v8:StringQualifiers>"
+    },
+    {
+      "kind": "SessionParameter",
+      "name": "ПараметрСеансаБулево2_UpdateDBCfg",
+      "type": "<v8:Type>xs:boolean</v8:Type>"
+    },
+    {
+      "kind": "AccountingRegister",
+      "name": "РегистрБухгалтерии_UpdateDBCfg",
+      "resources": [
+        {
+          "name": "Ресурс_UpdateDBCfg",
+          "length": 10
+        }
+      ],
+      "chartOfAccounts": "ChartOfAccounts.ПланСчетов_UpdateDBCfg"
+    },
+    {
+      "kind": "CalculationRegister",
+      "name": "РегистрРасчета_UpdateDBCfg",
+      "resources": [
+        {
+          "name": "Ресурс_UpdateDBCfg",
+          "length": 10
+        }
+      ],
+      "chartOfCalculationTypes": "ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg"
+    }
+  ],
+  "defaultType": "<v8:Type>xs:string</v8:Type>\n<v8:StringQualifiers>\n\t<v8:Length>10</v8:Length>\n\t<v8:AllowedLength>Variable</v8:AllowedLength>\n</v8:StringQualifiers>",
+  "writeModeKinds": [
+    "InformationRegister"
+  ]
+}

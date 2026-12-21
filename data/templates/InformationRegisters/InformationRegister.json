@@ -1,0 +1,55 @@
+{
+  "kind": "InformationRegister",
+  "collection": "InformationRegisters",
+  "context": "informationRegister",
+  "roles": [
+    [
+      "InformationRegisterRecord",
+      "Record"
+    ],
+    [
+      "InformationRegisterManager",
+      "Manager"
+    ],
+    [
+      "InformationRegisterSelection",
+      "Selection"
+    ],
+    [
+      "InformationRegisterList",
+      "List"
+    ],
+    [
+      "InformationRegisterRecordSet",
+      "RecordSet"
+    ],
+    [
+      "InformationRegisterRecordKey",
+      "RecordKey"
+    ],
+    [
+      "InformationRegisterRecordManager",
+      "RecordManager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [
+    {
+      "name": "Active",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "LineNumber",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Recorder",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Period",
+      "fillChecking": "ShowError"
+    }
+  ],
+  "unsupportedChildren": []
+}

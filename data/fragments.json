@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "note": "XML-фрагменты значений. Данные, а не код: меняются без правки логики.",
+  "fragments": {
+    "string_type": "<v8:Type>xs:string</v8:Type>\n<v8:StringQualifiers>\n\t<v8:Length>10</v8:Length>\n\t<v8:AllowedLength>Variable</v8:AllowedLength>\n</v8:StringQualifiers>",
+    "number_type": "<v8:Type>xs:decimal</v8:Type>\n<v8:NumberQualifiers>\n\t<v8:Digits>10</v8:Digits>\n\t<v8:FractionDigits>0</v8:FractionDigits>\n\t<v8:AllowedSign>Any</v8:AllowedSign>\n</v8:NumberQualifiers>",
+    "characteristic": "<xr:Characteristic><xr:CharacteristicTypes from=\"\"><xr:KeyField>-1</xr:KeyField><xr:TypesFilterField>-1</xr:TypesFilterField><xr:TypesFilterValue xsi:nil=\"true\"/><xr:DataPathField>-1</xr:DataPathField><xr:MultipleValuesUseField>-1</xr:MultipleValuesUseField></xr:CharacteristicTypes><xr:CharacteristicValues from=\"\"><xr:ObjectField>-1</xr:ObjectField><xr:TypeField>-1</xr:TypeField><xr:ValueField>-1</xr:ValueField><xr:MultipleValuesKeyField>-1</xr:MultipleValuesKeyField><xr:MultipleValuesOrderField>-1</xr:MultipleValuesOrderField></xr:CharacteristicValues></xr:Characteristic>",
+    "picture_ref": "<xr:Ref>{ref}</xr:Ref><xr:LoadTransparent>true</xr:LoadTransparent>",
+    "value_list_item": "<xr:Item><xr:Presentation/><xr:CheckState>0</xr:CheckState><xr:Value xsi:type=\"xs:string\">{value}</xr:Value></xr:Item>",
+    "web_socket_header": "<xr:Item><xr:Presentation/><xr:CheckState>0</xr:CheckState><xr:Value xsi:type=\"v8:KeyAndValue\"><v8:Key xsi:type=\"xs:string\">{key}</v8:Key><v8:Value xsi:type=\"xs:string\">{value}</v8:Value></xr:Value></xr:Item>",
+    "purpose": "<v8:Value xsi:type=\"app:ApplicationUsePurpose\">{value}</v8:Value>",
+    "common_attribute_item": "<xr:Item><xr:Metadata>{ref}</xr:Metadata><xr:Use>Use</xr:Use><xr:ConditionalSeparation/></xr:Item>",
+    "func_option_object": "<xr:Object>{ref}</xr:Object>",
+    "choice_parameter": "<app:item name=\"{name}\"><app:value xsi:type=\"xs:boolean\">false</app:value></app:item>",
+    "type_boolean": "<v8:Type>xs:boolean</v8:Type>",
+    "type_date": "<v8:Type>xs:dateTime</v8:Type>\n<v8:DateQualifiers>\n\t<v8:DateFractions>Date</v8:DateFractions>\n</v8:DateQualifiers>",
+    "catalog_ref": "<v8:Type>cfg:CatalogRef.{name}</v8:Type>",
+    "document_ref": "<v8:Type>cfg:DocumentRef.{name}</v8:Type>",
+    "picture_ref_opaque": "<xr:Ref>{ref}</xr:Ref><xr:LoadTransparent>false</xr:LoadTransparent>",
+    "choice_parameter_enum": "<app:item name=\"{name}\"><app:value xsi:type=\"xr:DesignTimeRef\">{ref}</app:value></app:item>",
+    "choice_parameter_string": "<app:item name=\"{name}\"><app:value xsi:type=\"xs:string\">{value}</app:value></app:item>",
+    "choice_parameter_link": "<xr:Link>\n\t<xr:Name>{name}</xr:Name>\n\t<xr:DataPath xsi:type=\"xs:string\">{path}</xr:DataPath>\n\t<xr:ValueChange>{change}</xr:ValueChange>\n</xr:Link>",
+    "type_link": "<xr:DataPath>{path}</xr:DataPath>\n<xr:LinkItem>{item}</xr:LinkItem>"
+  }
+}

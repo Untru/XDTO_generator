@@ -1,0 +1,24 @@
+<Operation uuid="{{operation.uuid}}">
+	<Properties>
+		<Name>{{operation.name}}</Name>
+		<Synonym>
+			{{#each operation.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<XDTOReturningValueType>{{operation.returningValueType}}</XDTOReturningValueType>
+		<Nillable>{{operation.nillable}}</Nillable>
+		<Transactioned>{{operation.transactioned}}</Transactioned>
+		<ProcedureName>{{operation.procedureName}}</ProcedureName>
+		<DataLockControlMode>{{operation.dataLockControlMode}}</DataLockControlMode>
+	</Properties>
+	<ChildObjects>
+		{{#each operation.parameters}}
+		{{> OperationParameter_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</Operation>

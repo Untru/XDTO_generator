@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "kind": "Interface",
+  "collection": "Interfaces",
+  "authoritative": true,
+  "source": {
+    "method": "static minimal metadata"
+  },
+  "properties": [
+    {
+      "name": "Switchable",
+      "form": "text",
+      "value": "true"
+    }
+  ],
+  "children": [],
+  "refused": null
+}

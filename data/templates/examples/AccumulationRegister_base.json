@@ -1,0 +1,22 @@
+{
+  "kind": "AccumulationRegister",
+  "name": "РНМатрица",
+  "dimensions": [
+    {
+      "name": "Измерение1",
+      "length": 10
+    }
+  ],
+  "resources": [
+    {
+      "name": "Ресурс1",
+      "length": 10
+    }
+  ],
+  "attributes": [
+    {
+      "name": "Реквизит1",
+      "length": 10
+    }
+  ]
+}

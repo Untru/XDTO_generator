@@ -1,0 +1,11 @@
+{
+  "kind": "DataProcessor",
+  "name": "ОбработкаШаблон",
+  "synonym": "Обработка из шаблона",
+  "attributes": [
+    {
+      "name": "Реквизит1",
+      "length": 10
+    }
+  ]
+}

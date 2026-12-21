@@ -1,0 +1,453 @@
+{
+  "schema_version": 1,
+  "base": "8.3.27.2214",
+  "kinds": {
+    "8.3.26.1498": 77,
+    "8.3.27.2214": 78,
+    "8.5.1.1150": 79
+  },
+  "child_order_matches_base": {
+    "8.3.26.1498": false,
+    "8.3.27.2214": true,
+    "8.5.1.1150": false
+  },
+  "reports": {
+    "8.3.26.1498": {
+      "version": "8.3.26.1498",
+      "kinds_added": [],
+      "kinds_removed": [
+        "WebSocketClient"
+      ],
+      "properties_added": {},
+      "properties_removed": {
+        "MetaDataObject": [
+          "WebSocketClient"
+        ],
+        "TabularSection": [
+          "LineNumberLength"
+        ]
+      },
+      "enums_added": [],
+      "enums_removed": [],
+      "enums_changed": {
+        "FormatVersion": {
+          "added": [],
+          "removed": [
+            "2.20"
+          ]
+        }
+      },
+      "child_order": {
+        "base": [
+          "Language",
+          "Subsystem",
+          "StyleItem",
+          "Style",
+          "CommonPicture",
+          "Interface",
+          "SessionParameter",
+          "Role",
+          "CommonTemplate",
+          "FilterCriterion",
+          "CommonModule",
+          "CommonAttribute",
+          "ExchangePlan",
+          "XDTOPackage",
+          "WebService",
+          "HTTPService",
+          "WSReference",
+          "EventSubscription",
+          "ScheduledJob",
+          "SettingsStorage",
+          "FunctionalOption",
+          "FunctionalOptionsParameter",
+          "DefinedType",
+          "CommonCommand",
+          "CommandGroup",
+          "Constant",
+          "CommonForm",
+          "Catalog",
+          "Document",
+          "DocumentNumerator",
+          "Sequence",
+          "DocumentJournal",
+          "Enum",
+          "Report",
+          "DataProcessor",
+          "InformationRegister",
+          "AccumulationRegister",
+          "ChartOfCharacteristicTypes",
+          "ChartOfAccounts",
+          "AccountingRegister",
+          "ChartOfCalculationTypes",
+          "CalculationRegister",
+          "BusinessProcess",
+          "Task",
+          "ExternalDataSource",
+          "IntegrationService",
+          "Bot",
+          "WebSocketClient"
+        ],
+        "other": [
+          "Language",
+          "Subsystem",
+          "StyleItem",
+          "Style",
+          "CommonPicture",
+          "Interface",
+          "SessionParameter",
+          "Role",
+          "CommonTemplate",
+          "FilterCriterion",
+          "CommonModule",
+          "CommonAttribute",
+          "ExchangePlan",
+          "XDTOPackage",
+          "WebService",
+          "HTTPService",
+          "WSReference",
+          "EventSubscription",
+          "ScheduledJob",
+          "SettingsStorage",
+          "FunctionalOption",
+          "FunctionalOptionsParameter",
+          "DefinedType",
+          "CommonCommand",
+          "CommandGroup",
+          "Constant",
+          "CommonForm",
+          "Catalog",
+          "Document",
+          "DocumentNumerator",
+          "Sequence",
+          "DocumentJournal",
+          "Enum",
+          "Report",
+          "DataProcessor",
+          "InformationRegister",
+          "AccumulationRegister",
+          "ChartOfCharacteristicTypes",
+          "ChartOfAccounts",
+          "AccountingRegister",
+          "ChartOfCalculationTypes",
+          "CalculationRegister",
+          "BusinessProcess",
+          "Task",
+          "ExternalDataSource",
+          "IntegrationService",
+          "Bot"
+        ]
+      },
+      "dangling": []
+    },
+    "8.5.1.1150": {
+      "version": "8.5.1.1150",
+      "kinds_added": [
+        "PaletteColor"
+      ],
+      "kinds_removed": [],
+      "properties_added": {
+        "CommonForm": [
+          "UseInInterfaceCompatibilityMode"
+        ],
+        "Configuration": [
+          "AuxiliaryCollaborationSystemUsersChoiceForm",
+          "AuxiliaryDataHistoryChangeHistoryForm",
+          "AuxiliaryDataHistoryVersionDataForm",
+          "AuxiliaryDataHistoryVersionDifferencesForm",
+          "AuxiliaryDynamicListSettingsForm",
+          "AuxiliaryReportForm",
+          "AuxiliaryReportSettingsForm",
+          "AuxiliaryReportVariantForm",
+          "Caption",
+          "ClientApplicationTheme",
+          "ClientApplicationWindowsOpenVariant",
+          "MainClientApplicationWindowInterfaceVariant",
+          "ShortCaption",
+          "Version85InterfaceMigrationMode"
+        ],
+        "EnumValue": [
+          "Color"
+        ],
+        "ExternalReport": [
+          "AuxiliaryVariantForm"
+        ],
+        "Form": [
+          "UseInInterfaceCompatibilityMode"
+        ],
+        "MetaDataObject": [
+          "PaletteColor"
+        ],
+        "Report": [
+          "AuxiliaryVariantForm"
+        ]
+      },
+      "properties_removed": {},
+      "enums_added": [
+        "AppearanceVariantInCard",
+        "AutoWidthInTable",
+        "ButtonImportance",
+        "CardBehaviorOnVerticalCompression",
+        "CardPictureAndTitleAlignVariant",
+        "CardRepresentationType",
+        "CellActionsButtonViewMode",
+        "CellHyperlinkDisplayVariant",
+        "CellHyperlinkRepresentation",
+        "CellHyperlinksRepresentation",
+        "ChildrenTitleLocation",
+        "ClientApplicationScaleVariant",
+        "ClientApplicationTheme",
+        "ClientApplicationWindowsOpenVariant",
+        "ClientInterfaceScale",
+        "ClientInterfaceTheme",
+        "CommandActionPurpose",
+        "FormCommandBarAppearanceMode",
+        "FormTableType",
+        "FormTimeChoiceMode",
+        "FormWindowViewMode",
+        "HierarchyPanelLocation",
+        "InitialRowActivation",
+        "MainClientApplicationWindowInterfaceVariant",
+        "OnFormWindowOpenLockMode",
+        "PictureBackgroundShowMode",
+        "PictureRepresentationEffect",
+        "RowActionsShowType",
+        "SaveTableAppearance",
+        "SelectedRowsUse",
+        "SpreadsheetDocumentMultipleSelectionPanelViewMode",
+        "StateDisplayVariant",
+        "TableCellMarkType",
+        "TableColumnCheckBoxKind",
+        "TableInitialRowActivation",
+        "TableRowActionsShowType",
+        "TextSize",
+        "TumblerRepresentation",
+        "UseInInterfaceCompatibilityMode",
+        "Version85InterfaceMigrationMode",
+        "WidthVariantInCard"
+      ],
+      "enums_removed": [],
+      "enums_changed": {
+        "CBLocation": {
+          "added": [
+            "FormFloat",
+            "InGrid"
+          ],
+          "removed": []
+        },
+        "ChartColorPalette": {
+          "added": [
+            "Rich"
+          ],
+          "removed": []
+        },
+        "ClientApplicationFormScaleVariant": {
+          "added": [
+            "NormalIfPossible"
+          ],
+          "removed": []
+        },
+        "ClientApplicationInterfaceVariant": {
+          "added": [
+            "Version8_5"
+          ],
+          "removed": []
+        },
+        "ClientInterfaceVariant": {
+          "added": [
+            "Version8_5"
+          ],
+          "removed": []
+        },
+        "CommandInterfaceArea": {
+          "added": [
+            "wholeTree"
+          ],
+          "removed": []
+        },
+        "FormButtonPictureLocation": {
+          "added": [
+            "Bottom",
+            "Top"
+          ],
+          "removed": []
+        },
+        "FormChildrenGroup": {
+          "added": [
+            "Auto",
+            "AutoScreenTypeSensitive"
+          ],
+          "removed": []
+        },
+        "FormElementOrientation": {
+          "added": [
+            "HorizontalIfPossible"
+          ],
+          "removed": []
+        },
+        "FormatVersion": {
+          "added": [
+            "2.21"
+          ],
+          "removed": []
+        },
+        "InterfaceCompatibilityMode": {
+          "added": [
+            "Version8_5"
+          ],
+          "removed": []
+        },
+        "ManagedFormGroupType": {
+          "added": [
+            "RowActionsPanel",
+            "SelectedItemsActionsPanel"
+          ],
+          "removed": []
+        },
+        "SeparatePanelAppearance": {
+          "added": [
+            "FABPanel",
+            "RowActionsPanel",
+            "SelectedItemsActionsPanel"
+          ],
+          "removed": []
+        },
+        "StyleEntryKind": {
+          "added": [
+            "palcolor"
+          ],
+          "removed": []
+        },
+        "TableFieldEditMode": {
+          "added": [
+            "Auto"
+          ],
+          "removed": []
+        },
+        "TableRowSelectionMode": {
+          "added": [
+            "Auto"
+          ],
+          "removed": []
+        },
+        "UsualGroupControlRepresentation": {
+          "added": [
+            "Button",
+            "ButtonInParentElement"
+          ],
+          "removed": []
+        },
+        "UsualGroupRepresentation": {
+          "added": [
+            "Auto"
+          ],
+          "removed": []
+        }
+      },
+      "child_order": {
+        "base": [
+          "Language",
+          "Subsystem",
+          "StyleItem",
+          "Style",
+          "CommonPicture",
+          "Interface",
+          "SessionParameter",
+          "Role",
+          "CommonTemplate",
+          "FilterCriterion",
+          "CommonModule",
+          "CommonAttribute",
+          "ExchangePlan",
+          "XDTOPackage",
+          "WebService",
+          "HTTPService",
+          "WSReference",
+          "EventSubscription",
+          "ScheduledJob",
+          "SettingsStorage",
+          "FunctionalOption",
+          "FunctionalOptionsParameter",
+          "DefinedType",
+          "CommonCommand",
+          "CommandGroup",
+          "Constant",
+          "CommonForm",
+          "Catalog",
+          "Document",
+          "DocumentNumerator",
+          "Sequence",
+          "DocumentJournal",
+          "Enum",
+          "Report",
+          "DataProcessor",
+          "InformationRegister",
+          "AccumulationRegister",
+          "ChartOfCharacteristicTypes",
+          "ChartOfAccounts",
+          "AccountingRegister",
+          "ChartOfCalculationTypes",
+          "CalculationRegister",
+          "BusinessProcess",
+          "Task",
+          "ExternalDataSource",
+          "IntegrationService",
+          "Bot",
+          "WebSocketClient"
+        ],
+        "other": [
+          "Language",
+          "Subsystem",
+          "StyleItem",
+          "Style",
+          "CommonPicture",
+          "Interface",
+          "SessionParameter",
+          "Role",
+          "CommonTemplate",
+          "FilterCriterion",
+          "CommonModule",
+          "CommonAttribute",
+          "ExchangePlan",
+          "XDTOPackage",
+          "WebService",
+          "HTTPService",
+          "WSReference",
+          "EventSubscription",
+          "ScheduledJob",
+          "SettingsStorage",
+          "FunctionalOption",
+          "FunctionalOptionsParameter",
+          "DefinedType",
+          "CommonCommand",
+          "CommandGroup",
+          "Constant",
+          "CommonForm",
+          "Catalog",
+          "Document",
+          "DocumentNumerator",
+          "Sequence",
+          "DocumentJournal",
+          "Enum",
+          "Report",
+          "DataProcessor",
+          "InformationRegister",
+          "AccumulationRegister",
+          "ChartOfCharacteristicTypes",
+          "ChartOfAccounts",
+          "AccountingRegister",
+          "ChartOfCalculationTypes",
+          "CalculationRegister",
+          "BusinessProcess",
+          "Task",
+          "ExternalDataSource",
+          "IntegrationService",
+          "Bot",
+          "WebSocketClient",
+          "PaletteColor"
+        ]
+      },
+      "dangling": []
+    }
+  }
+}

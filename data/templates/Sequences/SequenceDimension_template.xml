@@ -1,0 +1,19 @@
+<Dimension uuid="{{sequenceDimension.uuid}}">
+	<Properties>
+		<Name>{{sequenceDimension.name}}</Name>
+		<Synonym>
+			{{#each sequenceDimension.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Type>
+			{{{sequenceDimension.type}}}
+		</Type>
+		<DocumentMap/>
+		<RegisterRecordsMap/>
+	</Properties>
+</Dimension>

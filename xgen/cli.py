@@ -1,0 +1,639 @@
+"""CLI: `python -m xgen <команда>`."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import defaults, lint, paths, render
+
+
+def _cmd_lint(args) -> int:
+    return lint.main([
+        "--root", str(args.root),
+        *(["--json", str(args.json)] if args.json else []),
+        *(["--max-literals", str(args.max_literals)]
+          if args.max_literals is not None else []),
+    ])
+
+
+def _cmd_render(args) -> int:
+    data = json.loads(Path(args.data).read_text(encoding="utf-8"))
+    templates = render.template_set(args.root or paths.TEMPLATES)
+    text = templates.render(args.template, data,
+                            omit_empty=args.omit_empty, strict=args.strict)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def _cmd_defaults(args) -> int:
+    if args.what == "probe":
+        from . import defaults_probe
+        from .model import platform
+
+        try:
+            ibcmd = Path(args.ibcmd) if args.ibcmd else platform.ibcmd(args.version)
+        except platform.PlatformError as error:
+            print("нет ibcmd: %s" % error, file=sys.stderr)
+            return 2
+        collection = args.collection or defaults_probe.collections().get(args.kind)
+        if args.kind == "Configuration":
+            work = args.work or (paths.PROJECT_ROOT / "scratch" / "probe-Configuration")
+            try:
+                document = defaults_probe.probe_configuration(ibcmd, work)
+            except (defaults_probe.ProbeError, OSError) as error:
+                print("прогон не удался: %s" % error, file=sys.stderr)
+                return 2
+            target = defaults_probe.write_defaults(document)
+            print("Configuration: %d свойств -> %s"
+                  % (len(document["properties"]), target))
+            return 0
+        if not collection:
+            print("неизвестный вид %s: укажите --collection" % args.kind,
+                  file=sys.stderr)
+            return 2
+        work = args.work or (paths.PROJECT_ROOT / "scratch" / ("probe-" + args.kind))
+        try:
+            document = defaults_probe.probe(ibcmd, args.kind, collection,
+                                            args.name, work, keep=args.keep)
+        except (defaults_probe.ProbeError, OSError) as error:
+            print("прогон не удался: %s" % error, file=sys.stderr)
+            return 2
+        target = (Path(args.out) if args.out
+                  else defaults_probe.write_defaults(document))
+        if args.out:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+                              encoding="utf-8")
+        if document["refused"]:
+            print("%s: отказ платформы — %s" % (args.kind, document["refused"]))
+        else:
+            print("%s: %d свойств, %d детей, форма %s -> %s"
+                  % (args.kind, len(document["properties"]),
+                     len(document["children"]), document["minimal_form"], target))
+        return 0
+    if args.what == "standard":
+        document = defaults.kind_document(args.kind)
+        if not document:
+            print("нет дефолтов вида: %s" % args.kind, file=sys.stderr)
+            return 2
+        payload = {
+            "standardAttributes": defaults.standard_attributes(args.kind),
+            "standardTabularSections": defaults.standard_tabular_sections(args.kind),
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    if args.what == "object":
+        payload = defaults.object_defaults(args.kind)
+        if not payload:
+            print("вид не измерен: %s" % args.kind, file=sys.stderr)
+            return 2
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    return 2
+
+
+def _cmd_model(args) -> int:
+    from .model import platform, xdto
+
+    try:
+        binary = Path(args.bin) if args.bin else platform.find(args.version)
+        model = xdto.XDToModel.from_platform_bin(binary)
+    except (platform.PlatformError, xdto.ModelError) as error:
+        print("ошибка модели: %s" % error, file=sys.stderr)
+        return 2
+    dangling = model.dangling_types()
+    print("платформа: %s" % binary.parent.name)
+    print("видов: %d, перечислений: %d, типов: %d"
+          % (len(model.kinds), len(model.enums), len(model.type_names)))
+    print("свойств Document: %d" % len(model.properties("Document")))
+    print("порядок детей Document: %s"
+          % ", ".join(model.child_object_order("Document")))
+    print("висячих типов: %d" % len(dangling))
+    if dangling:
+        print("  " + ", ".join(dangling[:20]))
+    if args.what == "kinds":
+        for kind in sorted(model.kinds):
+            print("%-42s %d" % (kind, len(model.kinds[kind])))
+    return 0
+
+
+def _cmd_schema(args) -> int:
+    from . import paths, schema
+
+    if args.what == "import":
+        if not args.xsd:
+            print("нужен --xsd", file=sys.stderr)
+            return 2
+        try:
+            document = schema.parse(Path(args.xsd), args.version or "")
+        except (schema.SchemaError, OSError) as error:
+            print("XSD не читается: %s" % error, file=sys.stderr)
+            return 2
+        out = Path(args.out) if args.out else (
+            paths.DATA / "schema" / ((args.version or "unknown") + ".json"))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+                       encoding="utf-8")
+        print("видов: %d, типов: %d -> %s"
+              % (len(document["kinds"]), len(document["types"]), out))
+        return 0
+
+    version = args.version or ""
+    path = paths.DATA / "schema" / (version + ".json")
+    if not path.is_file():
+        print("нет схемы %s: выполните xgen schema import" % path, file=sys.stderr)
+        return 2
+    document = schema.load(path)
+
+    if args.what == "order":
+        print("kind: %s" % args.kind)
+        print("properties: %s" % ", ".join(schema.kind_property_order(document, args.kind)))
+        print("children:   %s" % ", ".join(schema.kind_child_order(document, args.kind)))
+        print("internal_info: %s"
+              % schema.internal_info_required(document, args.kind))
+        return 0
+
+    problems = schema.compare_templates(document, paths.TEMPLATES,
+                                        paths.DEFAULTS / "kinds")
+    errors = [item for item in problems if item["level"] == "error"]
+    hints = [item for item in problems if item["level"] == "hint"]
+    print("расхождений с платформой: %d, подсказок XSD: %d"
+          % (len(errors), len(hints)))
+    for item in errors:
+        print("  ОШИБКА %s: %s" % (item["kind"], item["file"]))
+        print("    платформа: %s" % ", ".join(item["expected"][:8]))
+        print("    шаблон:    %s" % ", ".join(item["actual"][:8]))
+    for item in hints[:10]:
+        if "missing" in item:
+            print("  подсказка %s: нет %s" % (item["kind"], ", ".join(item["missing"][:6])))
+        else:
+            print("  подсказка %s: порядок отличается от XSD" % item["kind"])
+    return 1 if errors else 0
+
+
+def _cmd_gen(args) -> int:
+    from .commands import gen as gen_commands
+
+    return gen_commands.run(args)
+
+
+def _cmd_cf(args) -> int:
+    from . import cf
+
+    if args.what == "unpack":
+        if not args.target:
+            print("нужен каталог назначения", file=sys.stderr)
+            return 2
+        try:
+            cf.unpack_file(args.file, args.target)
+        except (OSError, ValueError) as error:
+            print("не распаковалось: %s" % error, file=sys.stderr)
+            return 2
+        print("%s -> %s" % (args.file, args.target))
+        return 0
+    if args.what == "pack":
+        if not args.target:
+            print("нужен путь .cf", file=sys.stderr)
+            return 2
+        try:
+            cf.pack_folder(args.file, args.target)
+        except (OSError, ValueError) as error:
+            print("не собралось: %s" % error, file=sys.stderr)
+            return 2
+        print("%s -> %s" % (args.file, args.target))
+        return 0
+    data = Path(args.file).read_bytes()
+    detected = cf.detect_format(data)
+    print("%s: format %s, container %s, %d байт"
+          % (args.file, detected[0] if detected else "?",
+             cf.is_v8_container(data), len(data)))
+    if cf.is_v8_container(data):
+        for name, value in cf.parse(data).items():
+            kind = "каталог" if isinstance(value, dict) else "%d байт" % len(value)
+            print("  %-40s %s" % (name, kind))
+    return 0
+
+
+def _cmd_verify(args) -> int:
+    from .model import platform as discovery
+    from .proof import manifest
+    from .verify import pair, quick, round_trip
+
+    if args.what == "manifest":
+        path = args.report or (args.set / "manifest.json")
+        if not path.is_file():
+            # Совместимость: старые наборы писали `_manifest.json` рядом.
+            path = args.set / "_manifest.json"
+        try:
+            document = manifest.read(path)
+            manifest.verify_files(args.set, document)
+        except (OSError, ValueError, KeyError) as error:
+            print("манифест не подтверждён: %s" % error, file=sys.stderr)
+            return 1
+        print("манифест подтверждён: %d файлов" %
+              len(document.get("files", [])))
+        return 0
+    if args.what == "corpus":
+        collection = args.collection
+        if not collection:
+            collection = next((path.name for path in sorted(args.set.iterdir())
+                               if path.is_dir()
+                               and next(path.glob("*.xml"), None)), None)
+        if not collection:
+            print("нужен --collection", file=sys.stderr)
+            return 2
+        try:
+            ibcmd_exe = (Path(args.ibcmd) if args.ibcmd
+                         else discovery.ibcmd(args.version))
+            designer_exe = (Path(args.designer) if args.designer
+                            else discovery.designer(args.version))
+            document = round_trip.round_trip(
+                ibcmd_exe, args.set,
+                args.work or Path("scratch/verify") / args.set.name,
+                set_name=args.name or args.set.name,
+                collection=collection,
+                platform_version=args.version or "unknown",
+                xml_version=args.xml_version, isolate=args.isolate,
+                designer_exe=designer_exe)
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("набор не доказан: %s" % error, file=sys.stderr)
+            return 2
+        report = args.report or (args.set.parent
+                                 / (args.set.name + "_manifest.json"))
+        manifest.write(report, document)
+        print("%s: %s, файлов %d, манифест %s"
+              % (args.name or args.set.name,
+                 document["evidence"]["status"],
+                 len(document.get("files", [])), report))
+        return 0
+    if args.what == "quick":
+        try:
+            ibcmd_exe = (Path(args.ibcmd) if args.ibcmd
+                         else discovery.ibcmd(args.version))
+            designer_exe = (Path(args.designer) if args.designer
+                            else discovery.designer(args.version))
+            document = quick.verify(
+                ibcmd_exe, args.set,
+                args.work or Path("scratch/verify") / args.set.name,
+                set_name=args.name or args.set.name,
+                platform_version=args.version or "unknown",
+                xml_version=args.xml_version, designer_exe=designer_exe)
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("набор не принят: %s" % error, file=sys.stderr)
+            return 2
+        report = args.report or (args.set / "manifest.json")
+        manifest.write(report, document)
+        print("%s: %s, файлов %d, манифест %s"
+              % (args.name or args.set.name,
+                 document["evidence"]["status"],
+                 len(document.get("files", [])), report))
+        return 0
+    if args.what == "configs":
+        from .verify import config_matrix
+
+        try:
+            ibcmd_exe = (Path(args.ibcmd) if args.ibcmd
+                         else discovery.ibcmd(args.version))
+            designer_exe = (Path(args.designer) if args.designer
+                            else discovery.designer(args.version))
+            work = (args.work or Path("scratch/verify/configs")
+                    / args.set.name)
+            result = config_matrix.verify_matrix(
+                ibcmd_exe, designer_exe, args.set, work,
+                property_name=args.property,
+                report_type=args.report_type)
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("сравнение не удалось: %s" % error, file=sys.stderr)
+            return 2
+        print("%s: сравнено %d, изменено %d, равно %d, "
+              "dropped %d, input_only %d, stored_external %d, "
+              "не сравнимо %d, ошибок %d"
+              % (args.set, len(result["cases"]), result["changed"],
+                 result["equal"], result["dropped"], result["input_only"],
+                 result["stored_external"], result["ignored"],
+                 result["errors"]))
+        print("отчёт: %s" % (Path(args.set) / "compare.json"))
+        return 2 if result["errors"] else 0
+    if args.what not in ("pair", "pairs"):
+        return 2
+    try:
+        if not args.version:
+            args.version = discovery.version_for_xml(args.xml_version)
+        ibcmd_exe = Path(args.ibcmd) if args.ibcmd else discovery.ibcmd(args.version)
+        designer_exe = (Path(args.designer) if args.designer
+                        else discovery.designer(args.version))
+        work = args.work or Path("scratch/pair-verify")
+        if args.what == "pairs":
+            result = pair.verify_matrix(
+                ibcmd_exe, designer_exe, args.set, work,
+                platform_version=args.version or "unknown",
+                xml_version=args.xml_version,
+                report_type=args.report_type,
+                language=args.language)
+            print("%s: объектов %d, исключено %d, отчёт %s/compare.json"
+                  % (args.set, result["objects"], result["excluded"], args.set))
+            return 0
+        result = pair.verify(ibcmd_exe, designer_exe, args.set, work,
+                             platform_version=args.version or "unknown",
+                             xml_version=args.xml_version,
+                             report_type=args.report_type,
+                             language=args.language)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("пара не доказана: %s" % error, file=sys.stderr)
+        return 2
+    changed = result["compare"]
+    print("%s: изменён %s, свойств %d, отчёт %s/compare.json"
+          % (args.set, changed["object"], len(changed["properties"]), args.set))
+    return 0
+
+
+def _cmd_coverage(args) -> int:
+    from . import coverage
+    from .model import platform, xdto
+
+    try:
+        model = xdto.XDToModel.from_platform_bin(
+            Path(args.bin) if args.bin else platform.find(args.version))
+    except (platform.PlatformError, xdto.ModelError) as error:
+        print("нет модели: %s" % error, file=sys.stderr)
+        return 2
+    if args.set:
+        from . import coverage_set
+
+        if not Path(args.set).is_dir():
+            print("нет набора: %s" % args.set, file=sys.stderr)
+            return 2
+        document = coverage_set.report(model, args.set)
+        for line in coverage_set.summary_lines(document):
+            print(line)
+        if args.json:
+            coverage.write(document, args.json)
+            print("отчёт: %s" % args.json)
+        return 0
+    if args.reference:
+        from . import coverage_compare
+
+        document = coverage_compare.compare(model, args.reference)
+        for line in coverage_compare.summary_lines(document):
+            print(line)
+        if args.json:
+            coverage_compare.write(document, args.json)
+            print("отчёт: %s" % args.json)
+        if args.markdown:
+            args.markdown.parent.mkdir(parents=True, exist_ok=True)
+            args.markdown.write_text(coverage_compare.markdown(document),
+                                     encoding="utf-8")
+            print("markdown: %s" % args.markdown)
+        return 0
+    document = coverage.report(model)
+    for line in coverage.summary_lines(document):
+        print(line)
+    if args.json:
+        coverage.write(document, args.json)
+        print("отчёт: %s" % args.json)
+    return 0
+
+
+def _cmd_digest(args) -> int:
+    from . import digest, generate
+    from .cases import variants
+    from .model import platform, xdto
+
+    kinds = list(args.kind)
+    if args.all:
+        kinds = sorted(generate.descriptors())
+    if not kinds:
+        print("нужен --kind или --all", file=sys.stderr)
+        return 2
+    binary = Path(args.bin) if args.bin else platform.find(args.version)
+    version = binary.parent.name
+    model = xdto.XDToModel.from_platform_bin(binary)
+    document = digest.compute(
+        model, kinds, limit=args.limit, rules=variants.load_rules(),
+        platform_version=version, xml_version=args.xml_version)
+    if args.write:
+        path = digest.write(document, args.file)
+        print("digest: %d видов -> %s" % (len(document["kinds"]), path))
+        return 0
+    if not args.file.is_file():
+        print("нет эталона %s; запустите с --write" % args.file,
+              file=sys.stderr)
+        return 2
+    report = digest.compare(digest.read(args.file), document,
+                            only=None if args.all else kinds)
+    for line in digest.summary_lines(report):
+        print(line)
+    return 0 if report["ok"] else 1
+
+
+def _cmd_versions(args) -> int:
+    from . import generate
+    from .model import versions
+
+    if args.version:
+        items = [versions.profile(args.version)]
+    else:
+        items = versions.installed()
+    descriptors = generate.descriptors()
+    failed = False
+    for item in items:
+        if "error" in item:
+            print("%s: %s" % (item["platform"], item["error"]))
+            continue
+        order = item["child_order"]
+        missing = [kind for kind in order
+                   if kind not in descriptors
+                   or not any(paths.TEMPLATES.rglob(kind + "_template.xml"))]
+        print("%s -> %s: видов %d, порядок %d%s"
+              % (item["platform"], item["xml"], item["kinds"], len(order),
+                 (", без шаблона: " + ", ".join(missing)) if missing else ""))
+        failed = failed or bool(missing)
+    return 1 if args.check and failed else 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="xgen", description="Генератор метаданных 1С из XDTO-модели")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_lint = sub.add_parser("lint", help="аудит шаблонов-пустышек")
+    p_lint.add_argument("--root", type=Path, default=paths.TEMPLATES)
+    p_lint.add_argument("--json", type=Path)
+    p_lint.add_argument("--max-literals", type=int)
+    p_lint.set_defaults(func=_cmd_lint)
+
+    p_render = sub.add_parser("render", help="отрендерить шаблон по данным JSON")
+    p_render.add_argument("template")
+    p_render.add_argument("--data", required=True)
+    p_render.add_argument("--root", type=Path)
+    p_render.add_argument("--out", type=Path)
+    p_render.add_argument("--omit-empty", action="store_true")
+    p_render.add_argument("--strict", action="store_true")
+    p_render.set_defaults(func=_cmd_render)
+
+    p_defaults = sub.add_parser("defaults", help="показать дефолты вида")
+    p_defaults.add_argument("what", choices=("standard", "object", "probe"))
+    p_defaults.add_argument("kind")
+    p_defaults.add_argument("--collection")
+    p_defaults.add_argument("--name", default="CovDefaults")
+    p_defaults.add_argument("--ibcmd", type=Path)
+    p_defaults.add_argument("--version")
+    p_defaults.add_argument("--work", type=Path)
+    p_defaults.add_argument("--out", type=Path)
+    p_defaults.add_argument("--keep", action="store_true")
+    p_defaults.set_defaults(func=_cmd_defaults)
+
+    p_versions = sub.add_parser(
+        "versions", help="профили версий: платформа → формат выгрузки")
+    p_versions.add_argument("--version")
+    p_versions.add_argument("--check", action="store_true")
+    p_versions.set_defaults(func=_cmd_versions)
+
+    p_model = sub.add_parser("model", help="XDTO-модель платформы")
+    p_model.add_argument("what", choices=("check", "kinds"), default="check",
+                         nargs="?")
+    p_model.add_argument("--version")
+    p_model.add_argument("--bin", type=Path)
+    p_model.set_defaults(func=_cmd_model)
+
+    p_schema = sub.add_parser("schema", help="XSD выгрузки (структура и порядок)")
+    p_schema.add_argument("what", choices=("import", "order", "check"))
+    p_schema.add_argument("kind", nargs="?", default="")
+    p_schema.add_argument("--xsd", type=Path)
+    p_schema.add_argument("--version")
+    p_schema.add_argument("--out", type=Path)
+    p_schema.set_defaults(func=_cmd_schema)
+
+    p_gen = sub.add_parser("gen", help="сборка объектов")
+    p_gen.add_argument("what", choices=("object", "matrix", "build", "config",
+                                        "form-fields", "combine",
+                                        "pair", "pair-case", "pairs",
+                                        "children", "form",
+                                        "form-elements", "sheets"))
+    p_gen.add_argument("--child")
+    p_gen.add_argument("--form")
+    p_gen.add_argument("--attribute", action="append")
+    p_gen.add_argument("--command", action="append")
+    p_gen.add_argument("--parameter", action="append")
+    p_gen.add_argument("--element", action="append")
+    p_gen.add_argument(
+        "--kind",
+        help="вид для matrix/pair; без флага или all — все корневые виды")
+    p_gen.add_argument("--name")
+    p_gen.add_argument("--property")
+    p_gen.add_argument("--left")
+    p_gen.add_argument("--right")
+    p_gen.add_argument("--uuid")
+    p_gen.add_argument("--out", type=Path)
+    p_gen.add_argument("--dst", type=Path, default=Path("out/matrix"))
+    p_gen.add_argument("--limit", type=int)
+    p_gen.add_argument("--version")
+    p_gen.add_argument("--xml-version", default=None)
+    p_gen.add_argument("--bin", type=Path)
+    p_gen.add_argument("--no-modules", action="store_true")
+    p_gen.add_argument("--bodies", action="store_true",
+                       help="писать тела Ext/* (по умолчанию не пишутся)")
+    p_gen.add_argument("--edge-values", action="store_true",
+                       help="краевые числовые значения (значение-1, часто -1) "
+                            "в кейсах; по умолчанию только представимые")
+    p_gen.add_argument("--body",
+                       help="кейс одного тела, например ObjectModule")
+    p_gen.add_argument("--verify", action="store_true",
+                       help="доказать набор платформой и записать manifest.json")
+    p_gen.add_argument("--work", type=Path,
+                       help="рабочий каталог доказательства (по умолчанию scratch/verify/<набор>)")
+    p_gen.add_argument("--ram", action="store_true",
+                       help="сборка/проверка на RAM-диске; в --dst только .cf, "
+                            "платформенные XML и манифесты после успеха")
+    p_gen.add_argument("--keep-work", action="store_true",
+                       help="не удалять рабочий каталог после доказательства")
+    p_gen.add_argument("--verify-report-type", choices=("Brief", "Full"),
+                       default="Full",
+                       help="формат отчёта /CompareCfg при --verify для пар")
+    p_gen.add_argument("--ibcmd", type=Path)
+    p_gen.add_argument("--designer", type=Path)
+    p_gen.add_argument("--no-helpers", action="store_true",
+                       help="не добавлять служебные объекты (update_dbcfg)")
+    p_gen.add_argument("--no-forms", action="store_true",
+                       help="не добавлять варианты элементов форм")
+    p_gen.add_argument("--form-limit", type=int, default=2)
+    p_gen.add_argument("--kinds", nargs="*", default=None,
+                       help="устаревший список видов для combine; используйте --kind")
+    p_gen.add_argument("--config-name", default="Конфигурация")
+    p_gen.add_argument("--compatibility",
+                       help="режим совместимости конфигурации, например Version8_3_27")
+    p_gen.add_argument("--object", action="append",
+                       help="Kind:Name для gen config (можно несколько)")
+    p_gen.set_defaults(func=_cmd_gen)
+
+    p_cf = sub.add_parser("cf", help="CF-контейнер: unpack/pack/info")
+    p_cf.add_argument("what", choices=("unpack", "pack", "info"))
+    p_cf.add_argument("file")
+    p_cf.add_argument("target", nargs="?")
+    p_cf.set_defaults(func=_cmd_cf)
+
+    p_verify = sub.add_parser("verify", help="проверки на платформе")
+    p_verify.add_argument("what", choices=("pair", "pairs", "corpus",
+                                           "configs", "quick", "manifest"))
+    p_verify.add_argument("--set", required=True, type=Path)
+    p_verify.add_argument("--work", type=Path)
+    p_verify.add_argument("--version")
+    p_verify.add_argument("--xml-version", default=None)
+    p_verify.add_argument("--ibcmd", type=Path)
+    p_verify.add_argument("--designer", type=Path)
+    p_verify.add_argument("--collection")
+    p_verify.add_argument("--property")
+    p_verify.add_argument("--name")
+    p_verify.add_argument("--report", type=Path)
+    p_verify.add_argument("--report-type", choices=("Brief", "Full"),
+                          default="Brief",
+                          help="формат отчёта /CompareCfg: Brief или Full")
+    p_verify.add_argument("--language",
+                          help="код языка сеанса /CompareCfg, en → /Len")
+    p_verify.add_argument("--isolate", action="store_true")
+    p_verify.set_defaults(func=_cmd_verify)
+
+    p_cov = sub.add_parser("coverage", help="карта покрытия по XDTO-модели")
+    p_cov.add_argument("--version")
+    p_cov.add_argument("--bin", type=Path)
+    p_cov.add_argument("--json", type=Path, default=Path("out/coverage.json"))
+    p_cov.add_argument("--reference", type=Path,
+                       help="эталонная матрица (XML с маркерами) для сравнения")
+    p_cov.add_argument("--set", type=Path,
+                       help="покрытие по фактическому набору (manifest.json + Ext)")
+    p_cov.add_argument("--markdown", type=Path)
+    p_cov.set_defaults(func=_cmd_coverage)
+
+    p_digest = sub.add_parser(
+        "digest", help="хеш матрицы в памяти и сверка с эталоном")
+    p_digest.add_argument("--kind", action="append", default=[])
+    p_digest.add_argument("--all", action="store_true")
+    p_digest.add_argument("--limit", type=int)
+    p_digest.add_argument("--file", type=Path,
+                          default=Path("tests/fixtures/matrix_digest.json"))
+    p_digest.add_argument("--write", action="store_true")
+    p_digest.add_argument("--version")
+    p_digest.add_argument("--bin", type=Path)
+    p_digest.add_argument("--xml-version", default=None)
+    p_digest.set_defaults(func=_cmd_digest)
+
+    args = parser.parse_args(argv)
+    if getattr(args, "xml_version", None) is None:
+        args.xml_version = "2.20"
+        if getattr(args, "version", None):
+            from .model import versions
+
+            args.xml_version = (versions.xml_version(args.version)
+                                or args.xml_version)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

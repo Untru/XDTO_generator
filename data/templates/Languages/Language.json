@@ -1,0 +1,9 @@
+{
+  "kind": "Language",
+  "collection": "Languages",
+  "context": "language",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

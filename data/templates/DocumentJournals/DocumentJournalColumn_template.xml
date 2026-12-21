@@ -1,0 +1,20 @@
+<Column uuid="{{documentJournalColumn.uuid}}">
+	<Properties>
+		<Name>{{documentJournalColumn.name}}</Name>
+		<Synonym>
+			{{#each documentJournalColumn.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Indexing>DontIndex</Indexing>
+		<References>
+			{{#each documentJournalColumn.references}}
+			<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
+			{{/each}}
+		</References>
+	</Properties>
+</Column>

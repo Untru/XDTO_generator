@@ -1,0 +1,14 @@
+{
+  "kind": "SettingsStorage",
+  "collection": "SettingsStorages",
+  "context": "settingsStorage",
+  "roles": [
+    [
+      "SettingsStorageManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "ChartOfCalculationTypes",
+  "name": "ПланВидовРасчетаМатрица",
+  "baseCalculationTypes": [
+    "ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg"
+  ]
+}

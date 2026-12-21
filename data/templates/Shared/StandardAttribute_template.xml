@@ -1,0 +1,27 @@
+<xr:StandardAttribute name="{{standardAttribute.name}}">
+	<xr:LinkByType/>
+	<xr:FillChecking>{{standardAttribute.fillChecking}}</xr:FillChecking>
+	<xr:MultiLine>{{standardAttribute.multiLine}}</xr:MultiLine>
+	<xr:FillFromFillingValue>{{standardAttribute.fillFromFillingValue}}</xr:FillFromFillingValue>
+	<xr:CreateOnInput>{{standardAttribute.createOnInput}}</xr:CreateOnInput>
+	<xr:TypeReductionMode>{{standardAttribute.typeReductionMode}}</xr:TypeReductionMode>
+	<xr:MaxValue xsi:nil="true"/>
+	<xr:ToolTip/>
+	<xr:ExtendedEdit>{{standardAttribute.extendedEdit}}</xr:ExtendedEdit>
+	<xr:Format/>
+	<xr:ChoiceForm/>
+	<xr:QuickChoice>{{standardAttribute.quickChoice}}</xr:QuickChoice>
+	<xr:ChoiceHistoryOnInput>{{standardAttribute.choiceHistoryOnInput}}</xr:ChoiceHistoryOnInput>
+	<xr:EditFormat/>
+	<xr:PasswordMode>{{standardAttribute.passwordMode}}</xr:PasswordMode>
+	<xr:DataHistory>{{standardAttribute.dataHistory}}</xr:DataHistory>
+	<xr:MarkNegatives>{{standardAttribute.markNegatives}}</xr:MarkNegatives>
+	<xr:MinValue xsi:nil="true"/>
+	<xr:Synonym/>
+	<xr:Comment/>
+	<xr:FullTextSearch>{{standardAttribute.fullTextSearch}}</xr:FullTextSearch>
+	<xr:ChoiceParameterLinks/>
+	<xr:FillValue xsi:nil="true"/>
+	<xr:Mask/>
+	<xr:ChoiceParameters/>
+</xr:StandardAttribute>

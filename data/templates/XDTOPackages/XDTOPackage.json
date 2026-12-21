@@ -1,0 +1,9 @@
+{
+  "kind": "XDTOPackage",
+  "collection": "XDTOPackages",
+  "context": "xDTOPackage",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

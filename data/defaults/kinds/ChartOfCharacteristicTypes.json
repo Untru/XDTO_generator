@@ -1,0 +1,328 @@
+{
+  "schema_version": 1,
+  "kind": "ChartOfCharacteristicTypes",
+  "collection": "ChartsOfCharacteristicTypes",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 630,
+  "properties": [
+    {
+      "name": "Autonumbering",
+      "form": "text",
+      "value": "true",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryFolderChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryFolderForm",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryListForm",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryObjectForm",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "BasedOn",
+      "form": "text",
+      "value": "",
+      "observed": 626,
+      "variants": 1
+    },
+    {
+      "name": "CharacteristicExtValues",
+      "form": "text",
+      "value": "",
+      "observed": 628,
+      "variants": 3
+    },
+    {
+      "name": "Characteristics",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 1
+    },
+    {
+      "name": "CheckUnique",
+      "form": "text",
+      "value": "true",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceDataGetModeOnInputByString",
+      "form": "text",
+      "value": "Directly",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceMode",
+      "form": "text",
+      "value": "BothWays",
+      "observed": 628,
+      "variants": 3
+    },
+    {
+      "name": "CodeAllowedLength",
+      "form": "text",
+      "value": "Variable",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "CodeLength",
+      "form": "text",
+      "value": "9",
+      "observed": 627,
+      "variants": 4
+    },
+    {
+      "name": "CodeSeries",
+      "form": "text",
+      "value": "WholeCharacteristicKind",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "CreateOnInput",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 628,
+      "variants": 3
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed",
+      "observed": 628,
+      "variants": 3
+    },
+    {
+      "name": "DataLockFields",
+      "form": "text",
+      "value": "",
+      "observed": 628,
+      "variants": 1
+    },
+    {
+      "name": "DefaultChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 611,
+      "variants": 20
+    },
+    {
+      "name": "DefaultFolderChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "DefaultFolderForm",
+      "form": "text",
+      "value": "",
+      "observed": 611,
+      "variants": 20
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "text",
+      "value": "",
+      "observed": 611,
+      "variants": 20
+    },
+    {
+      "name": "DefaultObjectForm",
+      "form": "text",
+      "value": "",
+      "observed": 611,
+      "variants": 20
+    },
+    {
+      "name": "DefaultPresentation",
+      "form": "text",
+      "value": "AsDescription",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "DescriptionLength",
+      "form": "text",
+      "value": "25",
+      "observed": 626,
+      "variants": 5
+    },
+    {
+      "name": "EditType",
+      "form": "text",
+      "value": "InDialog",
+      "observed": 628,
+      "variants": 3
+    },
+    {
+      "name": "ExecuteAfterWriteDataHistoryVersionProcessing",
+      "form": "text",
+      "value": "false",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "Explanation",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedObjectPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 1
+    },
+    {
+      "name": "FoldersOnTop",
+      "form": "text",
+      "value": "true",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "Use",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "FullTextSearchOnInputByString",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "Hierarchical",
+      "form": "text",
+      "value": "false",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "InputByString",
+      "form": "text",
+      "value": "",
+      "observed": 1,
+      "variants": 1
+    },
+    {
+      "name": "ListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 1
+    },
+    {
+      "name": "ObjectPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 629,
+      "variants": 1
+    },
+    {
+      "name": "PredefinedDataUpdate",
+      "form": "text",
+      "value": "Auto",
+      "observed": 628,
+      "variants": 3
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "false",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "SearchStringModeOnInputByString",
+      "form": "text",
+      "value": "Begin",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "UpdateDataHistoryImmediatelyAfterWrite",
+      "form": "text",
+      "value": "false",
+      "observed": 629,
+      "variants": 2
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true",
+      "observed": 629,
+      "variants": 2
+    }
+  ],
+  "refused": [],
+  "requires": [],
+  "children": []
+}

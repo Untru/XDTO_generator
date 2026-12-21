@@ -1,0 +1,25 @@
+{
+  "source": "task-all14/pairs.json",
+  "total": 166,
+  "covered": 154,
+  "missing": {
+    "scalar": [
+      "CommonAttribute.DataSeparation",
+      "CommonModule.Client",
+      "Dimension.UseInTotals",
+      "DimensionTable.UnfilledParentValue",
+      "ExchangePlan.IncludeConfigurationExtensions",
+      "InformationRegister.MainFilterOnPeriod",
+      "Recalculation.DataLockControlMode",
+      "Resource.NameInDataSource",
+      "Template.TemplateType"
+    ],
+    "ref": [
+      "ChartOfCharacteristicTypes.CharacteristicExtValues",
+      "Dimension.RegisterDimension"
+    ],
+    "ref_list": [
+      "Dimension.LeadingRegisterData"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "note": "Имена StdPicture из реальных выгрузок (УПП/УСК/BNFO): только те, что платформа пишет в <xr:Ref>.",
+  "pictures": [
+    "StdPicture.Information",
+    "StdPicture.DialogInformation",
+    "StdPicture.DialogQuestion",
+    "StdPicture.DialogStop",
+    "StdPicture.InputFieldSelect",
+    "StdPicture.ListViewMode",
+    "StdPicture.Refresh",
+    "StdPicture.ReadChanges",
+    "StdPicture.Write",
+    "StdPicture.CheckAll",
+    "StdPicture.UncheckAll",
+    "StdPicture.MarkToDelete",
+    "StdPicture.Close",
+    "StdPicture.CreateListItem",
+    "StdPicture.Change",
+    "StdPicture.OpenFile",
+    "StdPicture.CreateInitialImage"
+  ]
+}

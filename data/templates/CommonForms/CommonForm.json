@@ -1,0 +1,9 @@
+{
+  "kind": "CommonForm",
+  "collection": "CommonForms",
+  "context": "commonForm",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "Task",
+  "collection": "Tasks",
+  "context": "task",
+  "roles": [
+    [
+      "TaskObject",
+      "Object"
+    ],
+    [
+      "TaskRef",
+      "Ref"
+    ],
+    [
+      "TaskSelection",
+      "Selection"
+    ],
+    [
+      "TaskList",
+      "List"
+    ],
+    [
+      "TaskManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "TaskTabularSection",
+    "TaskTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "Executed",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Description",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "RoutePoint",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "BusinessProcess",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Date",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Number",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<Table uuid="{{table.uuid}}">
+		<InternalInfo>
+			{{#each table.generatedTypes}}
+			<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+				<xr:TypeId>{{this.typeId}}</xr:TypeId>
+				<xr:ValueId>{{this.valueId}}</xr:ValueId>
+			</xr:GeneratedType>
+			{{/each}}
+		</InternalInfo>
+		<Properties>
+			<Name>{{table.name}}</Name>
+			<Synonym>
+				{{#each table.synonym}}
+				<v8:item>
+					<v8:lang>{{this.lang}}</v8:lang>
+					<v8:content>{{this.content}}</v8:content>
+				</v8:item>
+				{{/each}}
+			</Synonym>
+			<Comment/>
+			<TableType>Table</TableType>
+			<NameInDataSource>{{table.nameInDataSource}}</NameInDataSource>
+			<ExpressionInDataSource>{{table.expressionInDataSource}}</ExpressionInDataSource>
+			<TableDataType>NonobjectData</TableDataType>
+			<KeyFields>
+				{{#each table.keyFields}}
+				<xr:Field>{{this}}</xr:Field>
+				{{/each}}
+			</KeyFields>
+			<PresentationField>{{table.presentationField}}</PresentationField>
+			<ParentField>{{table.parentField}}</ParentField>
+			<UnfilledParentValue xsi:nil="true"/>
+			<Characteristics/>
+			<UseStandardCommands>true</UseStandardCommands>
+			<QuickChoice>false</QuickChoice>
+			<InputByString>
+				{{#each table.inputByString}}
+				<xr:Field>{{this}}</xr:Field>
+				{{/each}}
+			</InputByString>
+			<CreateOnInput>Auto</CreateOnInput>
+			<SearchStringModeOnInputByString>Begin</SearchStringModeOnInputByString>
+			<ChoiceDataGetModeOnInputByString>Directly</ChoiceDataGetModeOnInputByString>
+			<ChoiceHistoryOnInput>Auto</ChoiceHistoryOnInput>
+			<DefaultObjectForm>{{table.defaultObjectForm}}</DefaultObjectForm>
+			<DefaultRecordForm>{{table.defaultRecordForm}}</DefaultRecordForm>
+			<DefaultListForm>{{table.defaultListForm}}</DefaultListForm>
+			<DefaultChoiceForm>{{table.defaultChoiceForm}}</DefaultChoiceForm>
+			<ObjectPresentation/>
+			<ExtendedObjectPresentation/>
+			<RecordPresentation/>
+			<ExtendedRecordPresentation/>
+			<ListPresentation/>
+			<ExtendedListPresentation/>
+			<Explanation/>
+			<IncludeHelpInContents>false</IncludeHelpInContents>
+			<ReadOnly>false</ReadOnly>
+			<TransactionsIsolationLevel>Auto</TransactionsIsolationLevel>
+			<DataVersionField>{{table.dataVersionField}}</DataVersionField>
+			<EditType>InDialog</EditType>
+			<BasedOn>
+				{{#each table.basedOn}}
+				<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
+				{{/each}}
+			</BasedOn>
+			<DataLockFields>
+				{{#each table.dataLockFields}}
+				<xr:Field>{{this}}</xr:Field>
+				{{/each}}
+			</DataLockFields>
+			<DataLockControlMode>Automatic</DataLockControlMode>
+		</Properties>
+		<ChildObjects>
+			{{#each table.fields}}
+			{{> TableField_template.xml}}
+			{{/each}}
+			{{#each table.forms}}
+			<Form>{{this.name}}</Form>
+			{{/each}}
+			{{#each table.commands}}
+			{{> Command_template.xml}}
+			{{/each}}
+			{{#each table.templates}}
+			<Template>{{this.name}}</Template>
+			{{/each}}
+		</ChildObjects>
+	</Table>
+</MetaDataObject>

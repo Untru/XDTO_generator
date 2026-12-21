@@ -1,0 +1,18 @@
+{
+  "kind": "FilterCriterion",
+  "collection": "FilterCriteria",
+  "context": "filterCriterion",
+  "roles": [
+    [
+      "FilterCriterionManager",
+      "Manager"
+    ],
+    [
+      "FilterCriterionList",
+      "List"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

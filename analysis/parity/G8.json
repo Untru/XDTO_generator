@@ -1,0 +1,318 @@
+[
+  {
+    "id": "G8-001",
+    "direction": "binary",
+    "owner": "G8",
+    "old": {
+      "path": "Core/bformat.py",
+      "symbol": "parse_1c_array / parse_1c_array_spans / classification_value / _Txt / _Str / EMPTY / iter_nodes",
+      "lines": "25-65, 73-264, 891-930; обход — Core/bracket.py:198-255"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "разбор скобочного тела CF в дерево с границами токенов (span) и классификацией значения — основа локализации числа по диффу; сюда же классы токена _Txt/_Str/EMPTY",
+    "evidence": "старый: парсер пишет span каждого узла (bformat.py:196-215), токен — _Txt/_Str/EMPTY (:25-65), классификация number/guid/string (:891-930, опирается на _Txt/_Str :908-921), вырожденный span пустого слота :207-210. Наше: тела — bytes (cf/container.py:64-65, 320-326), cf печатает имена (cli.py:212-221), xgen/slots нет.",
+    "impact": "P2",
+    "proposal": "decide",
+    "target": "xgen/slots/bracket.py",
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "violates: GOAL §2 п.2 «нет чужих исходников» — bformat/bracket адаптированы из Open1C/1CFormats (bformat.py:3-6, bracket.py:3), допустим только переписанный парсер",
+    "estimate": "M",
+    "risks": "span-адреса версионны (NUMERIC_SCAN.md:241); Rust-ветка engine='auto' (bformat.py:296-331) — внешняя зависимость и не переносится; цель xgen/slots/bracket.py — слой, которого нет в ARCHITECTURE.md:11-19, нужна строка в §1 или цель в cases/",
+    "reason": null,
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": [
+      "G6-024",
+      "G4-011"
+    ]
+  },
+  {
+    "id": "G8-002",
+    "direction": "binary",
+    "owner": "G8",
+    "old": {
+      "path": "Core/bformat.py",
+      "symbol": "format_original / format_compact / normalize_bracket / bracket_equal / lint_bracket / diff_bracket / normalize",
+      "lines": "398-498, 598-631, 724-789"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "пере-сериализация скобочного тела колонкой 0 (base64 по 64), нормализация и линт формата",
+    "evidence": "старый пишет тело обратно (format_original/format_compact, bformat.py:398-498) и сравнивает после снятия форматирования (:598-631, 763-789); потребители — CF-путь (canonical.py:393,505; cfproject.py:253,350), в gen_* ни одного; наше доказательство — экспорт↔экспорт (RULES.md:99-101), патч по span с пере-разбором (NUMERIC_SCAN.md:101-102).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "сериализация пользуется классами токена _Txt/_Str/EMPTY, которые принадлежат G8-001 (bformat.py:25-65): без него запись тела неисполнима",
+    "reason": "запись и нормализация CF-тел — продукт Transfer (пересборка чужого .cf); наш путь «экспорт ↔ экспорт» (RULES.md:99-101) не требует ни формата 1С, ни линта, ни побайтового round-trip",
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": []
+  },
+  {
+    "id": "G8-003",
+    "direction": "binary",
+    "owner": "G8",
+    "old": {
+      "path": "Core/bformat.py",
+      "symbol": "path_convert / _to_0based / index_bracket / show_bracket / seek_value / search_bracket / bracket_to_json",
+      "lines": "792-857, 964-1036, 1039-1195"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "три схемы путей (saby 0-based с корнем, dajet 1-based, rust 0-based) и CLI-диагностика дерева: индекс, показ, поиск, чтение значения, JSON",
+    "evidence": "bformat.py:964-1000 конвертирует пути трёх внешних инструментов; show/seek/search — диагностика чужого дампа (bformat.py:1058-1195) через `python -m Core` (Core/__main__.py:1-21); path_node (:1039-1055) — обёртка show --path над get_node_by_path (:933-953, отдан G8-001); наш cf-вывод показывает только имена и размеры (cli.py:212-221).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "без общего формата путей данные NUMERIC_SCAN не воспроизводимы — формат фиксируется один (NUMERIC_SCAN.md:57-58)",
+    "reason": "диагностический CLI по чужому bracket-дампу — инструмент Transfer; генератору нужен ровно один формат адреса, он задан NUMERIC_SCAN.md:57-58 (1-based путь) и реализуется в G8-001, а три схемы конвертации не нужны",
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": []
+  },
+  {
+    "id": "G8-004",
+    "direction": "binary",
+    "owner": "G8",
+    "old": {
+      "path": "Core/bracket.py",
+      "symbol": "BracketError / parse_bracket / parse_bytes / path_saby_to_native",
+      "lines": "27-195"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "второй, упрощённый парсер того же формата: list без флагов кавычек, без ведущих нулей и без span",
+    "evidence": "bracket.py:1-4 адаптирован из Open1C; теряет _Str/_Txt, которые bformat различает (bformat.py:25-38, 334-343); в старом оба парсера используются одновременно: extract.py:122 → bracket, analyze_attribute_matrix.py:50 → bformat, при объявленном «едином entry point» bformat.py:296.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "при переносе легко взять не тот парсер: у bracket другая трактовка пустой строки (bracket.py:131-134)",
+    "reason": "дубль парсера одного формата: упрощённый вариант не даёт ни span, ни round-trip (bracket.py:166-175 против bformat.py:25-65) и не закрывает ни одной нужды; один формат — один парсер, обходчик iter_nodes/find_nodes входит в G8-001",
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": [
+      "G8-001"
+    ]
+  },
+  {
+    "id": "G8-005",
+    "direction": "canonical",
+    "owner": "G8",
+    "old": {
+      "path": "Core/canonical.py",
+      "symbol": "data_to_cf / parse_capture* / CanonicalObject / extract_collections / _assign_external_blobs / collection_map",
+      "lines": "1-21, 159-184, 269-404, 469-563, 621-870"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "буфер обмена 1C:MD8 (Data + External Data) → файлы распакованной CF: главный файл, формы/шаблоны отдельными файлами, блобы внешних данных по слотам",
+    "evidence": "заголовок модуля — «Преобразование буфера 1С в файлы CF» (canonical.py:1), публичный API пакета — только буфер→CF (Core/__init__.py:7,15-18); наш .cf собирает платформа: create_from_tree + save_config (verify/pair.py:17-27), деревья — XML.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если G9 перенесёт буфер обмена, canonical понадобится ему, а не генератору (Core/clipboard.py:1-194)",
+    "reason": "канонический объект — входной конвейер Transfer (буфер → CanonicalObject → ConfigData → .cf): GOAL.md:234 выводит конвертер .cf↔XML из цели, буфер обмена — инвентарь G9, а .cf в нашем pipeline создаёт платформа",
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": [
+      "G7-018"
+    ]
+  },
+  {
+    "id": "G8-006",
+    "direction": "slots",
+    "owner": "G8",
+    "old": {
+      "path": "Core/slots.py",
+      "symbol": "slot_value / slot_kind / slot_to_filename / object_slots",
+      "lines": "25-56; данные — Core/data/*.json, ключ slots"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "GUID слота External Data → суффикс файла CF (<объект>.0/.1/.1c/.1d/.3) и перечень файлов для versions",
+    "evidence": "slots.py:1-19 задаёт карту суффиксов, данные — Core/data/catalog.json:57-66; потребители — имена файлов CF в canonical.py:634-644; наш XML-слой пишет Ext/ObjectModule.bsl и Ext/Help.xml по имени свойства (bodies/files.py:68-69, 121).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "понятие «слот» здесь не то же, что слот {27,…} в G8-007 — смешение в реестре даст ложную запись",
+    "reason": "имена файлов внутри .cf и список versions — атрибут сборки CF (Transfer, canonical.py:634-644); в XML-выгрузке внешние свойства адресуются путями Ext/* по имени свойства (bodies/files.py:68-69), GUID слота не встречается",
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": []
+  },
+  {
+    "id": "G8-007",
+    "direction": "slots",
+    "owner": "G8",
+    "old": {
+      "path": "Core/node_fields.py",
+      "symbol": "BODY_FIELDS / CODE_TABLES / TAIL_FIELDS / TS_RECORD_FIELDS / TS_TAIL_FIELDS",
+      "lines": "43-50, 54-65, 86-127, 141-165"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "данные карты слотов тела {27,…} и таблиц код→имя: 21 имя (слот N = body[N+1]), хвосты по 14 семействам, layout записи ТЧ и хвост TsWrapper, графа журнала, enum-коды — надмножество G4-010 (пересечение — 2 таблицы из 5)",
+    "evidence": "карт «номер слота → имя» и «enum-код → имя» в data/ нет: каталога data/slots нет, BinaryDataStorageUse и TS_TAIL_FIELDS — 0 совпадений; сами имена и коды есть как XML-значения (ChoiceHistoryOnInput — 78 файлов, DontCheck — 66, FoldersAndItems — 42, IndexWithAdditionalOrder — 1). 21 имя совпадает с analyze_attribute_matrix.py:68-76 по порядку.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/slots/body_fields.json",
+    "data": [
+      "data/slots/body_fields.json"
+    ],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "violates: GOAL §6 «нельзя брать словари из чужого репозитория» — имена выведены из ibcmd (node_fields.py:11-14), альтернатива: перевывод дифф-сканом (NUMERIC_SCAN.md:69-91)",
+    "estimate": "M",
+    "risks": "версионность: modern-хвост BinaryDataStorageUse появился в 8.3.27 (node_fields.py:24-28); нужен провенанс и подтверждение платформой; target свести с G4-010 (data/slots/attribute.json) — один файл как надмножество, иначе в data/ два источника одной таблицы; data/slots нет в списке реестров ARCHITECTURE.md:30-38 — нужна строка или обоснование",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": [
+      "G4-010"
+    ]
+  },
+  {
+    "id": "G8-008",
+    "direction": "pair",
+    "owner": "G8",
+    "old": {
+      "path": "Core/merge_settings.py",
+      "symbol": "build_plan / render / MERGE_KIND / RULE_GET / RULE_KEEP / STUB_RULE / DEFAULT_SUBSYSTEM",
+      "lines": "12-22, 48-137, 219-272, 348-427"
+    },
+    "new": {
+      "path": "xgen/platform/designer.py",
+      "symbol": "merge_cfg (объявлен, не вызывается)"
+    },
+    "status": "not_applicable",
+    "capability": "генерация MergeSettings.xml для /MergeCfg: правило на объект (GetFromSecondConfiguration / DoNotMerge), вид → имя вида метаданных, корень и служебная подсистема",
+    "evidence": "правила Transfer: выбранные — GetFromSecondConfiguration, заглушки — DoNotMerge, подсистема _Перенос — DoNotMerge (merge_settings.py:12-22, 48-66); XML version=1.2 platformVersion=8.3.11 и атрибут fullNameInSecondConfiguration (:358-363, 399), паре нужно 2.20/fullName (PAIR_MODE.md:313-329).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если переносить как есть, /MergeCfg получит чужой формат: другой атрибут и другая версия схемы",
+    "reason": "правила и формат настроек — продукт Transfer (перенос объектов из буфера/CF, merge_settings.py:1, 12-22); для пары нужен другой минимальный файл (PAIR_MODE.md:310-329), это новая генерация — находка G6-013, а не перенос этого модуля",
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": [
+      "G6-013"
+    ]
+  },
+  {
+    "id": "G8-009",
+    "direction": "binary",
+    "owner": "G8",
+    "old": {
+      "path": "Core/canonical.py",
+      "symbol": "RegistryEntry / CopyInfo / parse_copyinfo_tree / parse_copyinfo_text",
+      "lines": "37-156"
+    },
+    "new": {
+      "path": "xgen/identity.py",
+      "symbol": "generated_types"
+    },
+    "status": "replaced",
+    "capability": "хвост copyinfo: реестр вложенности object→…→лист и сопоставление type_guid → слот сгенерированного типа",
+    "evidence": "старый разбирает [4, registry, types] и по type_index кладёт type_guid в слот тела (canonical.py:64-156); у нас TypeId/ValueId выводятся из маркера (identity.py:56-68), а copyinfo пишет платформа при сохранении .cf; покрыто tests/test_generate.py:15-20.",
+    "impact": "P2",
+    "proposal": "decide",
+    "target": "xgen/identity.py",
+    "data": [],
+    "tests": [
+      "tests/test_generate.py",
+      "tests/test_children.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "порядок ролей (Object/Ref/Selection/List/Manager) задан дескриптором и меняется с версией платформы",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": [
+      "G7-020"
+    ]
+  },
+  {
+    "id": "G8-010",
+    "direction": "docs",
+    "owner": "G8",
+    "old": {
+      "path": "data/capabilities.json",
+      "symbol": "not_ported[0] (bformat+bracket+canonical+pconfig+cfproject+io+slots+stub)",
+      "lines": "462-470"
+    },
+    "new": {
+      "path": "CAPABILITIES.md",
+      "symbol": "§3 «Не переносим (no)»"
+    },
+    "status": "partial",
+    "capability": "реестр переноса: одна запись на 8 модулей шести владельцев и причина «другой продукт; в генераторе не нужен»",
+    "evidence": "одна запись с lines=0 и note «другой продукт; в генераторе не нужен» (data/capabilities.json:462-470), merge_settings/node_fields в ней отсутствуют; при этом G4-010 требует имена слотов node_fields как данные, а имени pconfig нет ни одного файла (G7.md:320-325).",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/capabilities.json",
+    "data": [
+      "data/capabilities.json",
+      "CAPABILITIES.md"
+    ],
+    "tests": [
+      "tests/test_capabilities.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "тест реестра фиксирует 32 скрипта и 8 модулей (tests/test_capabilities.py:18-24); not_ported в счёте не участвует (:32-35), разбиение тест не ломает",
+    "reason": null,
+    "registry_id": "bformat+bracket+canonical+pconfig+cfproject+io+slots+stub",
+    "depends_on": [
+      "G7-022",
+      "G4-010"
+    ]
+  }
+]

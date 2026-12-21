@@ -1,0 +1,49 @@
+"""Политика записи: BOM и переводы строк по семействам файлов."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from xgen import textio
+
+
+class Policy(unittest.TestCase):
+    def write(self, name, text):
+        directory = tempfile.mkdtemp()
+        path = Path(directory) / name
+        textio.write_body(path, text)
+        return path.read_bytes()
+
+    def test_xml_bom_crlf_without_trailing_newline(self):
+        data = self.write("A.xml", "<?xml version=\"1.0\"?>\n<A>\n</A>\n")
+        self.assertTrue(data.startswith(textio.BOM))
+        self.assertIn(b"\r\n", data)
+        self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+        self.assertFalse(data.endswith(b"\n"))
+        self.assertTrue(data.endswith(b"</A>"))
+
+    def test_bsl_bom_crlf(self):
+        data = self.write("A.bsl", "Процедура А()\nКонецПроцедуры\n")
+        self.assertTrue(data.startswith(textio.BOM))
+        self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+        self.assertFalse(data.endswith(b"\n"))
+
+    def test_html_bom_lf(self):
+        data = self.write("A.html", "<html>\n<body/>\n</html>\n")
+        self.assertTrue(data.startswith(textio.BOM))
+        self.assertIn(b"\n", data)
+        self.assertNotIn(b"\r\n", data)
+        self.assertFalse(data.endswith(b"\n"))
+
+    def test_unknown_suffix_is_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                textio.write_body(Path(directory) / "A.txt", "x")
+
+    def test_input_is_normalised(self):
+        data = self.write("A.xml", "\ufeff<A>\r\n</A>\r\n\r\n")
+        self.assertEqual(data, textio.BOM + b"<A>\r\n</A>")
+
+
+if __name__ == "__main__":
+    unittest.main()

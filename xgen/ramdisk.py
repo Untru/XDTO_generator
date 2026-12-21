@@ -1,0 +1,171 @@
+"""RAM-диск для тяжёлых этапов и публикация только финальных артефактов.
+
+Генерация, импорт, `.cf`, обратная выгрузка и `/CompareCfg` идут на RAM.
+В конечную папку попадают только `.cf`, платформенные XML и наши
+логи/манифесты — и только после успешной проверки.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+from .errors import XgenError
+
+
+class RamDiskError(XgenError):
+    """RAM-диск не смонтирован и создать его не удалось."""
+
+
+DEFAULT_DRIVE = os.environ.get("XGEN_RAM_DRIVE", "R")
+DEFAULT_SIZE = os.environ.get("XGEN_RAM_SIZE", "4G")
+LABEL = "XGEN-RAM"
+
+PUBLISHED = (
+    "left.cf",
+    "right.cf",
+    "left_platform",
+    "right_platform",
+    "compare.report.txt",
+    "compare.json",
+    "manifest.json",
+    "normalization.json",
+    "pairs.json",
+)
+
+
+def _imdisk() -> str:
+    found = os.environ.get("XGEN_IMDISK") or shutil.which("imdisk")
+    if found:
+        return found
+    raise RamDiskError("imdisk.exe не найден; установите ImDisk")
+
+
+def ensure(drive: str | None = None, size: str | None = None) -> Path:
+    """Смонтировать RAM-диск (если нужно) и вернуть его корень."""
+    drive = (drive or DEFAULT_DRIVE).rstrip(":\\")
+    size = size or DEFAULT_SIZE
+    root = Path(drive + ":\\")
+    if root.is_dir():
+        probe = root / ".xgen-write-test"
+        try:
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            return root
+        except OSError:
+            pass
+    command = [
+        _imdisk(), "-a", "-s", size, "-m", drive + ":",
+        "-p", "/fs:ntfs /q /y /v:%s" % LABEL,
+    ]
+    result = subprocess.run(command, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace")
+    if result.returncode != 0:
+        raise RamDiskError(
+            "не удалось смонтировать %s: %s"
+            % (drive, (result.stderr or result.stdout).strip()[:500]))
+    for _ in range(40):
+        if root.is_dir():
+            try:
+                probe = root / ".xgen-write-test"
+                probe.write_text("ok", encoding="utf-8")
+                probe.unlink()
+                return root
+            except OSError:
+                pass
+        time.sleep(0.25)
+    raise RamDiskError("RAM-диск %s не появился" % drive)
+
+
+def staging(final: Path) -> Path:
+    """Каталог сборки на RAM для конечной папки `final`."""
+    root = ensure()
+    path = root / "xgen-staging" / final.name
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True)
+    return path
+
+
+def workdir(final: Path) -> Path:
+    """Рабочий каталог проверки на RAM."""
+    root = ensure()
+    path = root / "xgen-work" / final.name
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True)
+    return path
+
+
+def prepare_environment(root: Path, run: str = "default") -> None:
+    """TMP/TEMP и сессионные каталоги `ibcmd` — на RAM.
+
+    Каталоги разводятся по имени набора (`run`): два одновременных прогона
+    на общем `ibcmd-session` дерутся за `snccntx.dat`.
+
+    `--data` (ipc/perf/temp) оставляем на обычном томе: ImDisk-путь
+    `ibcmd` не умеет канонизировать (`canonical: ...`). Основной объём —
+    сессионные логи — уходит на RAM через `IBCMD_SESSION_DATA`.
+    """
+    for name in ("tmp", "temp", "ibcmd-session"):
+        (root / name / run).mkdir(parents=True, exist_ok=True)
+    # `ibcmd` строит lock.pid от `--data`; путь должен быть абсолютным.
+    service = Path(os.environ.get("XGEN_SERVICE_ROOT")
+                   or "xgen-service").resolve()
+    if service.exists():
+        shutil.rmtree(service, ignore_errors=True)
+    service.mkdir(parents=True, exist_ok=True)
+    os.environ["TMP"] = str(root / "tmp" / run)
+    os.environ["TEMP"] = str(root / "temp" / run)
+    os.environ["IBCMD_DATA_ROOT"] = str(service)
+    os.environ["IBCMD_SESSION_DATA"] = str(root / "ibcmd-session" / run)
+
+
+def cleanup_service() -> None:
+    """Удалить service-каталог `--data` после прогона."""
+    value = os.environ.get("XGEN_SERVICE_ROOT")
+    if value:
+        shutil.rmtree(Path(value).resolve(), ignore_errors=True)
+
+
+def cleanup_run(staging_dir: Path, work: Path) -> None:
+    """Освободить RAM после успешной публикации."""
+    shutil.rmtree(Path(staging_dir), ignore_errors=True)
+    if work:
+        shutil.rmtree(Path(work), ignore_errors=True)
+
+
+def publish(staging_dir: Path, final: Path) -> list[str]:
+    """Скопировать в `final` только финальные артефакты.
+
+    Публикуем только доказанный набор: без `manifest.json` со статусом
+    `platform_proven` в `final` не попадает ничего. Иначе недопроверенный
+    набор выглядит как готовый.
+    """
+    import json
+
+    staging_dir = Path(staging_dir)
+    manifest = staging_dir / "manifest.json"
+    if not manifest.is_file():
+        raise RamDiskError("нечего публиковать: нет %s" % manifest)
+    document = json.loads(manifest.read_text(encoding="utf-8"))
+    status = (document.get("evidence") or {}).get("status")
+    if status != "platform_proven":
+        raise RamDiskError(
+            "нечего публиковать: статус набора %s" % (status or "неизвестен"))
+    final = Path(final)
+    final.mkdir(parents=True, exist_ok=True)
+    copied = []
+    for name in PUBLISHED:
+        source = staging_dir / name
+        target = final / name
+        if source.is_dir():
+            shutil.copytree(source, target, dirs_exist_ok=True)
+            copied.append(name)
+        elif source.is_file():
+            shutil.copy2(source, target)
+            copied.append(name)
+    return copied

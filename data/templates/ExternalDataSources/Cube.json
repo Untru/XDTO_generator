@@ -1,0 +1,37 @@
+{
+  "kind": "Cube",
+  "collection": "ExternalDataSources",
+  "context": "cube",
+  "roles": [
+    [
+      "ExternalDataSourceCubeManager",
+      "Manager"
+    ],
+    [
+      "ExternalDataSourceCubeList",
+      "List"
+    ],
+    [
+      "ExternalDataSourceCubeRecordSet",
+      "RecordSet"
+    ],
+    [
+      "ExternalDataSourceCubeRecord",
+      "Record"
+    ],
+    [
+      "ExternalDataSourceCubeRecordKey",
+      "RecordKey"
+    ],
+    [
+      "ExternalDataSourceCubeRecordManager",
+      "RecordManager"
+    ],
+    [
+      "ExternalDataSourceCubeDimensionsTablesManager",
+      "DimensionTables"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "unsupportedChildren": []
+}

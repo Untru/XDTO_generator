@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "note": "Ext/AdditionalIndexes.xml: один индекс на таблицу владельца. Поле по умолчанию; если у объекта есть реквизиты/измерения/ресурсы, сборщик передаёт их имена.",
+  "owners": {
+    "AccountingRegister": {
+      "name": "ИндексПоПериоду",
+      "fields": [
+        "Period"
+      ]
+    },
+    "AccumulationRegister": {
+      "name": "ИндексПоПериоду",
+      "fields": [
+        "Period"
+      ]
+    },
+    "BusinessProcess": {
+      "name": "ИндексПоДате",
+      "fields": [
+        "Date"
+      ]
+    },
+    "CalculationRegister": {
+      "name": "ИндексПоПериоду",
+      "fields": [
+        "Period"
+      ]
+    },
+    "Catalog": {
+      "name": "ИндексПоКоду",
+      "fields": [
+        "Code"
+      ]
+    },
+    "ChartOfAccounts": {
+      "name": "ИндексПоКоду",
+      "fields": [
+        "Code"
+      ]
+    },
+    "ChartOfCalculationTypes": {
+      "name": "ИндексПоКоду",
+      "fields": [
+        "Code"
+      ]
+    },
+    "ChartOfCharacteristicTypes": {
+      "name": "ИндексПоКоду",
+      "fields": [
+        "Code"
+      ]
+    },
+    "Document": {
+      "name": "ИндексПоДате",
+      "fields": [
+        "Date"
+      ]
+    },
+    "DocumentJournal": {
+      "name": "ИндексПоДате",
+      "fields": [
+        "Date"
+      ]
+    },
+    "ExchangePlan": {
+      "name": "ИндексПоКоду",
+      "fields": [
+        "Code"
+      ]
+    },
+    "InformationRegister": {
+      "name": "ИндексПоПериоду",
+      "fields": [
+        "Period"
+      ]
+    },
+    "Task": {
+      "name": "ИндексПоДате",
+      "fields": [
+        "Date"
+      ]
+    },
+    "Sequence": {
+      "name": "ИндексПоПериоду",
+      "fields": [
+        "Period"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "WebSocketClient",
+  "collection": "WebSocketClients",
+  "context": "webSocketClient",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

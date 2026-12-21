@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "kind": "CommonAttribute",
+  "collection": "CommonAttributes",
+  "authoritative": true,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+Synonym+Comment",
+  "requires": [],
+  "properties": [
+    {
+      "name": "Type",
+      "form": "structured"
+    },
+    {
+      "name": "PasswordMode",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Format",
+      "form": "empty"
+    },
+    {
+      "name": "EditFormat",
+      "form": "empty"
+    },
+    {
+      "name": "ToolTip",
+      "form": "empty"
+    },
+    {
+      "name": "MarkNegatives",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Mask",
+      "form": "empty"
+    },
+    {
+      "name": "MultiLine",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ExtendedEdit",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "MinValue",
+      "form": "nil"
+    },
+    {
+      "name": "MaxValue",
+      "form": "nil"
+    },
+    {
+      "name": "FillFromFillingValue",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "FillValue",
+      "form": "empty"
+    },
+    {
+      "name": "FillChecking",
+      "form": "text",
+      "value": "DontCheck"
+    },
+    {
+      "name": "ChoiceFoldersAndItems",
+      "form": "text",
+      "value": "Items"
+    },
+    {
+      "name": "ChoiceParameterLinks",
+      "form": "empty"
+    },
+    {
+      "name": "ChoiceParameters",
+      "form": "empty"
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "CreateOnInput",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "ChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "LinkByType",
+      "form": "empty"
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "Content",
+      "form": "empty"
+    },
+    {
+      "name": "AutoUse",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "DataSeparation",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "SeparatedDataUse",
+      "form": "text",
+      "value": "Independently"
+    },
+    {
+      "name": "DataSeparationValue",
+      "form": "empty"
+    },
+    {
+      "name": "DataSeparationUse",
+      "form": "empty"
+    },
+    {
+      "name": "ConditionalSeparation",
+      "form": "empty"
+    },
+    {
+      "name": "UsersSeparation",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "AuthenticationSeparation",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "ConfigurationExtensionsSeparation",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "Indexing",
+      "form": "text",
+      "value": "DontIndex"
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "Use"
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "Use"
+    }
+  ],
+  "children": [],
+  "refused": null
+}

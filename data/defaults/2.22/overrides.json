@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "note": "Отличия умолчаний 2.22 от базы 2.20 (8.5.4; 2.21 + новые свойства 2.22).",
+  "kinds": {
+    "Configuration": {
+      "properties": {
+        "Version85InterfaceMigrationMode": "DontUse",
+        "MainClientApplicationWindowInterfaceVariant": "NavigationLeft",
+        "ClientApplicationTheme": "Auto",
+        "ClientApplicationWindowsOpenVariant": "OpenDataInDialogs",
+        "AuxiliaryReportForm": "",
+        "AuxiliaryReportVariantForm": "",
+        "AuxiliaryReportSettingsForm": "",
+        "AuxiliaryDynamicListSettingsForm": "",
+        "AuxiliaryDataHistoryChangeHistoryForm": "",
+        "AuxiliaryDataHistoryVersionDataForm": "",
+        "AuxiliaryDataHistoryVersionDifferencesForm": "",
+        "AuxiliaryCollaborationSystemUsersChoiceForm": "",
+        "Caption": "",
+        "ShortCaption": "",
+        "DynamicDataRestructuringUseMode": "Use"
+      }
+    },
+    "CommonForm": {
+      "properties": {
+        "UseInInterfaceCompatibilityMode": "Any"
+      }
+    },
+    "Form": {
+      "properties": {
+        "UseInInterfaceCompatibilityMode": "Any"
+      }
+    },
+    "EnumValue": {
+      "properties": {
+        "Color": "auto"
+      }
+    },
+    "Report": {
+      "properties": {
+        "AuxiliaryVariantForm": "",
+        "MainAnalyticsSystemSchema": ""
+      }
+    },
+    "ExternalReport": {
+      "properties": {
+        "AuxiliaryVariantForm": ""
+      }
+    },
+    "Queue": {
+      "properties": {
+        "Transactioned": "true",
+        "ProcessingPortionSize": "1000",
+        "AutoProcessing": "true"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "note": "Слоты корня .cf из исследования; только подтверждённые записи.",
+  "fields": {
+    "AdditionalFullTextSearchDictionaries": 18,
+    "Content": 27,
+    "DefaultSearchForm": 37,
+    "ConfigurationExtensionCompatibilityMode": 43,
+    "BinaryDataStorageMode": 57,
+    "BinaryDataBlockStorageUseMode": 60,
+    "DatabaseTablespacesUseMode": 58
+  }
+}

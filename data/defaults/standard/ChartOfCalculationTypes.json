@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "kind": "ChartOfCalculationTypes",
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "observed_from": "data/templates/ChartsOfCalculationTypes/ChartOfCalculationTypesStandardTabularSections_template.xml",
+    "note": "умолчания перенесены из литерального блока; только отличия от общей схемы StandardAttribute.json"
+  },
+  "standardTabularSections": [
+    {
+      "name": "LeadingCalculationTypes",
+      "synonym": [
+        {
+          "lang": "",
+          "content": "Ведущие виды расчета"
+        }
+      ],
+      "standardAttributes": [
+        {
+          "name": "Predefined"
+        },
+        {
+          "name": "CalculationType",
+          "FillChecking": "ShowError"
+        },
+        {
+          "name": "LineNumber"
+        }
+      ]
+    },
+    {
+      "name": "DisplacingCalculationTypes",
+      "synonym": [
+        {
+          "lang": "",
+          "content": "Вытесняющие виды расчета"
+        }
+      ],
+      "standardAttributes": [
+        {
+          "name": "Predefined"
+        },
+        {
+          "name": "CalculationType",
+          "FillChecking": "ShowError"
+        },
+        {
+          "name": "LineNumber"
+        }
+      ]
+    },
+    {
+      "name": "BaseCalculationTypes",
+      "synonym": [
+        {
+          "lang": "",
+          "content": "Базовые виды расчета"
+        }
+      ],
+      "standardAttributes": [
+        {
+          "name": "Predefined"
+        },
+        {
+          "name": "CalculationType",
+          "FillChecking": "ShowError"
+        },
+        {
+          "name": "LineNumber"
+        }
+      ]
+    }
+  ]
+}

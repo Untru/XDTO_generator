@@ -1,0 +1,9 @@
+{
+  "kind": "ScheduledJob",
+  "collection": "ScheduledJobs",
+  "context": "scheduledJob",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

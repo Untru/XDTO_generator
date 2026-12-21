@@ -1,0 +1,2818 @@
+{
+  "AutoConnect": {
+    "label": "Подключать автоматически",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "Autonumbering": {
+    "label": "Автонумерация",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "BasedOn": {
+    "groups": [
+      "Документы",
+      "Справочники"
+    ],
+    "confirmed": true,
+    "label": "Вводится на основании",
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "Characteristics": {
+    "label": "Характеристики",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "CheckUnique": {
+    "label": "Контроль уникальности",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceDataGetModeOnInputByString": {
+    "label": "Режим получения данных выбора при вводе по строке",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceHistoryOnInput": {
+    "label": "История выбора при вводе",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceMode": {
+    "label": "Способ выбора",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "CodeAllowedLength": {
+    "label": "Допустимая длина кода",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "CodeLength": {
+    "label": "Длина кода",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "CodeSeries": {
+    "label": "Серии кодов",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "CodeType": {
+    "label": "Тип кода",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "CreateOnInput": {
+    "label": "Создание при вводе",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "DataLockControlMode": {
+    "label": "Режим управления блокировкой данных",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "DataLockFields": {
+    "label": "Поля блокировки данных",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "DefaultPresentation": {
+    "label": "Основное представление",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "DescriptionLength": {
+    "label": "Длина наименования",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "EditType": {
+    "label": "Способ редактирования",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "ExecuteAfterWriteDataHistoryVersionProcessing": {
+    "label": "Выполнять обработку после записи версии истории данных",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "Explanation": {
+    "label": "Пояснение",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ExtendedListPresentation": {
+    "label": "Расширенное представление списка",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "ExtendedObjectPresentation": {
+    "label": "Расширенное представление объекта",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "FoldersOnTop": {
+    "label": "Размещать группы сверху",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "FullTextSearch": {
+    "label": "Полнотекстовый поиск",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "FullTextSearchOnInputByString": {
+    "label": "Полнотекстовый поиск при вводе по строке",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "Headers": {
+    "label": "Заголовки",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "Hierarchical": {
+    "label": "Иерархический",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "HierarchyType": {
+    "label": "Вид иерархии",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "IncludeHelpInContents": {
+    "label": "Включать в содержание справки",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "InputByString": {
+    "label": "Ввод по строке",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "LevelCount": {
+    "label": "Количество уровней",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "LimitLevelCount": {
+    "label": "Ограничивать кол-во уровней",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "ListPresentation": {
+    "label": "Представление списка",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "ObjectPresentation": {
+    "label": "Представление объекта",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "Owners": {
+    "groups": [
+      "Справочники"
+    ],
+    "confirmed": true,
+    "label": "Владельцы",
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "Password": {
+    "label": "Пароль",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "Predefined": {
+    "label": "Предопределенный",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "PredefinedDataUpdate": {
+    "label": "Обновление предопределенных данных",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "QuickChoice": {
+    "label": "Быстрый выбор",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "SearchStringModeOnInputByString": {
+    "label": "Способ поиска строки при вводе по строке",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "ServerURL": {
+    "label": "URL сервера",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "StandardAttributes.Code.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Code.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.DeletionMark.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Description.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.IsFolder.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Owner.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Parent.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Predefined.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.PredefinedDataName.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.ChoiceHistoryOnInput": {
+    "label": "ИсторияВыбораПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.ChoiceParameterLinks": {
+    "label": "СвязиПараметровВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.ChoiceParameters": {
+    "label": "ПараметрыВыбора",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.CreateOnInput": {
+    "label": "СозданиеПриВводе",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.DataHistory": {
+    "label": "ИсторияДанных",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.EditFormat": {
+    "label": "ФорматРедактирования",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.ExtendedEdit": {
+    "label": "РасширенноеРедактирование",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.FillChecking": {
+    "label": "ПроверкаЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.Format": {
+    "label": "Формат",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.FullTextSearch": {
+    "label": "ПолнотекстовыйПоиск",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.LinkByType": {
+    "label": "СвязьПоТипу",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.MarkNegatives": {
+    "label": "ВыделятьОтрицательные",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.Mask": {
+    "label": "Маска",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.MaxValue": {
+    "label": "МаксимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.MinValue": {
+    "label": "МинимальноеЗначение",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.MultiLine": {
+    "label": "МногострочныйРежим",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.PasswordMode": {
+    "label": "РежимПароля",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.QuickChoice": {
+    "label": "БыстрыйВыбор",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.ToolTip": {
+    "label": "Подсказка",
+    "groups": [],
+    "confirmed": false
+  },
+  "StandardAttributes.Ref.TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "groups": [],
+    "confirmed": false
+  },
+  "SubordinationUse": {
+    "label": "Использование подчинения",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "Timeout": {
+    "label": "Таймаут (секунд)",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "UpdateDataHistoryImmediatelyAfterWrite": {
+    "label": "Обновлять историю данных сразу после записи",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "UseOSAuthentication": {
+    "label": "Использовать аутентификацию ОС",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "UseOSProxy": {
+    "label": "Использовать прокси ОС",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "UseStandardCommands": {
+    "label": "Использовать стандартные команды",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "User": {
+    "label": "Пользователь",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "pair-ws2"
+    ]
+  },
+  "DefaultForm": {
+    "label": "Основная форма",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "AuxiliaryForm": {
+    "label": "Дополнительная форма",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "MainDataCompositionSchema": {
+    "label": "Основная схема компоновки данных",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "DefaultSettingsForm": {
+    "label": "Основная форма настроек",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "AuxiliarySettingsForm": {
+    "label": "Дополнительная форма настроек",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "DefaultVariantForm": {
+    "label": "Основная форма варианта",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "VariantsStorage": {
+    "label": "Хранилище вариантов",
+    "confirmed": true,
+    "groups": [
+      "ХранилищаНастроек"
+    ],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "SettingsStorage": {
+    "label": "Хранилище настроек",
+    "confirmed": true,
+    "groups": [
+      "ХранилищаНастроек"
+    ],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "ExtendedPresentation": {
+    "label": "Расширенное представление",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "Type": {
+    "label": "Тип",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "PasswordMode": {
+    "label": "Режим пароля",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "Format": {
+    "label": "Формат",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "EditFormat": {
+    "label": "Формат редактирования",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ToolTip": {
+    "label": "Подсказка",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "MarkNegatives": {
+    "label": "Выделять отрицательные",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "Mask": {
+    "label": "Маска",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "MultiLine": {
+    "label": "Многострочный режим",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ExtendedEdit": {
+    "label": "Расширенное редактирование",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "MinValue": {
+    "label": "Минимальное значение",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "MaxValue": {
+    "label": "Максимальное значение",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "FillChecking": {
+    "label": "Проверка заполнения",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceFoldersAndItems": {
+    "label": "Выбор групп и элементов",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceParameters": {
+    "label": "Параметры выбора - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceForm": {
+    "label": "Форма выбора",
+    "confirmed": true,
+    "groups": [
+      "ОбщиеФормы"
+    ],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "Group": {
+    "label": "Группа - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "CommandParameterType": {
+    "label": "Тип параметра команды",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ParameterUseMode": {
+    "label": "Режим использования параметра",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "ModifiesData": {
+    "label": "Изменяет данные",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "Representation": {
+    "label": "Отображение",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "Picture": {
+    "label": "Картинка",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "Shortcut": {
+    "label": "Сочетание клавиш - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "OnMainServerUnavalableBehavior": {
+    "label": "Поведение при недоступности основного сервера",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "FormType": {
+    "label": "Форма",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "UsePurposes": {
+    "label": "Назначения использования",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.Type": {
+    "label": "Тип",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.PasswordMode": {
+    "label": "Режим пароля",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.Format": {
+    "label": "Формат",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.EditFormat": {
+    "label": "Формат редактирования",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ToolTip": {
+    "label": "Подсказка",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.MarkNegatives": {
+    "label": "Выделять отрицательные",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.Mask": {
+    "label": "Маска",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.MultiLine": {
+    "label": "Многострочный режим",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ExtendedEdit": {
+    "label": "Расширенное редактирование",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.MinValue": {
+    "label": "Минимальное значение",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.MaxValue": {
+    "label": "Максимальное значение",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.FillChecking": {
+    "label": "Проверка заполнения",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ChoiceFoldersAndItems": {
+    "label": "Выбор групп и элементов",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ChoiceParameters": {
+    "label": "Параметры выбора - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.QuickChoice": {
+    "label": "Быстрый выбор",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.CreateOnInput": {
+    "label": "Создание при вводе",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ChoiceForm": {
+    "label": "Форма выбора",
+    "confirmed": true,
+    "groups": [
+      "ОбщиеФормы"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ChoiceHistoryOnInput": {
+    "label": "История выбора при вводе",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-report-verify",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.FillFromFillingValue": {
+    "label": "Заполнять из данных заполнения",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.FillValue": {
+    "label": "Значение заполнения",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-report-verify"
+    ]
+  },
+  "DefaultObjectForm": {
+    "label": "Основная форма объекта",
+    "confirmed": true,
+    "groups": [
+      "Задачи",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "DefaultFolderForm": {
+    "label": "Основная форма группы",
+    "confirmed": true,
+    "groups": [
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "DefaultListForm": {
+    "label": "Основная форма списка",
+    "confirmed": true,
+    "groups": [
+      "Задачи",
+      "РегистрыБухгалтерии",
+      "РегистрыНакопления",
+      "РегистрыРасчета",
+      "РегистрыСведений",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "DefaultChoiceForm": {
+    "label": "Основная форма выбора",
+    "confirmed": true,
+    "groups": [
+      "Задачи",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "DefaultFolderChoiceForm": {
+    "label": "Основная форма выб. группы",
+    "confirmed": true,
+    "groups": [
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "AuxiliaryObjectForm": {
+    "label": "Дополнительная форма объекта",
+    "confirmed": true,
+    "groups": [
+      "Задачи",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "AuxiliaryFolderForm": {
+    "label": "Дополнительная форма группы",
+    "confirmed": true,
+    "groups": [
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "AuxiliaryListForm": {
+    "label": "Дополнительная форма списка",
+    "confirmed": true,
+    "groups": [
+      "Задачи",
+      "РегистрыБухгалтерии",
+      "РегистрыНакопления",
+      "РегистрыРасчета",
+      "РегистрыСведений",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "AuxiliaryChoiceForm": {
+    "label": "Дополнительная форма выбора",
+    "confirmed": true,
+    "groups": [
+      "Задачи",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "AuxiliaryFolderChoiceForm": {
+    "label": "Дополнительная форма выб. группы",
+    "confirmed": true,
+    "groups": [
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "FillValue": {
+    "label": "ЗначениеЗаполнения",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "FillFromFillingValue": {
+    "label": "ЗаполнятьИзДанныхЗаполнения",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "ChoiceParameterLinks": {
+    "label": "Связи параметров выбора - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "LinkByType": {
+    "label": "Связь по типу - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TypeReductionMode": {
+    "label": "РежимСокращенияТипа",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "Indexing": {
+    "label": "Индексировать",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7",
+      "pair-taskv3"
+    ]
+  },
+  "Use": {
+    "label": "Использование",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3"
+    ]
+  },
+  "BinaryDataStorageLocationUse": {
+    "label": "Использование хранения в хранилище двоичных данных",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7"
+    ]
+  },
+  "BinaryDataStorageLocationUseField": {
+    "label": "Поле использования хранения в хранилище двоичных данных",
+    "confirmed": true,
+    "groups": [
+      "РегистрыСведений",
+      "Справочники"
+    ],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-info7"
+    ]
+  },
+  "LineNumberLength": {
+    "label": "Длина номера строки",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.ChoiceParameterLinks": {
+    "label": "Связи параметров выбора - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.LinkByType": {
+    "label": "Связь по типу - Различается набор значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.Indexing": {
+    "label": "Индексировать",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.FullTextSearch": {
+    "label": "Полнотекстовый поиск",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TabularSection.TabularSection_1.Attribute.DataHistory": {
+    "label": "История данных",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-cat-final",
+      "pair-cat-final3",
+      "pair-taskv3"
+    ]
+  },
+  "TemplateType": {
+    "label": "Тип макетов различается",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-ct3"
+    ]
+  },
+  "ChartOfAccounts": {
+    "label": "План счетов",
+    "confirmed": true,
+    "groups": [
+      "ПланыСчетов"
+    ],
+    "sources": [
+      "pair-accv"
+    ]
+  },
+  "Correspondence": {
+    "label": "Корреспонденция",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accv"
+    ]
+  },
+  "PeriodAdjustmentLength": {
+    "label": "Длина уточнения периода",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accv"
+    ]
+  },
+  "EnableTotalsSplitting": {
+    "label": "Разрешить разделение итогов",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv"
+    ]
+  },
+  "DenyIncompleteValues": {
+    "label": "Запрет незаполненных значений",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2",
+      "pair-accv",
+      "pair-calcv",
+      "pair-info7"
+    ]
+  },
+  "Balance": {
+    "label": "Балансовый",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accv"
+    ]
+  },
+  "AccountingFlag": {
+    "label": "Признак учета",
+    "confirmed": true,
+    "groups": [
+      "ПланыСчетов"
+    ],
+    "sources": [
+      "pair-accv"
+    ]
+  },
+  "ExtDimensionAccountingFlag": {
+    "label": "Признак учета субконто",
+    "confirmed": true,
+    "groups": [
+      "ПланыСчетов"
+    ],
+    "sources": [
+      "pair-accv"
+    ]
+  },
+  "NumberType": {
+    "label": "Тип номера",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "NumberLength": {
+    "label": "Длина номера",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "NumberAllowedLength": {
+    "label": "Допустимая длина номера",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "TaskNumberAutoPrefix": {
+    "label": "Авто префикс",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "Addressing": {
+    "label": "Адресация",
+    "confirmed": true,
+    "groups": [
+      "РегистрыСведений"
+    ],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "MainAddressingAttribute": {
+    "label": "Основной реквизит адресации",
+    "confirmed": true,
+    "groups": [
+      "Задачи"
+    ],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "CurrentPerformer": {
+    "label": "Текущий исполнитель",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "AddressingDimension": {
+    "label": "Измерение адресации",
+    "confirmed": true,
+    "groups": [
+      "РегистрыСведений"
+    ],
+    "sources": [
+      "pair-taskv3"
+    ]
+  },
+  "Periodicity": {
+    "label": "Периодичность",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "BasePeriod": {
+    "label": "Базовый период",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "ScheduleValue": {
+    "label": "Значение графика",
+    "confirmed": true,
+    "groups": [
+      "РегистрыРасчета"
+    ],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "ScheduleDate": {
+    "label": "Дата графика",
+    "confirmed": true,
+    "groups": [
+      "РегистрыРасчета"
+    ],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "ChartOfCalculationTypes": {
+    "label": "План видов расчета",
+    "confirmed": true,
+    "groups": [
+      "ПланыВидовРасчета"
+    ],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "ScheduleLink": {
+    "label": "Связь с графиком",
+    "confirmed": true,
+    "groups": [
+      "РегистрыСведений"
+    ],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "BaseDimension": {
+    "label": "Базовое",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-calcv"
+    ]
+  },
+  "DefaultRecordForm": {
+    "label": "Форма редакт. записи",
+    "confirmed": true,
+    "groups": [
+      "РегистрыСведений"
+    ],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "AuxiliaryRecordForm": {
+    "label": "Доп. форма редакт. записи",
+    "confirmed": true,
+    "groups": [
+      "РегистрыСведений"
+    ],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "InformationRegisterPeriodicity": {
+    "label": "Периодичность",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "WriteMode": {
+    "label": "Режим записи",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "EnableTotalsSliceFirst": {
+    "label": "Разрешить итоги: срез первых",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "EnableTotalsSliceLast": {
+    "label": "Разрешить итоги: срез последних",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "RecordPresentation": {
+    "label": "Представление записи",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "ExtendedRecordPresentation": {
+    "label": "Расширенное представление записи",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "Master": {
+    "label": "Ведущее",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "MainFilter": {
+    "label": "Основной отбор",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-info7"
+    ]
+  },
+  "RegisterType": {
+    "label": "Вид регистра",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2"
+    ]
+  },
+  "UseInTotals": {
+    "label": "Использование в итогах",
+    "confirmed": true,
+    "groups": [],
+    "sources": [
+      "pair-accr2"
+    ]
+  },
+  "AllowedIncomingShareRequestTypes": {
+    "label": "Допустимые типы входящих запросов \"Поделиться\"",
+    "groups": [],
+    "confirmed": true,
+    "sources": [
+      "work-cfgv2"
+    ]
+  },
+  "References": {
+    "label": "Ссылки",
+    "groups": [
+      "Документы"
+    ],
+    "confirmed": false,
+    "sources": [
+      "help"
+    ]
+  }
+}

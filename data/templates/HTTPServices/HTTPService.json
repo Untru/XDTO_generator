@@ -1,0 +1,11 @@
+{
+  "kind": "HTTPService",
+  "collection": "HTTPServices",
+  "context": "hTTPService",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": [
+    "URLTemplate"
+  ]
+}

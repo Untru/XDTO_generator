@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://xgen.local/parity/finding.schema.json",
+  "title": "Находка аудита паритета (analysis/parity/G<N>.json)",
+  "description": "Машинный формат §4 PARITY_PLAN.md. Значение поля может быть null, само поле — обязательно. Инварианты, которых нет в JSON Schema, проверяет validate.py.",
+  "type": "array",
+  "items": { "$ref": "#/definitions/finding" },
+  "definitions": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "direction", "owner", "old", "new", "status", "capability",
+        "evidence", "impact", "proposal", "target", "data", "tests",
+        "platform_proof", "rules_check", "estimate", "risks", "reason",
+        "registry_id", "depends_on"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^G[1-9]-[0-9]{3}$",
+          "description": "G<N>-<NNN>; N совпадает с группой файла"
+        },
+        "direction": {
+          "type": "string",
+          "minLength": 1,
+          "description": "направление: matrix, children, bodies, cf, cli, ..."
+        },
+        "owner": {
+          "type": "string",
+          "enum": ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"],
+          "description": "кто отвечает за решение; может отличаться от группы файла"
+        },
+        "old": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "symbol", "lines"],
+          "properties": {
+            "path": { "type": ["string", "null"], "description": "Core/... относительно metadata_tools" },
+            "symbol": { "type": ["string", "null"] },
+            "lines": { "type": ["string", "null"], "description": "диапазон вида 423-468" }
+          }
+        },
+        "new": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "symbol"],
+          "properties": {
+            "path": { "type": ["string", "null"], "description": "xgen/... или data/..." },
+            "symbol": { "type": ["string", "null"] }
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ported", "partial", "missing", "replaced", "not_applicable"]
+        },
+        "capability": { "type": "string", "minLength": 1, "description": "возможность, а не имя файла" },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "цитата или наблюдаемое поведение, 1-3 строки, с file:line"
+        },
+        "impact": { "type": "string", "enum": ["P0", "P1", "P2"] },
+        "proposal": { "type": "string", "enum": ["migrate", "rewrite", "data", "skip", "decide"] },
+        "target": { "type": ["string", "null"], "description": "модуль/данные назначения" },
+        "data": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "ключи правил и файлы данных, которые нужны возможности"
+        },
+        "tests": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "предлагаемые или существующие тесты"
+        },
+        "platform_proof": { "type": "boolean" },
+        "rules_check": {
+          "type": "string",
+          "pattern": "^(не нарушает|violates: .+|не проверено: .+)$"
+        },
+        "estimate": { "type": "string", "enum": ["S", "M", "L"] },
+        "risks": { "type": ["string", "null"] },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "обязателен для skip и not_applicable"
+        },
+        "registry_id": {
+          "type": ["string", "null"],
+          "description": "id из data/capabilities.json (scripts/modules/ported_extra/not_ported)"
+        },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^G[1-9]-[0-9]{3}$" },
+          "description": "id находок, без которых решение не сделать"
+        }
+      }
+    }
+  }
+}

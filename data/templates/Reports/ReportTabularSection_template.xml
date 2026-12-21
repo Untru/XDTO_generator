@@ -1,0 +1,36 @@
+<TabularSection uuid="{{reportTabularSection.uuid}}">
+	<InternalInfo>
+		{{#each reportTabularSection.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	<Properties>
+		<Name>{{reportTabularSection.name}}</Name>
+		<Synonym>
+			{{#each reportTabularSection.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ToolTip/>
+		<FillChecking>DontCheck</FillChecking>
+		{{#if reportTabularSection.standardAttributes}}
+		<StandardAttributes>
+			{{#each reportTabularSection.standardAttributes}}
+			{{> ReportStandardAttribute_template.xml}}
+			{{/each}}
+		</StandardAttributes>
+		{{/if}}
+	</Properties>
+	<ChildObjects>
+		{{#each reportTabularSection.attributes}}
+		{{> ReportTabularSectionAttribute_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</TabularSection>

@@ -1,0 +1,23 @@
+{
+  "kind": "ExternalDataSource",
+  "collection": "ExternalDataSources",
+  "context": "externalDataSource",
+  "roles": [
+    [
+      "ExternalDataSourceManager",
+      "Manager"
+    ],
+    [
+      "ExternalDataSourceTablesManager",
+      "TablesManager"
+    ],
+    [
+      "ExternalDataSourceCubesManager",
+      "CubesManager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "standardTabularSections": [],
+  "unsupportedChildren": []
+}

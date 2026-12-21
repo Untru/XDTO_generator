@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "Role",
+  "collection": "Roles",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 0,
+  "properties": [],
+  "refused": [],
+  "requires": [],
+  "children": []
+}

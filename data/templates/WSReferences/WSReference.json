@@ -1,0 +1,14 @@
+{
+  "kind": "WSReference",
+  "collection": "WSReferences",
+  "context": "wSReference",
+  "roles": [
+    [
+      "WSReferenceManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

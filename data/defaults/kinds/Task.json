@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "kind": "Task",
+  "collection": "Tasks",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 616,
+  "properties": [
+    {
+      "name": "Addressing",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "Autonumbering",
+      "form": "text",
+      "value": "true",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryListForm",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "AuxiliaryObjectForm",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "BasedOn",
+      "form": "text",
+      "value": "",
+      "observed": 612,
+      "variants": 1
+    },
+    {
+      "name": "Characteristics",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 1
+    },
+    {
+      "name": "CheckUnique",
+      "form": "text",
+      "value": "true",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceDataGetModeOnInputByString",
+      "form": "text",
+      "value": "Directly",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "CreateOnInput",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 614,
+      "variants": 3
+    },
+    {
+      "name": "CurrentPerformer",
+      "form": "text",
+      "value": "",
+      "observed": 614,
+      "variants": 3
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed",
+      "observed": 614,
+      "variants": 3
+    },
+    {
+      "name": "DataLockFields",
+      "form": "text",
+      "value": "",
+      "observed": 614,
+      "variants": 1
+    },
+    {
+      "name": "DefaultChoiceForm",
+      "form": "text",
+      "value": "",
+      "observed": 605,
+      "variants": 12
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "text",
+      "value": "",
+      "observed": 605,
+      "variants": 12
+    },
+    {
+      "name": "DefaultObjectForm",
+      "form": "text",
+      "value": "",
+      "observed": 605,
+      "variants": 12
+    },
+    {
+      "name": "DefaultPresentation",
+      "form": "text",
+      "value": "AsDescription",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "DescriptionLength",
+      "form": "text",
+      "value": "25",
+      "observed": 612,
+      "variants": 5
+    },
+    {
+      "name": "EditType",
+      "form": "text",
+      "value": "InDialog",
+      "observed": 614,
+      "variants": 3
+    },
+    {
+      "name": "ExecuteAfterWriteDataHistoryVersionProcessing",
+      "form": "text",
+      "value": "false",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "Explanation",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedObjectPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 1
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "Use",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "FullTextSearchOnInputByString",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "InputByString",
+      "form": "text",
+      "value": "",
+      "observed": 1,
+      "variants": 1
+    },
+    {
+      "name": "ListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 1
+    },
+    {
+      "name": "MainAddressingAttribute",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "NumberAllowedLength",
+      "form": "text",
+      "value": "Variable",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "NumberLength",
+      "form": "text",
+      "value": "9",
+      "observed": 613,
+      "variants": 4
+    },
+    {
+      "name": "NumberType",
+      "form": "text",
+      "value": "String",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "ObjectPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 615,
+      "variants": 1
+    },
+    {
+      "name": "SearchStringModeOnInputByString",
+      "form": "text",
+      "value": "Begin",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "TaskNumberAutoPrefix",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "UpdateDataHistoryImmediatelyAfterWrite",
+      "form": "text",
+      "value": "false",
+      "observed": 615,
+      "variants": 2
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true",
+      "observed": 615,
+      "variants": 2
+    }
+  ],
+  "refused": [],
+  "requires": [],
+  "children": []
+}

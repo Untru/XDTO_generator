@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "kind": "AccumulationRegister",
+  "collection": "AccumulationRegisters",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 388,
+  "properties": [
+    {
+      "name": "AuxiliaryListForm",
+      "form": "text",
+      "value": "",
+      "observed": 387,
+      "variants": 2
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed",
+      "observed": 386,
+      "variants": 3
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "text",
+      "value": "",
+      "observed": 385,
+      "variants": 4
+    },
+    {
+      "name": "EnableTotalsSplitting",
+      "form": "text",
+      "value": "true",
+      "observed": 387,
+      "variants": 2
+    },
+    {
+      "name": "Explanation",
+      "form": "text",
+      "value": "",
+      "observed": 387,
+      "variants": 1
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 387,
+      "variants": 1
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "DontUse",
+      "observed": 387,
+      "variants": 2
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false",
+      "observed": 387,
+      "variants": 2
+    },
+    {
+      "name": "ListPresentation",
+      "form": "text",
+      "value": "",
+      "observed": 387,
+      "variants": 1
+    },
+    {
+      "name": "RegisterType",
+      "form": "text",
+      "value": "Balance",
+      "observed": 387,
+      "variants": 2
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true",
+      "observed": 387,
+      "variants": 2
+    }
+  ],
+  "refused": [],
+  "requires": [
+    "resources",
+    "registrar"
+  ],
+  "children": []
+}

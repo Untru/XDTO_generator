@@ -1,0 +1,66 @@
+{
+  "kind": "ExchangePlan",
+  "collection": "ExchangePlans",
+  "context": "exchangePlan",
+  "roles": [
+    [
+      "ExchangePlanObject",
+      "Object"
+    ],
+    [
+      "ExchangePlanRef",
+      "Ref"
+    ],
+    [
+      "ExchangePlanSelection",
+      "Selection"
+    ],
+    [
+      "ExchangePlanList",
+      "List"
+    ],
+    [
+      "ExchangePlanManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "ExchangePlanTabularSection",
+    "ExchangePlanTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "ExchangeDate",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "ThisNode",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "ReceivedNo",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "SentNo",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Description",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Code",
+      "fillChecking": "ShowError"
+    }
+  ],
+  "unsupportedChildren": []
+}

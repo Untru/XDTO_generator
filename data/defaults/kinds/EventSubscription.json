@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "kind": "EventSubscription",
+  "collection": "EventSubscriptions",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 13,
+  "properties": [
+    {
+      "name": "Event",
+      "form": "text",
+      "value": "OnWrite",
+      "observed": 5,
+      "variants": 9
+    },
+    {
+      "name": "Handler",
+      "form": "text",
+      "value": "CommonModule.ОбщийМодуль_UpdateDBCfg.ПодпискаНаСобытие1ПриЗаписи",
+      "observed": 12,
+      "variants": 2
+    }
+  ],
+  "refused": [],
+  "requires": [
+    "Source",
+    "Event",
+    "Handler"
+  ],
+  "children": []
+}

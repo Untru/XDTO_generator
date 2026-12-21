@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "kind": "WebService",
+  "collection": "WebServices",
+  "authoritative": false,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export; refused/empty -> not authoritative"
+  },
+  "minimal_form": null,
+  "requires": [
+    "Namespace"
+  ],
+  "properties": [
+    {
+      "name": "Namespace",
+      "form": "text",
+      "value": "urn:matrix",
+      "source": "reference matrix"
+    }
+  ],
+  "children": [],
+  "refused": "WebСервис.CovDefaults - Не установлено пространство имен",
+  "attempts": [
+    {
+      "form": "uuid+Name+ChildObjects",
+      "error": "WebСервис.CovDefaults - Не установлено пространство имен"
+    },
+    {
+      "form": "uuid+Name+Synonym+Comment+ChildObjects",
+      "error": "WebСервис.CovDefaults - Не установлено пространство имен"
+    },
+    {
+      "form": "uuid+Name+Synonym+Comment",
+      "error": "Импорт конфигурации из XML завершен с ошибкой Файл - scratch/probe-WebService/tree-2/WebServices/CovDefaults.xml: ошибка формата документа - читаемое свойство не соответствует ожидаемому. Текущее WebService, ожидаемое ChildObjects."
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "source": "F4/F5: внешние тела (Ext/*) как отдельная ось кейсов",
+  "states": ["absent", "empty", "minimal", "filled", "varied"],
+  "transitions": [
+    ["absent", "empty"],
+    ["empty", "minimal"],
+    ["minimal", "filled"],
+    ["filled", "varied"]
+  ],
+  "equal": [
+    ["absent", "empty"]
+  ],
+  "not_equal_bodies": {
+    "Queue": {
+      "ManagerModule": [
+        ["absent", "empty"]
+      ]
+    }
+  },
+  "states_by_body": {
+    "AdditionalIndexes": ["absent", "filled"],
+    "Help": ["absent", "minimal", "filled", "varied"],
+    "Style": ["absent", "minimal", "filled", "varied"],
+    "CommandInterface": ["absent", "minimal", "filled", "varied"],
+    "Package": ["absent", "minimal", "filled", "varied"],
+    "Aggregates": ["absent", "minimal", "filled", "varied"],
+    "Flowchart": ["absent", "minimal", "filled", "varied"],
+    "Rights": ["absent", "minimal", "filled", "varied"],
+    "Picture": ["absent", "minimal", "filled", "varied"],
+    "Template": ["absent", "minimal", "filled", "varied"],
+    "Schedule": ["absent", "minimal", "filled", "varied"],
+    "Content": ["absent", "minimal", "filled", "varied"],
+    "WSDefinition": ["absent", "minimal", "filled", "varied"]
+  },
+  "transitions_by_body": {
+    "AdditionalIndexes": [["absent", "filled"]],
+    "Help": [["absent", "minimal"], ["minimal", "filled"],
+             ["filled", "varied"]],
+    "Style": [["absent", "minimal"], ["minimal", "filled"],
+              ["filled", "varied"]],
+    "CommandInterface": [["absent", "minimal"], ["minimal", "filled"],
+                         ["filled", "varied"]],
+    "Package": [["absent", "minimal"], ["minimal", "filled"],
+                ["filled", "varied"]],
+    "Aggregates": [["absent", "minimal"], ["minimal", "filled"],
+                   ["filled", "varied"]],
+    "Flowchart": [["absent", "minimal"], ["minimal", "filled"],
+                  ["filled", "varied"]],
+    "Rights": [["absent", "minimal"], ["minimal", "filled"],
+               ["filled", "varied"]],
+    "Picture": [["absent", "minimal"], ["minimal", "filled"],
+                ["filled", "varied"]],
+    "Template": [["absent", "minimal"], ["minimal", "filled"],
+                 ["filled", "varied"]],
+    "Schedule": [["absent", "minimal"], ["minimal", "filled"],
+                 ["filled", "varied"]],
+    "Content": [["absent", "minimal"], ["minimal", "filled"],
+                ["filled", "varied"]],
+    "WSDefinition": [["absent", "minimal"], ["minimal", "filled"],
+                     ["filled", "varied"]]
+  },
+  "note_body": "пустой Help.xml не является XML: платформа отвергает импорт, поэтому у Help нет состояния empty",
+  "equal_reason": "пустой модуль платформа нормализует в отсутствие файла: /CompareCfg не видит разницы",
+  "content": {
+    "module": {
+      "empty": "",
+      "minimal": "// минимальный модуль\n",
+      "filled": "Процедура Тест()\n\nКонецПроцедуры\n",
+      "varied": "Процедура ДругойВариант()\n\nКонецПроцедуры\n"
+    },
+    "help": {
+      "filled": "// заполненная справка\n<div>Дополнительный раздел</div>\n",
+      "varied": "// другой вариант справки\n<div>Второй раздел</div>\n"
+    },
+    "commandInterface": {
+      "minimal": [
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.OpenList"
+      ],
+      "filled": [
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.OpenList",
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.Create"
+      ],
+      "varied": [
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.Create"
+      ]
+    },
+    "package": {
+      "minimal": [
+        {"tag": "property", "name": "Свойство1"}
+      ],
+      "filled": [
+        {"tag": "property", "name": "Свойство1"},
+        {"tag": "valueType", "name": "ТипЗначения1"},
+        {"tag": "objectType", "name": "ТипОбъекта1"}
+      ],
+      "varied": [
+        {"tag": "property", "name": "Свойство2"},
+        {"tag": "objectType", "name": "ТипОбъекта2"}
+      ]
+    },
+    "aggregates": {
+      "minimal": {"use": "Auto", "periodicity": "Auto"},
+      "filled": {"use": "Always", "periodicity": "Day"},
+      "varied": {"use": "Always", "periodicity": "Auto"}
+    },
+    "rights": {
+      "minimal": ["ThinClient"],
+      "varied": ["ThinClient", "Output"]
+    }
+  },
+  "excluded_by_kind": {
+    "AccumulationRegister": [
+      "AdditionalIndexes"
+    ]
+  },
+  "note": "Состояние absent — файла нет; empty — нулевой файл; minimal и filled — детерминированный текст. AdditionalIndexes берётся у продюсера bodies, состояние filled. excluded_by_kind — тела, которые платформа не печатает у вида (измерено)."
+}

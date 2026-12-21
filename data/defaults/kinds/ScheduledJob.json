@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "kind": "ScheduledJob",
+  "collection": "ScheduledJobs",
+  "source": "reference matrix: TEST123/МатрицаВсе2",
+  "authoritative": false,
+  "files": 18,
+  "properties": [
+    {
+      "name": "Description",
+      "form": "text",
+      "value": "",
+      "observed": 17,
+      "variants": 2
+    },
+    {
+      "name": "Key",
+      "form": "text",
+      "value": "",
+      "observed": 17,
+      "variants": 2
+    },
+    {
+      "name": "MethodName",
+      "form": "text",
+      "value": "CommonModule.ОбщийМодуль_UpdateDBCfg.ПодпискаНаСобытие1ПриЗаписи",
+      "observed": 17,
+      "variants": 2
+    },
+    {
+      "name": "Predefined",
+      "form": "text",
+      "value": "false",
+      "observed": 17,
+      "variants": 2
+    },
+    {
+      "name": "RestartCountOnFailure",
+      "form": "text",
+      "value": "3",
+      "observed": 14,
+      "variants": 5
+    },
+    {
+      "name": "RestartIntervalOnFailure",
+      "form": "text",
+      "value": "10",
+      "observed": 15,
+      "variants": 4
+    },
+    {
+      "name": "Use",
+      "form": "text",
+      "value": "true",
+      "observed": 17,
+      "variants": 2
+    }
+  ],
+  "refused": [],
+  "requires": [],
+  "children": []
+}

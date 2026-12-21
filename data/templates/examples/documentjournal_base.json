@@ -1,0 +1,12 @@
+{
+  "kind": "DocumentJournal",
+  "name": "ЖурналМатрица",
+  "columns": [
+    {
+      "name": "Графа1",
+      "references": [
+        "Document.Документ_UpdateDBCfg.Attribute.Реквизит_UpdateDBCfg"
+      ]
+    }
+  ]
+}

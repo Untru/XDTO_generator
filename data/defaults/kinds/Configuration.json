@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "kind": "Configuration",
+  "collection": null,
+  "authoritative": true,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "empty infobase",
+  "requires": [],
+  "properties": [
+    {
+      "name": "NamePrefix",
+      "form": "empty"
+    },
+    {
+      "name": "ConfigurationExtensionCompatibilityMode",
+      "form": "text",
+      "value": "Version8_3_27"
+    },
+    {
+      "name": "DefaultRunMode",
+      "form": "text",
+      "value": "ManagedApplication"
+    },
+    {
+      "name": "UsePurposes",
+      "form": "structured"
+    },
+    {
+      "name": "ScriptVariant",
+      "form": "text",
+      "value": "Russian"
+    },
+    {
+      "name": "DefaultRoles",
+      "form": "empty"
+    },
+    {
+      "name": "Vendor",
+      "form": "empty"
+    },
+    {
+      "name": "Version",
+      "form": "empty"
+    },
+    {
+      "name": "UpdateCatalogAddress",
+      "form": "empty"
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "UseManagedFormInOrdinaryApplication",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "UseOrdinaryFormInManagedApplication",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "AdditionalFullTextSearchDictionaries",
+      "form": "empty"
+    },
+    {
+      "name": "CommonSettingsStorage",
+      "form": "empty"
+    },
+    {
+      "name": "ReportsUserSettingsStorage",
+      "form": "empty"
+    },
+    {
+      "name": "ReportsVariantsStorage",
+      "form": "empty"
+    },
+    {
+      "name": "FormDataSettingsStorage",
+      "form": "empty"
+    },
+    {
+      "name": "DynamicListsUserSettingsStorage",
+      "form": "empty"
+    },
+    {
+      "name": "URLExternalDataStorage",
+      "form": "empty"
+    },
+    {
+      "name": "Content",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultReportForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultReportVariantForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultReportSettingsForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultReportAppearanceTemplate",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultDynamicListSettingsForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultSearchForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultDataHistoryChangeHistoryForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultDataHistoryVersionDataForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultDataHistoryVersionDifferencesForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultCollaborationSystemUsersChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "RequiredMobileApplicationPermissions",
+      "form": "empty"
+    },
+    {
+      "name": "UsedMobileApplicationFunctionalities",
+      "form": "structured"
+    },
+    {
+      "name": "StandaloneConfigurationRestrictionRoles",
+      "form": "empty"
+    },
+    {
+      "name": "MobileApplicationURLs",
+      "form": "empty"
+    },
+    {
+      "name": "AllowedIncomingShareRequestTypes",
+      "form": "empty"
+    },
+    {
+      "name": "MainClientApplicationWindowMode",
+      "form": "text",
+      "value": "Normal"
+    },
+    {
+      "name": "DefaultInterface",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultStyle",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultLanguage",
+      "form": "text",
+      "value": "Language.Русский"
+    },
+    {
+      "name": "BriefInformation",
+      "form": "empty"
+    },
+    {
+      "name": "DetailedInformation",
+      "form": "empty"
+    },
+    {
+      "name": "Copyright",
+      "form": "empty"
+    },
+    {
+      "name": "VendorInformationAddress",
+      "form": "empty"
+    },
+    {
+      "name": "ConfigurationInformationAddress",
+      "form": "empty"
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed"
+    },
+    {
+      "name": "ObjectAutonumerationMode",
+      "form": "text",
+      "value": "NotAutoFree"
+    },
+    {
+      "name": "ModalityUseMode",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "SynchronousPlatformExtensionAndAddInCallUseMode",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "InterfaceCompatibilityMode",
+      "form": "text",
+      "value": "Taxi"
+    },
+    {
+      "name": "DatabaseTablespacesUseMode",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "CompatibilityMode",
+      "form": "text",
+      "value": "Version8_3_27"
+    },
+    {
+      "name": "DefaultConstantsForm",
+      "form": "empty"
+    },
+    {
+      "name": "BinaryDataStorageMode",
+      "form": "text",
+      "value": "Use",
+      "source": {
+        "platform_version": "8.3.27.2214",
+        "xml_version": "2.20",
+        "observed_at": "2026-12-04",
+        "method": "probe: tag survives LoadConfigFromFiles -> DumpConfigToFiles"
+      }
+    },
+    {
+      "name": "BinaryDataBlockStorageUseMode",
+      "form": "text",
+      "value": "Use",
+      "source": {
+        "platform_version": "8.3.27.2214",
+        "xml_version": "2.20",
+        "observed_at": "2026-12-04",
+        "method": "probe: tag survives LoadConfigFromFiles -> DumpConfigToFiles"
+      }
+    }
+  ],
+  "children": [
+    "Language"
+  ],
+  "containedObjects": [
+    {
+      "classId": "9cd510cd-abfc-11d4-9434-004095e12fc7"
+    },
+    {
+      "classId": "9fcd25a0-4822-11d4-9414-008048da11f9"
+    },
+    {
+      "classId": "e3687481-0a87-462c-a166-9f34594f9bba"
+    },
+    {
+      "classId": "9de14907-ec23-4a07-96f0-85521cb6b53b"
+    },
+    {
+      "classId": "51f2d5d8-ea4d-4064-8892-82951750031e"
+    },
+    {
+      "classId": "e68182ea-4237-4383-967f-90c1e3370bc7"
+    },
+    {
+      "classId": "fb282519-d103-4dd3-bc12-cb271d631dfc"
+    }
+  ],
+  "mobileFunctionalities": [
+    {
+      "name": "Biometrics",
+      "use": "true"
+    },
+    {
+      "name": "Location",
+      "use": "false"
+    },
+    {
+      "name": "BackgroundLocation",
+      "use": "false"
+    },
+    {
+      "name": "BluetoothPrinters",
+      "use": "false"
+    },
+    {
+      "name": "WiFiPrinters",
+      "use": "false"
+    },
+    {
+      "name": "Contacts",
+      "use": "false"
+    },
+    {
+      "name": "Calendars",
+      "use": "false"
+    },
+    {
+      "name": "PushNotifications",
+      "use": "false"
+    },
+    {
+      "name": "LocalNotifications",
+      "use": "false"
+    },
+    {
+      "name": "InAppPurchases",
+      "use": "false"
+    },
+    {
+      "name": "PersonalComputerFileExchange",
+      "use": "false"
+    },
+    {
+      "name": "Ads",
+      "use": "false"
+    },
+    {
+      "name": "NumberDialing",
+      "use": "false"
+    },
+    {
+      "name": "CallProcessing",
+      "use": "false"
+    },
+    {
+      "name": "CallLog",
+      "use": "false"
+    },
+    {
+      "name": "AutoSendSMS",
+      "use": "false"
+    },
+    {
+      "name": "ReceiveSMS",
+      "use": "false"
+    },
+    {
+      "name": "SMSLog",
+      "use": "false"
+    },
+    {
+      "name": "Camera",
+      "use": "false"
+    },
+    {
+      "name": "Microphone",
+      "use": "false"
+    },
+    {
+      "name": "MusicLibrary",
+      "use": "false"
+    },
+    {
+      "name": "PictureAndVideoLibraries",
+      "use": "false"
+    },
+    {
+      "name": "AudioPlaybackAndVibration",
+      "use": "false"
+    },
+    {
+      "name": "BackgroundAudioPlaybackAndVibration",
+      "use": "false"
+    },
+    {
+      "name": "InstallPackages",
+      "use": "false"
+    },
+    {
+      "name": "OSBackup",
+      "use": "true"
+    },
+    {
+      "name": "ApplicationUsageStatistics",
+      "use": "false"
+    },
+    {
+      "name": "BarcodeScanning",
+      "use": "false"
+    },
+    {
+      "name": "BackgroundAudioRecording",
+      "use": "false"
+    },
+    {
+      "name": "AllFilesAccess",
+      "use": "false"
+    },
+    {
+      "name": "Videoconferences",
+      "use": "false"
+    },
+    {
+      "name": "NFC",
+      "use": "false"
+    },
+    {
+      "name": "DocumentScanning",
+      "use": "false"
+    },
+    {
+      "name": "SpeechToText",
+      "use": "false"
+    },
+    {
+      "name": "Geofences",
+      "use": "false"
+    },
+    {
+      "name": "IncomingShareRequests",
+      "use": "false"
+    },
+    {
+      "name": "AllIncomingShareRequestsTypesProcessing",
+      "use": "false"
+    },
+    {
+      "name": "TextToSpeech",
+      "use": "false"
+    }
+  ],
+  "refused": null
+}

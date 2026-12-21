@@ -1,0 +1,539 @@
+[
+  {
+    "id": "G9-001",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Core/__main__.py",
+      "symbol": "main/show/get/search/convert",
+      "lines": "111-183"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "subparsers"
+    },
+    "status": "missing",
+    "capability": "CLI просмотра bracket-дампа: show/get/search/convert с режимами saby/dajet/rust",
+    "evidence": "old: show с --path/--named/--limit/--mode, get, search с --case-sensitive, convert между нотациями (Core/__main__.py:30-45,121-179), inline-вход {…} (48-53). new: 9 команд (cli.py:286-384), ни одна не читает bracket; парсер — слой G8, ещё не сдан.",
+    "impact": "P2",
+    "proposal": "decide",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не проверено: нужен ли продукту bracket-вход; зависит от решения G8 по bformat/bracket",
+    "estimate": "M",
+    "risks": "если G8 откажет от bformat/bracket, команды нереализуемы без нового парсера; если переносить — CLI вырастет на 4 подкоманды",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-002",
+    "direction": "clipboard",
+    "owner": "G9",
+    "old": {
+      "path": "Core/clipboard.py",
+      "symbol": "read_clipboard_md8_all/capture_all",
+      "lines": "114-209"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "чтение форматов 1C:MD8 из буфера обмена и снимок в каталог",
+    "evidence": "old: resolves RegisterClipboardFormat, читает Data/External/Info одним захватом (clipboard.py:114-163), capture_all пишет 1C_MD8_*.txt (186-209); импорт win32clipboard (13). new: аналога нет, xgen читает XDTO-модель из .res (model/res.py).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "без буфера остаётся только путь «XDTO-модель → XML», что и есть цель; перенос потребовал бы pywin32",
+    "reason": "другой продукт: буфер — вход Compare/Transfer/Depot, а не генератора; import win32clipboard (clipboard.py:13) нарушает GOAL §2 п.5 «только stdlib»; вход цели — XDTO-модель и ресурсы платформы",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-003",
+    "direction": "gui",
+    "owner": "G9",
+    "old": {
+      "path": "Core/gui_base.py",
+      "symbol": "MetadataToolApp/make_top_frame/make_statusbar/make_scrolled_tree/add_tooltip",
+      "lines": "78-139,231-302"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "базовое GUI-приложение: окно, статусбар, дерево, панель кнопок, тултипы",
+    "evidence": "old: класс создаёт root/geometry/статусбар (gui_base.py:250-259), подкласс строит кнопки и дерево (240-243); tkinter (18-19). new: GUI нет; вход — python -m xgen (cli.py:281-387). Меню/argparse в gui_base отсутствуют.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "возврат GUI потребует отдельного продукта и внешнего UI-стека",
+    "reason": "GOAL §9: GUI не цель (CLI + машинные отчёты); gui_base — общая база трёх отдельных GUI-продуктов Compare/Transfer/Depot (gui_base.py:10-13), tkinter — внешний UI-стек",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-004",
+    "direction": "gui",
+    "owner": "G9",
+    "old": {
+      "path": "Core/gui_base.py",
+      "symbol": "type_ru/object_label",
+      "lines": "47-72"
+    },
+    "new": {
+      "path": "data/kinds/class_names.json",
+      "symbol": "classes"
+    },
+    "status": "not_applicable",
+    "capability": "русские подписи типов: type_ru и object_label по data/types_dict.json",
+    "evidence": "old: type_ru ищет Name_ru по ключу в нижнем регистре (gui_base.py:54-57), object_label даёт «Тип.Имя» (60-72); словарь Core/data/types_dict.json, 27 748 Б. new: обратный словарь ru→en для /CompareCfg (compare_report.py:33-37,84-85).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "если машинным отчётам понадобятся русские подписи, понадобится провенанс словаря",
+    "reason": "подписи нужны GUI и статусбару (gui_base.py:276), а не машинным отчётам; types_dict.json — статический словарь без провенанса (GOAL §6), ближайшее у нас — обратный class_names.json",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-005",
+    "direction": "paths",
+    "owner": "G9",
+    "old": {
+      "path": "Core/config_paths.py",
+      "symbol": "REPO_ROOT/_bundle_root",
+      "lines": "19-28"
+    },
+    "new": {
+      "path": "xgen/paths.py",
+      "symbol": "PROJECT_ROOT"
+    },
+    "status": "replaced",
+    "capability": "корень проекта для путей к данным, вычисляемый от файла, а не от машины",
+    "evidence": "old: REPO_ROOT = родитель Core или sys._MEIPASS (config_paths.py:19-28), из него CAPTURES_DIR и EMPTY_CONFIG_CF (31,34). new: PROJECT_ROOT = parents[1] от xgen/paths.py (paths.py:11), DATA/TEMPLATES/DEFAULTS от него (12-16); абсолютных литералов нет.",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/paths.py",
+    "data": [],
+    "tests": [
+      "tests/test_architecture.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "смена структуры каталогов проекта потребует правки одной константы",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-006",
+    "direction": "paths",
+    "owner": "G9",
+    "old": {
+      "path": "Core/config_paths.py",
+      "symbol": "_bundle_root (sys.frozen/sys._MEIPASS)",
+      "lines": "19-24"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "разрешение путей в frozen-режиме PyInstaller (onefile/onedir)",
+    "evidence": "old: при sys.frozen корень — sys._MEIPASS (config_paths.py:21-22), это нужно трём EXE-продуктам (Compare.spec/Transfer.spec/Depot.spec в корне старого проекта). new: paths.py:11 всегда считает от __file__, frozen-ветки нет.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "при появлении требования EXE-сборки пути придётся переписать",
+    "reason": "нет требования упаковки: GOAL §2 задаёт запуск из чистого Python 3; frozen-режим обслуживал три отдельных EXE-продукта, а не генератор",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-007",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Core/config_paths.py",
+      "symbol": "CAPTURES_DIR/EMPTY_CONFIG_CF",
+      "lines": "30-34"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "not_applicable",
+    "capability": "конвейер захватов буфера: capture/show/to-cf/remove/build конфигурации из папки захватов",
+    "evidence": "old: CAPTURES_DIR — приёмник capture (config_paths.py:30, Transfer/cli.py:37-48); EMPTY_CONFIG_CF — шаблон build (config_paths.py:34, Transfer/cli.py:271,296-297); ещё to-cf/remove (57-102). new: таких путей и команд нет.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "сборка .cf из прикладных захватов останется за пределами инструмента",
+    "reason": "другой продукт Transfer: сборка .cf из захватов буфера; GOAL §9 выводит конвертер .cf↔XML из цели, а вход зависит от win32clipboard",
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-008",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Transfer/cli.py",
+      "symbol": "cmd_unpack/cmd_pack",
+      "lines": "105-117"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "_cmd_cf"
+    },
+    "status": "replaced",
+    "capability": "распаковка .cf в папку и сборка .cf из папки одной командой",
+    "evidence": "old: parse_file→write_folder и build_folder→файл (Transfer/cli.py:105-117). new: xgen cf unpack/pack/info (cli.py:187-221) через cf.unpack_file/pack_folder (cf/tree.py:11-45); info добавлен, в старом его не было.",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cf.py::test_folder_round_trip",
+      "tests/test_cf.py::RealCf"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "обёртка CLI не покрыта тестом; проверены только cf.build_folder/parse",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-009",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Transfer/cli.py",
+      "symbol": "cmd_verify",
+      "lines": "120-138"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "_cmd_cf"
+    },
+    "status": "missing",
+    "capability": "проверка «папка → CF в памяти → разбор → сравнение деревьев»",
+    "evidence": "old: build_folder, parse, read_folder и сравнение деревьев (Transfer/cli.py:126-138). new: cf знает unpack/pack/info (cli.py:361-365); тот же круг есть только тестом на одном эталоне (tests/test_cf.py:46-64), произвольную папку команда не проверяет.",
+    "impact": "P2",
+    "proposal": "decide",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cli.py::test_cf_verify (предлагается)",
+      "tests/test_cf.py::test_folder_round_trip"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "нужно решить, входит ли диагностика CF-слоя в продукт (G7 Q2)",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": [
+      "G7-001",
+      "G7-002"
+    ]
+  },
+  {
+    "id": "G9-010",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Core/tests/test_bformat_cli.py",
+      "symbol": "test_index_bracket_mode_offsets/test_show_*/test_dajet_paths_agree_with_path_convert",
+      "lines": "37-132"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "main"
+    },
+    "status": "missing",
+    "capability": "тесты CLI-слоя: семантика команд, режимы, лимиты вывода",
+    "evidence": "old: test_bformat_cli.py:1-8 называет себя тестами CLI-слоя, но импортирует функции (14-21: index_bracket/show_bracket/path_convert) и проверяет семантику show/get/search/convert (:39-132), а не argv и коды возврата. new: в tests/ 29 файлов, ни один не импортирует xgen.cli; 9 команд и gen.py (355 строк) не покрыты.",
+    "impact": "P2",
+    "proposal": "migrate",
+    "target": "tests/test_cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cli.py::test_argv_and_exit_codes (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "переносимый предмет — метод (14 тестов на семантику), а не старые тесты: нужны новые на разбор argv 9 команд и коды 0/2; регрессии сейчас не видны до ручного прогона",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": []
+  },
+  {
+    "id": "G9-011",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Core/scripts/verify_xdto_matrix.py",
+      "symbol": "main/write_report",
+      "lines": "277-386"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "_cmd_verify"
+    },
+    "status": "missing",
+    "capability": "единая команда verify corpus: обход набора, два круга и офлайн-проверка по диджестам",
+    "evidence": "GOAL.md:216 — критерий 9 «xgen verify corpus → PASS»; cli.py:368 знает только pair, иначе _cmd_verify возвращает 2 (228-229). round_trip.round_trip (round_trip.py:86) не вызывается; manifest.build вызывается в round_trip.py:143,170, а write/read/verify_files (manifest.py:40-62) — нигде. old: verify_xdto_matrix.py:277-386 — один круг, отчёт без диджестов.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cli.py::test_verify_corpus (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "офлайн-проверке пока нечего проверять: manifest.write не вызывается, ни один manifest.json не пишется; обходчика корпуса нет; примитивы есть (round_trip.py:86-149, manifest.read/verify_files)",
+    "reason": null,
+    "registry_id": "verify_xdto_matrix",
+    "depends_on": [
+      "G6-001",
+      "G6-002"
+    ]
+  },
+  {
+    "id": "G9-012",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "PAIR_MODE.md",
+      "symbol": "gen pair --values/--set/--control/--case/--verify",
+      "lines": "228-251"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "gen parser/_cmd_gen"
+    },
+    "status": "missing",
+    "capability": "CLI пары в синтаксисе PAIR_MODE: --values/--set/--control/--case/--verify и --mapping",
+    "evidence": "PAIR_MODE.md:229,236,240,244,250 — --values/--control/--set/--case/--verify; :208-209,284 требует -MappingRule ByObjectName (--mapping). CLI флагов не знает (cli.py:328-359), gen.pair требует три (gen.py:124-126). build — одно свойство (build.py:36-38,84); пустая дельта — ошибка (95-96); check_report требует ≥1 свойство (verify/pair.py:40-41); verify.pair умеет mapping (55), CLI не передаёт.",
+    "impact": "P1",
+    "proposal": "rewrite",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cli.py::test_gen_pair_flags (предлагается)",
+      "tests/test_pair.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "L",
+    "risks": "--control противоречит «пустая дельта — ошибка» (build.py:95-96, tests/test_pair.py:83-85) и check_report (verify/pair.py:40-41); --set требует многосвойственной дельты; --case — кейс-пака и --mapping; --verify — /MergeCfg (G6-013, L)",
+    "reason": null,
+    "registry_id": "pair_mode",
+    "depends_on": [
+      "G6-011",
+      "G6-013",
+      "G6-014"
+    ]
+  },
+  {
+    "id": "G9-013",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Core/scripts/gen_xdto_matrix.py",
+      "symbol": "--xdto-dir",
+      "lines": "2505-2507"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "model/gen/coverage --bin"
+    },
+    "status": "partial",
+    "capability": "вход из каталога выгрузки ресурсов XDTO вместо установленного bin",
+    "evidence": "old: load_model(xdto_dir=…, xdto_bin=…) и ключ --xdto-dir (gen_xdto_matrix.py:2505-2507, gen_matrix_all.py:64). new: XDToModel.from_directory есть (model/xdto.py:158-161), но CLI даёт только --bin (cli.py:317,349,379) и каталог не выводит.",
+    "impact": "P2",
+    "proposal": "decide",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cli.py (предлагается)",
+      "tests/test_model.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не проверено: допустим ли вход из каталога XDTO-ресурсов по GOAL §2 п.6 или нужен только bin платформы",
+    "estimate": "S",
+    "risks": "если каталог — чужая выгрузка, это нарушит «вход — модель и ресурсы платформы»",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G9-014",
+    "direction": "cli",
+    "owner": "G9",
+    "old": {
+      "path": "Core/scripts/gen_matrix_all.py",
+      "symbol": "--dst (required)",
+      "lines": "50-62"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "gen --dst default"
+    },
+    "status": "partial",
+    "capability": "каталог назначения у команд сборки: явный --dst и отдельные значения по умолчанию",
+    "evidence": "old: --dst обязателен (gen_matrix_all.py:52). new: --dst=Path('out/matrix') (cli.py:346), поэтому args.dst or Path('out/config'|'out/build'|'out/combine') в gen.py:96,110,122 никогда не срабатывает: config/build/combine/pair пишут в out/matrix.",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/cli.py",
+    "data": [],
+    "tests": [
+      "tests/test_cli.py::test_default_dst (предлагается)"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "combine и matrix по умолчанию пишут в один каталог и могут смешать деревья",
+    "reason": null,
+    "registry_id": "gen_matrix_all",
+    "depends_on": []
+  },
+  {
+    "id": "G9-015",
+    "direction": "docs",
+    "owner": "G9",
+    "old": {
+      "path": "CAPABILITIES.md",
+      "symbol": "gen_matrix_all/run_matrix_all target",
+      "lines": "35-36"
+    },
+    "new": {
+      "path": "xgen/cli.py",
+      "symbol": "gen/verify choices"
+    },
+    "status": "partial",
+    "capability": "цели команд в реестре и CAPABILITIES.md соответствуют фактическому CLI",
+    "evidence": "CAPABILITIES.md:35-36 всё ещё дают target cli/gen_matrix и cli/run_matrix; в data/capabilities.json gen_matrix_all исправлен (140-145: done → xgen/commands/combine.py), а run_matrix_all остался planned → cli/run_matrix (224-227). Модуля cli/run_matrix нет: verify знает только pair (cli.py:368), прогона по видам нет.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/capabilities.json",
+    "data": [
+      "CAPABILITIES.md §2",
+      "data/capabilities.json scripts[run_matrix_all].target"
+    ],
+    "tests": [
+      "tests/test_capabilities.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "markdown всё ещё указывает cli/gen_matrix; в машинном реестре расходится только run_matrix_all; gen_matrix_all уже done → xgen/commands/combine.py",
+    "reason": null,
+    "registry_id": "run_matrix_all",
+    "depends_on": [
+      "G2-030"
+    ]
+  },
+  {
+    "id": "G9-016",
+    "direction": "docs",
+    "owner": "G9",
+    "old": {
+      "path": "CAPABILITIES.md",
+      "symbol": "§3 не переносим: gui_base/clipboard/config_paths",
+      "lines": "79-82"
+    },
+    "new": {
+      "path": "data/capabilities.json",
+      "symbol": "not_ported"
+    },
+    "status": "partial",
+    "capability": "машинный реестр содержит записи для GUI, буфера и путей",
+    "evidence": "CAPABILITIES.md:79-82 перечисляет gui_base/clipboard/config_paths как «no»; в data/capabilities.json:462-470 одна запись not_ported (bformat+bracket+canonical+pconfig+cfproject+io+slots+stub), этих трёх имён в ней нет.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/capabilities.json",
+    "data": [
+      "CAPABILITIES.md §3",
+      "data/capabilities.json not_ported"
+    ],
+    "tests": [
+      "tests/test_capabilities.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "сборщик FULL не сопоставит skip-находки G9 с реестром",
+    "reason": null,
+    "registry_id": null,
+    "depends_on": [
+      "G7-022"
+    ]
+  },
+  {
+    "id": "G9-017",
+    "direction": "api",
+    "owner": "G9",
+    "old": {
+      "path": "Core/__init__.py",
+      "symbol": "CanonicalObject/parse_capture/parse_capture_dir",
+      "lines": "15-25"
+    },
+    "new": {
+      "path": "xgen/__init__.py",
+      "symbol": "__all__"
+    },
+    "status": "not_applicable",
+    "capability": "публичный API пакета при импорте `from Core import …`",
+    "evidence": "old: __init__ реэкспортирует CanonicalObject, parse_capture, parse_capture_dir (Core/__init__.py:21-25) и тянет canonical/bformat. new: xgen/__init__.py объявляет __all__ = [paths, render, defaults, lint] (строка 3) без импортов; вход продукта — `python -m xgen` (__main__.py:3-5).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "внешние потребители не смогут импортировать генератор как библиотеку; такого требования в GOAL нет",
+    "reason": "старый экспорт обслуживал CF/буфер (canonical), вне цели; документированный вход — python -m xgen, публичный API пакета не обещан",
+    "registry_id": null,
+    "depends_on": []
+  }
+]

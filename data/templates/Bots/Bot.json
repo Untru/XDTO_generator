@@ -1,0 +1,9 @@
+{
+  "kind": "Bot",
+  "collection": "Bots",
+  "context": "bot",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

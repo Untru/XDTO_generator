@@ -1,0 +1,9 @@
+{
+  "kind": "EventSubscription",
+  "collection": "EventSubscriptions",
+  "context": "eventSubscription",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

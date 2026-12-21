@@ -1,0 +1,18 @@
+<xr:StandardTabularSection name="{{standardTabularSection.name}}">
+	<xr:Synonym>
+		{{#each standardTabularSection.synonym}}
+		<v8:item>
+			<v8:lang>{{this.lang}}</v8:lang>
+			<v8:content>{{this.content}}</v8:content>
+		</v8:item>
+		{{/each}}
+	</xr:Synonym>
+	<xr:Comment/>
+	<xr:ToolTip/>
+	<xr:FillChecking>{{standardTabularSection.fillChecking}}</xr:FillChecking>
+	<xr:StandardAttributes>
+		{{#each standardTabularSection.standardAttributes}}
+		{{> StandardAttribute_template.xml}}
+		{{/each}}
+	</xr:StandardAttributes>
+</xr:StandardTabularSection>

@@ -1,0 +1,17 @@
+<Dimension uuid="{{queueDimension.uuid}}">
+	<Properties>
+		<Name>{{queueDimension.name}}</Name>
+		<Synonym>
+			{{#each queueDimension.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Type>
+			{{{queueDimension.type}}}
+		</Type>
+	</Properties>
+</Dimension>

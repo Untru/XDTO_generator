@@ -1,0 +1,47 @@
+{
+  "kind": "DocumentJournal",
+  "collection": "DocumentJournals",
+  "context": "documentJournal",
+  "roles": [
+    [
+      "DocumentJournalSelection",
+      "Selection"
+    ],
+    [
+      "DocumentJournalList",
+      "List"
+    ],
+    [
+      "DocumentJournalManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [
+    {
+      "name": "Type",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Date",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Posted",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Number",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "DimensionTable",
+  "collection": "ExternalDataSources",
+  "context": "dimensionTable",
+  "roles": [
+    [
+      "ExternalDataSourceCubeDimensionTableManager",
+      "Manager"
+    ],
+    [
+      "ExternalDataSourceCubeDimensionTableObject",
+      "Object"
+    ],
+    [
+      "ExternalDataSourceCubeDimensionTableRef",
+      "Ref"
+    ],
+    [
+      "ExternalDataSourceCubeDimensionTableList",
+      "List"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "unsupportedChildren": []
+}

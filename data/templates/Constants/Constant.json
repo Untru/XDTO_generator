@@ -1,0 +1,22 @@
+{
+  "kind": "Constant",
+  "collection": "Constants",
+  "context": "constant",
+  "roles": [
+    [
+      "ConstantManager",
+      "Manager"
+    ],
+    [
+      "ConstantValueManager",
+      "ValueManager"
+    ],
+    [
+      "ConstantValueKey",
+      "ValueKey"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

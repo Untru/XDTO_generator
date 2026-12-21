@@ -1,0 +1,74 @@
+{
+  "kind": "ChartOfCharacteristicTypes",
+  "collection": "ChartsOfCharacteristicTypes",
+  "context": "chartOfCharacteristicTypes",
+  "roles": [
+    [
+      "ChartOfCharacteristicTypesObject",
+      "Object"
+    ],
+    [
+      "ChartOfCharacteristicTypesRef",
+      "Ref"
+    ],
+    [
+      "ChartOfCharacteristicTypesSelection",
+      "Selection"
+    ],
+    [
+      "ChartOfCharacteristicTypesList",
+      "List"
+    ],
+    [
+      "Characteristic",
+      "Characteristic"
+    ],
+    [
+      "ChartOfCharacteristicTypesManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "ChartOfCharacteristicTypesTabularSection",
+    "ChartOfCharacteristicTypesTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "PredefinedDataName",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "ValueType",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Description",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Code",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "IsFolder",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Parent",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Predefined",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

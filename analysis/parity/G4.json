@@ -1,0 +1,948 @@
+[
+  {
+    "id": "G4-001",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "MATRIX / CHOICE_MATRIX",
+      "lines": "377-471"
+    },
+    "new": {
+      "path": "xgen/cases/children.py",
+      "symbol": "specs"
+    },
+    "status": "partial",
+    "capability": "варианты по свойствам реквизита (25 свойств MATRIX + 4 CHOICE_MATRIX)",
+    "evidence": "старый: 25 свойств MATRIX (gen_attribute_matrix.py:377-410) и 4 CHOICE_MATRIX (466-471); наш children.specs(Document, Attribute) даёт 59 вариантов по 23 свойствам, но LinkByType и ChoiceParameterLinks остаются без вариантов: провайдеров типов TypeLink и ChoiceParameterLinks в values.DOMAINS нет (values.py:355-411).",
+    "impact": "P1",
+    "proposal": "data",
+    "target": "xgen/values.py",
+    "data": [
+      "matrix_rules.excludedChildByKind",
+      "data/templates/Documents/DocumentAttribute_template.xml"
+    ],
+    "tests": [
+      "tests/test_children.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "без домена свойство выпадает молча: слот в шаблоне есть, варианта нет",
+    "reason": null,
+    "registry_id": "gen_attribute_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-002",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "STANDARD_CHOICE_ATTR / build_attr_markers",
+      "lines": "443-464"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "маркер ChoiceParameterLinks на путь стандартного реквизита вида",
+    "evidence": "старый строит маркер СвязиПараметровВыбораСтд с путём <Вид>.<Объект>.StandardAttribute.<имя> для 12 видов (gen_attribute_matrix.py:443-464, 956-966); у нас путь к стандартному реквизиту даёт только Context.fields для FieldList (values.py:134-138), а ChoiceParameterLinks вообще без провайдера (values.py:355-380); среди 24 целей refTargets стандартных реквизитов нет.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/cases/children.py",
+    "data": [
+      "matrix_rules.refPool",
+      "matrix_rules.refTargets"
+    ],
+    "tests": [
+      "tests/test_children.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "имя стандартного реквизита зависит от вида: путь надо строить из дескриптора, а не из литерала",
+    "reason": null,
+    "registry_id": "gen_attribute_matrix",
+    "depends_on": [
+      "G4-001"
+    ]
+  },
+  {
+    "id": "G4-003",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "process_object (группа 3)",
+      "lines": "1190-1220"
+    },
+    "new": {
+      "path": "xgen/cases/nested.py",
+      "symbol": "tabular_attribute_specs"
+    },
+    "status": "partial",
+    "capability": "варианты по свойствам реквизитов табличной части (второй уровень)",
+    "evidence": "старый: 272 маркера реквизитов ТЧ в манифесте (TestData/TEST123/РеквизитМатрица/_manifest.json) из клона главного блока (gen_attribute_matrix.py:1210-1220); наш nested.tabular_attribute_specs даёт 53 варианта Document (generate.py:277-288), теста нет — tests/test_nested.py в дереве отсутствует.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "tests/test_nested.py (предлагается)",
+    "data": [
+      "data/templates/Documents/DocumentTabularSectionAttribute_template.xml"
+    ],
+    "tests": [
+      "tests/test_nested.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "без теста регресс второго уровня ТЧ не виден",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-004",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "TS_OBJECT_MATRIX",
+      "lines": "486-493"
+    },
+    "new": {
+      "path": "xgen/cases/children.py",
+      "symbol": "specs (TabularSection)"
+    },
+    "status": "partial",
+    "capability": "варианты по свойствам самой табличной части",
+    "evidence": "старый: TS_OBJECT_MATRIX из 6 свойств и 60 маркеров ТЧ-объектов (gen_attribute_matrix.py:486-493); наш children.specs(Document, TabularSection) — 6 вариантов по 3 свойствам (FillChecking, LineNumberLength, ToolTip): Synonym и Comment исключены excludedProperties, Use в шаблоне документа отсутствует.",
+    "impact": "P2",
+    "proposal": "migrate",
+    "target": "tests/test_children.py",
+    "data": [
+      "matrix_rules.excludedProperties"
+    ],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "Synonym занят маркером кейса — проверка Synonym/Comment требует отдельного решения (Q1)",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-005",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "CHILD_COLLECTIONS",
+      "lines": "257-369"
+    },
+    "new": {
+      "path": "xgen/cases/children.py",
+      "symbol": "specs"
+    },
+    "status": "partial",
+    "capability": "маркеры прочих дочерних коллекций: Column, EnumValue, Dimension, Resource, AddressingAttribute, Recalculation, Sequence",
+    "evidence": "старый: 333 маркера дочерних коллекций (манифест), включая Constant, EnumValue, Column, Dimension, Resource, AddressingAttribute и builtin-коллекции Sequence/Recalculation (gen_attribute_matrix.py:257-369, 1000-1042); у нас EnumValue — 0 вариантов (нет слота Color в шаблоне), Column — 2 свойства, Sequence.Dimension — GenerateError «нет шаблона», Recalculation — только база.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/children.py",
+    "data": [
+      "matrix_rules.excludedChildByKind"
+    ],
+    "tests": [
+      "tests/test_children.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "для Sequence.Dimension и Recalculation нужны шаблоны детей (сейчас GenerateError)",
+    "reason": null,
+    "registry_id": "gen_attribute_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-006",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "CHILD_COLLECTIONS[ChartsOfAccounts]",
+      "lines": "357-368"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "варианты по свойствам признаков учёта и признаков учёта субконто",
+    "evidence": "старый заводит ПризнакУчета1 и ПризнакУчетаСубконто1 с контейнерами 78bd1243-… и c70ca527-… (gen_attribute_matrix.py:357-368); у нас ChartOfAccounts.child_object_order содержит AccountingFlag и ExtDimensionAccountingFlag, но в xgen/children.py:17-30 (LISTS/INLINE) их нет, шаблонов нет — generate.py:195-197 пропускает.",
+    "impact": "P2",
+    "proposal": "migrate",
+    "target": "xgen/children.py",
+    "data": [],
+    "tests": [
+      "tests/test_chart_of_accounts.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "нужны partial-шаблоны AccountingFlag и ExtDimensionAccountingFlag",
+    "reason": null,
+    "registry_id": "gen_attribute_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-007",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_attribute_matrix.py",
+      "symbol": "_SVC_PROPS / _svc_method_markers",
+      "lines": "632-769"
+    },
+    "new": {
+      "path": "xgen/cases/nested.py",
+      "symbol": "nested_chain_specs"
+    },
+    "status": "partial",
+    "capability": "варианты по свойствам сервисных коллекций: URLTemplate, Method, Operation, Parameter",
+    "evidence": "старый: _SVC_PROPS покрывает 3 свойства URLTemplate, 3 Method плюс все 18 значений HTTPMethod, 6 Operation, 4 Parameter (gen_attribute_matrix.py:632-667, 711-713); наш nested_chain_specs — 6 вариантов HTTPService и 4 WebService (nested.py:82-131): ProcedureName, Nillable, Transactioned и Synonym/Comment не покрыты.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/cases/nested.py",
+    "data": [],
+    "tests": [
+      "tests/test_nested.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "свойства Operation/Parameter берутся из XDTO, а не литералами: нужен проход по values.testable",
+    "reason": null,
+    "registry_id": "gen_attribute_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-008",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_catalog_object_matrix.py",
+      "symbol": "MATRIX",
+      "lines": "62-211"
+    },
+    "new": {
+      "path": "xgen/cases/variants.py",
+      "symbol": "specs"
+    },
+    "status": "partial",
+    "capability": "варианты по 41 свойству справочника, включая InputByString-подмножество и ObjectBelonging",
+    "evidence": "старый: 41 маркер свойств справочника, включая InputByString=Code, ObjectBelonging=Adopted, Owners/BasedOn на Catalog.Справочник1 (gen_catalog_object_matrix.py:62-104); наш variants.specs(Catalog) — 584 объекта и 243 свойства: нет Synonym, Comment, ObjectBelonging (excludedProperties); InputByString — полный список полей, не подмножество.",
+    "impact": "P1",
+    "proposal": "data",
+    "target": "xgen/cases/variants.py",
+    "data": [
+      "matrix_rules.excludedProperties",
+      "matrix_rules.fieldNames"
+    ],
+    "tests": [
+      "tests/test_variants.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "ObjectBelonging относится к расширениям (F6): решать вместе с формой существования (Q9)",
+    "reason": null,
+    "registry_id": "gen_catalog_object_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-009",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_catalog_object_matrix.py",
+      "symbol": "register",
+      "lines": "214-235"
+    },
+    "new": {
+      "path": "xgen/generate.py",
+      "symbol": "_declarations"
+    },
+    "status": "not_applicable",
+    "capability": "патч ConfigDumpInfo.xml при ручной вставке маркеров в готовый дамп",
+    "evidence": "старый вставляет <Catalog>… в Configuration.xml и <Metadata name=…> в ConfigDumpInfo.xml (gen_catalog_object_matrix.py:214-235); у нас объявления пишет generate._declarations (generate.py:331-336), ConfigDumpInfo.xml не генерируется — имя только читается (proof/digest.py:9).",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": null,
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": null,
+    "reason": "метод заменён: наш дамп целиком пишет платформа, ConfigDumpInfo.xml — её вывод и руками не патчится",
+    "registry_id": "gen_catalog_object_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-010",
+    "direction": "analysis",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/analyze_attribute_matrix.py",
+      "symbol": "SLOT_NAMES / tail_map / container uuid",
+      "lines": "68-76"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "данные карты слотов: 21 имя слота тела {27,…}, хвосты записей и uuid-контейнеры коллекций",
+    "evidence": "старый держит 21 имя слота тела {27,…} (analyze_attribute_matrix.py:68-76), хвосты записей по 14 видам и uuid-контейнеры коллекций (gen_attribute_matrix.py:150-369); в новом проекте нет ни одного из этих uuid (поиск cf4abea7/888744e1/e97c0570 — 0 совпадений), нет имён слотов и нет каталога data/slots.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/slots/attribute.json",
+    "data": [
+      "data/slots/attribute.json"
+    ],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "карта версионна: контейнеры и хвосты зависят от сборки платформы, нужен провенанс",
+    "reason": null,
+    "registry_id": "analyze_attribute_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-011",
+    "direction": "analysis",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/analyze_attribute_matrix.py",
+      "symbol": "collect_entries / describe / diff",
+      "lines": "96-578"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "дифференциальный анализ тел CF: свойство XML → слот тела",
+    "evidence": "старый: find_body/find_md/collect_entries/normalize/describe сопоставляют маркер с телом и называют место (analyze_attribute_matrix.py:96-113, 268-372, 494-578); у нас анализа тел нет: xgen/cf читает и пишет контейнер, сопоставления «свойство → слот» нет.",
+    "impact": "P2",
+    "proposal": "migrate",
+    "target": "data/slots/attribute.json + разовый скрипт вне пакета",
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "L",
+    "risks": "нужен разбор тела {27,…}; xgen/cf для этого слишком грубый слой",
+    "reason": null,
+    "registry_id": "analyze_attribute_matrix",
+    "depends_on": [
+      "G4-010"
+    ]
+  },
+  {
+    "id": "G4-012",
+    "direction": "standard",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "standard_variants",
+      "lines": "423-468"
+    },
+    "new": {
+      "path": "xgen/cases/standard.py",
+      "symbol": "attribute_variants"
+    },
+    "status": "partial",
+    "capability": "варианты по свойствам стандартных реквизитов всех видов",
+    "evidence": "старый: варианты std_name × свойство с owner [{standard:true}] (xdto_matrix.py:423-468); наш standard.attribute_variants делает то же по дескриптору и partial-шаблону (standard.py:41-85), подключён в variants.py:309 и даёт 4713 вариантов на 14 видах (Catalog 441), теста нет.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "tests/test_standard.py (предлагается)",
+    "data": [
+      "data/defaults/standard/StandardAttribute.json"
+    ],
+    "tests": [
+      "tests/test_standard.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "имена реквизитов из дескрипторов: у Report/DataProcessor их 0 — пустое множество надо отличать от ошибки",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-013",
+    "direction": "standard",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "standard_ts_variants",
+      "lines": "471-558"
+    },
+    "new": {
+      "path": "xgen/cases/standard.py",
+      "symbol": "tabular_section_variants"
+    },
+    "status": "partial",
+    "capability": "варианты по свойствам стандартных табличных частей и их реквизитов",
+    "evidence": "старый берёт имена из дескриптора standardTabularSections и вложенные xr:StandardAttribute из шаблона (xdto_matrix.py:471-558); у нас источник — data/defaults/standard/*.json (standard.py:93-119), подключено в variants.py:310-311: 637 вариантов на двух видах (ChartOfAccounts 196, ChartOfCalculationTypes 441), теста нет.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "tests/test_standard.py (предлагается)",
+    "data": [
+      "data/defaults/standard/ChartOfAccounts.json",
+      "data/defaults/standard/ChartOfCalculationTypes.json"
+    ],
+    "tests": [
+      "tests/test_standard.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "стандартные ТЧ ПВР взяты из данных, а не из дескриптора: источник требует платформенного подтверждения",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-014",
+    "direction": "standard",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "standard_ts_variants (первый цикл)",
+      "lines": "480-515"
+    },
+    "new": {
+      "path": "xgen/cases/standard.py",
+      "symbol": "tabular_section_variants"
+    },
+    "status": "missing",
+    "capability": "варианты по свойствам самой стандартной табличной части",
+    "evidence": "старый перебирает свойства StandardTabularSectionDescription (xdto_matrix.py:480-481, 490-515); наш tabular_section_variants берёт только StandardAttributeDescription (standard.py:103-105) — свойства самой секции (Synonym, Comment, ToolTip) не покрыты.",
+    "impact": "P2",
+    "proposal": "migrate",
+    "target": "xgen/cases/standard.py",
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "свойств у секции мало; без них F3-ячейка секции остаётся unknown",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": [
+      "G4-013"
+    ]
+  },
+  {
+    "id": "G4-016",
+    "direction": "eds",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_eds_matrix.py",
+      "symbol": "build_*_variants / write_variant",
+      "lines": "67-406"
+    },
+    "new": {
+      "path": "xgen/cases/eds.py",
+      "symbol": "specs / render"
+    },
+    "status": "partial",
+    "capability": "матрица детей ExternalDataSource: Table, Field, Cube, DimensionTable, Function",
+    "evidence": "старый: 182 варианта и 35 skip в манифесте (TestData/TEST123/EDSМатрица/_manifest.json: Table 76, Field 46, Cube 21, DimensionTable 34, Function 5); наш eds.specs — 257 (Table 82, Table.Field 52, Cube 24, Cube.DimensionTable 37, Cube.DimensionTable.Field 52, Function 10), excludedChildByKind применён (eds.py:121-125), но skip-списка и теста нет.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "tests/test_eds.py (предлагается)",
+    "data": [
+      "data/templates/ExternalDataSources/Table_template.xml"
+    ],
+    "tests": [
+      "tests/test_eds.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "35 отказов старого (Name/Synonym/Comment/ObjectBelonging/ExternalProperty) не записаны: причины отличий не восстановить",
+    "reason": null,
+    "registry_id": "gen_eds_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-018",
+    "direction": "eds",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_eds_matrix.py",
+      "symbol": "can_empty / set_empty",
+      "lines": "93-97"
+    },
+    "new": {
+      "path": "xgen/cases/eds.py",
+      "symbol": "specs"
+    },
+    "status": "missing",
+    "capability": "состояние «свойство явно пусто» у детей EDS",
+    "evidence": "старый добавляет состояние «empty» (set_empty) для каждого свойства, пустого в эталоне или типа MDObjectRef/MDListType/MDMethodRef (gen_eds_matrix.py:93-97; gen_xdto_matrix.py:974, 1216-1227); у нас домен берётся из variants._domain (eds.py:131-133) — явно пустого состояния нет.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/cases/eds.py",
+    "data": [],
+    "tests": [
+      "tests/test_eds.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "пустое состояние пересекается с нисходящим доменом: нужен признак same_as_default",
+    "reason": null,
+    "registry_id": "gen_eds_matrix",
+    "depends_on": [
+      "G4-016"
+    ]
+  },
+  {
+    "id": "G4-019",
+    "direction": "eds",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_eds_matrix.py",
+      "symbol": "TableType Expression pair",
+      "lines": "103-104"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "парное значение TableType=Expression вместе с ExpressionInDataSource",
+    "evidence": "старый при TableType=Expression добавляет пару ExpressionInDataSource=Test (gen_eds_matrix.py:103-104); у нас propertyDependencies не содержит ExternalDataSource (в matrix_rules.json 6 видов), поэтому значение Expression уходит без компаньона.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/templates/matrix_rules.json",
+    "data": [
+      "matrix_rules.propertyDependencies"
+    ],
+    "tests": [
+      "tests/test_eds.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "правило зависит от домена TableType: при смене XDTO значение может исчезнуть",
+    "reason": null,
+    "registry_id": "gen_eds_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-020",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "nested_child_variants",
+      "lines": "565-614"
+    },
+    "new": {
+      "path": "xgen/cases/nested.py",
+      "symbol": "nested_chain_specs"
+    },
+    "status": "partial",
+    "capability": "цепочки вложенных детей из данных nestedChains",
+    "evidence": "старый берёт цепочки из matrix_rules.nestedChains (xdto_matrix.py:568-576); ключ есть в data/templates/matrix_rules.json (HTTPService, WebService), но nested.py:82-131 зашивает URLTemplate_1/Method_1 и Operation_1/Parameter_1 литералами — данные не читаются.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "xgen/cases/nested.py",
+    "data": [
+      "matrix_rules.nestedChains"
+    ],
+    "tests": [
+      "tests/test_nested.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "violates: данные вместо ветвлений — цепочки зашиты в код (ARCHITECTURE.md §3)",
+    "estimate": "S",
+    "risks": "новая цепочка в правилах не заработает без правки кода",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-021",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "nested_child_variants (emit)",
+      "lines": "579-614"
+    },
+    "new": {
+      "path": "xgen/cases/nested.py",
+      "symbol": "nested_chain_specs"
+    },
+    "status": "partial",
+    "capability": "полнота свойств вложенных детей: все слоты шаблонов и все значения enum HTTPMethod",
+    "evidence": "старый покрывает все слоты partial-шаблонов родителя и ребёнка и все 18 значений HTTPMethod (gen_attribute_matrix.py:711-713, 749-769); у нас 6 вариантов HTTPService (Template/HTTPMethod/Handler по 2 значения) и 4 WebService (DataLockControlMode/TransferDirection) — nested.py:82-131.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "xgen/cases/nested.py",
+    "data": [
+      "matrix_rules.nestedChains"
+    ],
+    "tests": [
+      "tests/test_nested.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "методы в одном URLTemplate обязаны быть уникальны: перебор enum требует уникальных значений на маркер",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": [
+      "G4-020"
+    ]
+  },
+  {
+    "id": "G4-022",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "selfPaths (в _objects_for_property)",
+      "lines": "180-225"
+    },
+    "new": {
+      "path": "xgen/cases/nested.py",
+      "symbol": "self_path_specs"
+    },
+    "status": "partial",
+    "capability": "ссылка на собственного ребёнка: MainAddressingAttribute и MainDataCompositionSchema",
+    "evidence": "старый: для selfPaths значения [пусто, <Kind>.<name>.<tag>.<child>] и объявление ребёнка (xdto_matrix.py:180-225); у нас MainAddressingAttribute — 2 варианта (variants.py:337-353), MainDataCompositionSchema — 2 варианта с телом СКД (nested.py:178-225), теста нет.",
+    "impact": "P2",
+    "proposal": "migrate",
+    "target": "tests/test_nested.py (предлагается)",
+    "data": [
+      "matrix_rules.selfPaths"
+    ],
+    "tests": [
+      "tests/test_nested.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "путь к СКД указывает на макет без тела, если продюсер тела не сработал",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-023",
+    "direction": "children",
+    "owner": "G4",
+    "old": {
+      "path": "Core/xdto_matrix.py",
+      "symbol": "predefined_variants",
+      "lines": "825-847"
+    },
+    "new": {
+      "path": "xgen/cases/predefined.py",
+      "symbol": "specs"
+    },
+    "status": "partial",
+    "capability": "предопределённые элементы справочника и файл Ext/Predefined.xml",
+    "evidence": "старый: predefinedFields 4 поля × 2 значения, элемент {name, code, description, isFolder} (xdto_matrix.py:825-847); наш predefined.specs даёт 8 кейсов, Ext/Predefined.xml рендерится в generate.py:172-176, шаблон побайтово равен старому (INDEX.md §4); tests/test_generate.py:98-99 отбрасывает Predefined, отдельного теста нет.",
+    "impact": "P1",
+    "proposal": "migrate",
+    "target": "tests/test_predefined.py (предлагается)",
+    "data": [
+      "matrix_rules.predefinedFields"
+    ],
+    "tests": [
+      "tests/test_predefined.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "bool → строка: платформа ждёт true/false строчными, старое писало bool через шаблон",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-024",
+    "direction": "bodies",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_template_matrix.py",
+      "symbol": "build_cases / render",
+      "lines": "145-181"
+    },
+    "new": {
+      "path": "xgen/cases/sheets.py",
+      "symbol": "cases"
+    },
+    "status": "ported",
+    "capability": "случаи макета: линии ячеек и рисунка, авто-цвета, web/win-цвета, RGB, узоры",
+    "evidence": "старый: линии ячеек/рисунка, авто-цвета, web/win-цвета, RGB, 8 узоров, 4 шрифта (gen_template_matrix.py:145-181); наш cases.sheets даёт 205 случаев тех же семейств (web 146 + win 30), тест tests/test_sheets.py проходит; картинки, стилевые цвета и шрифты — отдельные находки.",
+    "impact": "P2",
+    "proposal": "skip",
+    "target": "xgen/cases/sheets.py",
+    "data": [
+      "data/templates/style_values.json"
+    ],
+    "tests": [
+      "tests/test_sheets.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "платформенного манифеста прогона в репозитории нет (RED §3 п.3): RULES.md §5 — измерение, не артефакт",
+    "reason": null,
+    "registry_id": "gen_template_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-025",
+    "direction": "bodies",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_template_matrix.py",
+      "symbol": "picture_table / build_cases (pictures)",
+      "lines": "169-173"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "картинки макета: PicEmpty, стандартные StdPicture и кодированные, ссылки v8ui:",
+    "evidence": "старый: PicEmpty, Pic_<StdPicture>, PicCoded_<имя> с picture ref v8ui:… и picIndex (gen_template_matrix.py:169-173, 222-224); у нас в cases/sheets.py:9-38 нет ветки picture, в bodies/sheets.py:108-147 нет picture/picIndex, data/pictures.json (17 имён) не читается.",
+    "impact": "P1",
+    "proposal": "data",
+    "target": "data/templates/style_values.json",
+    "data": [
+      "data/pictures.json",
+      "data/templates/style_values.json"
+    ],
+    "tests": [
+      "tests/test_sheets.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "M",
+    "risks": "имена StdPicture и коды картинок нельзя брать из чужого репозитория (GOAL §2 п.2) — нужен источник из ресурсов платформы (Q7)",
+    "reason": null,
+    "registry_id": "gen_template_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-026",
+    "direction": "bodies",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_template_matrix.py",
+      "symbol": "style_colours",
+      "lines": "160-161"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "стилевые цвета макета (ColStyle_*)",
+    "evidence": "старый: ColStyle_<имя> для всех стилевых цветов (gen_template_matrix.py:160-161); в data/templates/style_values.json ключи web/win/fonts/borders (sha256 5ef03e4e… совпадает со старым), стилевых цветов нет — ветки ColStyle_* нет (cases/sheets.py:24-28).",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/templates/style_values.json",
+    "data": [
+      "data/templates/style_values.json"
+    ],
+    "tests": [
+      "tests/test_sheets.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "тот же запрет на чужие словари: имена должны прийти из ресурсов платформы",
+    "reason": null,
+    "registry_id": "gen_template_matrix",
+    "depends_on": [
+      "G4-025"
+    ]
+  },
+  {
+    "id": "G4-027",
+    "direction": "bodies",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_template_matrix.py",
+      "symbol": "style_fonts / font_style",
+      "lines": "111-115"
+    },
+    "new": {
+      "path": "xgen/cases/sheets.py",
+      "symbol": "cases (fonts)"
+    },
+    "status": "partial",
+    "capability": "стилевые шрифты макета: имена StyleItem из палитры платформы",
+    "evidence": "старый берёт имена стилевых шрифтов с кодами -20, -30..-33 и строит Font_<имя> (gen_template_matrix.py:49-52, 111-115, 178-179); у нас style_values.fonts = [Absolute, WindowsFont, StyleItem, AutoFont] — это виды шрифта, поэтому строится один кейс Sheet_Font_StyleItem со ссылкой style:StyleItem (cases/sheets.py:34-37).",
+    "impact": "P1",
+    "proposal": "data",
+    "target": "data/templates/style_values.json",
+    "data": [
+      "data/templates/style_values.json"
+    ],
+    "tests": [
+      "tests/test_sheets.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "style:StyleItem — не имя стиля, а вид шрифта: вариант может быть отвергнут платформой",
+    "reason": null,
+    "registry_id": "gen_template_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-028",
+    "direction": "bodies",
+    "owner": "G5",
+    "old": {
+      "path": "Core/scripts/build_sheet_vocabulary_sets.py",
+      "symbol": "SETS / build_set",
+      "lines": "30-145"
+    },
+    "new": {
+      "path": null,
+      "symbol": null
+    },
+    "status": "missing",
+    "capability": "наборы покрытия словаря макетов: standard-pictures, picture-codes, system-fonts",
+    "evidence": "старый собирает входы трёх наборов через new_set.py внешнего репозитория 1c-fixtures и зонд probe_vocab_gaps (build_sheet_vocabulary_sets.py:30-79); у нас наборов нет: gen sheets пишет один плоский набор (commands/gen.py:242-272), зонда словаря нет.",
+    "impact": "P2",
+    "proposal": "decide",
+    "target": "xgen/bodies/sheets.py",
+    "data": [],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не проверено: входы наборов строит внешний репозиторий 1c-fixtures, а GOAL §2 п.2 запрещает зависимость от него",
+    "estimate": "M",
+    "risks": "без наборов нельзя доказать полноту словаря макетов (F5)",
+    "reason": null,
+    "registry_id": "build_sheet_vocabulary_sets",
+    "depends_on": [
+      "G4-025"
+    ]
+  },
+  {
+    "id": "G4-030",
+    "direction": "docs",
+    "owner": "G4",
+    "old": {
+      "path": "PARITY.md",
+      "symbol": "§3 Генераторы вариантов",
+      "lines": "77-83"
+    },
+    "new": {
+      "path": "xgen/cases/nested.py",
+      "symbol": "tabular_attribute_specs"
+    },
+    "status": "partial",
+    "capability": "документ объявляет отсутствующими семь реализованных и подключённых генераторов",
+    "evidence": "PARITY.md:77-83 пишет «нет» семи возможностям: 77 nested.py:27, 78 standard.py:36, 79 standard.py:88, 80 nested.py:75, 81 eds.py:114, 82 predefined.py:14, 83 blocks.py:13; подключение — variants.py:307-315 и generate.py:225-228.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "PARITY.md",
+    "data": [
+      "PARITY.md"
+    ],
+    "tests": [],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "строка 76 (_form_for_property) в находку не входит: owns_forms=True не передаётся ни одним вызовом (variants.py:106-120, values.py:115-122) — см. G4.md §6",
+    "reason": null,
+    "registry_id": "gen_xdto_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-035",
+    "direction": "docs",
+    "owner": "G4",
+    "old": {
+      "path": "data/capabilities.json",
+      "symbol": "scripts: gen_eds_matrix / gen_attribute_matrix / gen_template_matrix",
+      "lines": null
+    },
+    "new": {
+      "path": "xgen/cases/eds.py",
+      "symbol": "specs"
+    },
+    "status": "partial",
+    "capability": "реестр переноса отстаёт от дерева: статус planned у реализованных возможностей",
+    "evidence": "data/capabilities.json: gen_eds_matrix, gen_attribute_matrix, gen_template_matrix — status planned (targets cases/eds, cases/attribute_matrix, bodies/sheets/matrix); при этом eds.specs вызывается из generate.py:254, children.specs из generate.py:204, cases/sheets.py — из commands/gen.py:248.",
+    "impact": "P2",
+    "proposal": "data",
+    "target": "data/capabilities.json",
+    "data": [
+      "data/capabilities.json"
+    ],
+    "tests": [
+      "tests/test_capabilities.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "реестр — вход теста test_capabilities.py: расхождение скрывает перенос от проверки",
+    "reason": null,
+    "registry_id": "gen_eds_matrix",
+    "depends_on": []
+  },
+  {
+    "id": "G4-036",
+    "direction": "eds",
+    "owner": "G4",
+    "old": {
+      "path": "Core/scripts/gen_eds_matrix.py",
+      "symbol": "build_table_variants (FieldList domain)",
+      "lines": "54-64"
+    },
+    "new": {
+      "path": "xgen/cases/eds.py",
+      "symbol": "specs (EDS_PATH_PROPS)"
+    },
+    "status": "partial",
+    "capability": "два различимых значения для свойств-путей EDS (KeyFields, InputByString, PresentationField и др.)",
+    "evidence": "старый строил домен свойств-путей из _table_field_paths — по одному пути на каждое поле таблицы (gen_eds_matrix.py:54-64, 83-85); у нас домен EDS_PATH_PROPS — заглушки «пусто» и «Field» (eds.py:126-133), после подстановки единого пути обе дают одинаковый XML (eds.py:203-213): 7 пар, 14 вариантов → 7 тел.",
+    "impact": "P2",
+    "proposal": "rewrite",
+    "target": "xgen/cases/eds.py",
+    "data": [],
+    "tests": [
+      "tests/test_eds.py"
+    ],
+    "platform_proof": false,
+    "rules_check": "не нарушает",
+    "estimate": "S",
+    "risks": "дубль тела искажает счёт покрытия: два варианта с разными именами проверяют одно состояние",
+    "reason": null,
+    "registry_id": "gen_eds_matrix",
+    "depends_on": []
+  }
+]

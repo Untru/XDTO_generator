@@ -1,0 +1,16 @@
+{
+  "kind": "IntegrationService",
+  "collection": "IntegrationServices",
+  "context": "integrationService",
+  "roles": [
+    [
+      "IntegrationServiceManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": [
+    "IntegrationServiceChannel"
+  ]
+}

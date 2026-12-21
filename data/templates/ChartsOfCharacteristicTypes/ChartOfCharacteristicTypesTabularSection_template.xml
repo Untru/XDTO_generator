@@ -1,0 +1,38 @@
+<TabularSection uuid="{{chartOfCharacteristicTypesTabularSection.uuid}}">
+	<InternalInfo>
+		{{#each chartOfCharacteristicTypesTabularSection.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	<Properties>
+		<Name>{{chartOfCharacteristicTypesTabularSection.name}}</Name>
+		<Synonym>
+			{{#each chartOfCharacteristicTypesTabularSection.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ToolTip/>
+		<FillChecking>DontCheck</FillChecking>
+		{{#if chartOfCharacteristicTypesTabularSection.standardAttributes}}
+		<StandardAttributes>
+			{{#each chartOfCharacteristicTypesTabularSection.standardAttributes}}
+			{{> ChartOfCharacteristicTypesStandardAttribute_template.xml}}
+			{{/each}}
+		</StandardAttributes>
+		{{/if}}
+		<Use>ForItem</Use>
+		<LineNumberLength>9</LineNumberLength>
+	</Properties>
+	<ChildObjects>
+		{{#each chartOfCharacteristicTypesTabularSection.attributes}}
+		{{> ChartOfCharacteristicTypesTabularSectionAttribute_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</TabularSection>

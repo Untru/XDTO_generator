@@ -1,0 +1,671 @@
+"""Проверка пары нативной платформой: `/CompareCfg` и сверка с дельтой."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+from ..errors import XgenError
+from ..platform import designer
+from ..platform import ibcmd as platform
+from ..progress import stage
+from ..proof import digest
+
+
+class PairVerifyError(XgenError):
+    """Платформа не подтвердила заявленную дельту."""
+
+
+def _load_tree(ibcmd, designer_exe, work: Path, tree) -> None:
+    """Загрузить XML-дерево в ИБ (см. `platform.load`)."""
+    from ..platform import load
+
+    ok, output = load.load_tree(ibcmd, designer_exe, work, tree)
+    if not ok:
+        raise PairVerifyError("импорт %s: %s"
+                              % (tree, platform.first_error(output)))
+
+
+def build_cf(ibcmd, work: Path, tree: Path, cf: Path,
+             designer_exe=None) -> Path:
+    """Собрать `.cf` из дерева: создание ИБ + сохранение конфигурации."""
+    work = Path(work)
+    with stage("импорт %s" % Path(tree).name):
+        _load_tree(ibcmd, designer_exe, work, tree)
+    database = work / "ib"
+    with stage("сборка %s" % Path(cf).name):
+        ok, output = platform.save_config(ibcmd, work, database, cf)
+        if not ok:
+            raise PairVerifyError("сохранение .cf: %s"
+                                  % platform.first_error(output))
+    return Path(cf)
+
+
+def check_report(document: dict, report: dict) -> dict:
+    """В отчёте должен быть ровно заявленный объект и хотя бы одно свойство."""
+    expected = document["object"]
+    objects = list(report.get("objects", []))
+    root = report.get("configuration")
+    if isinstance(root, dict) and root.get("name") == expected["name"]:
+        objects.append(root)
+    changed = [item for item in objects
+               if item["name"] == expected["name"]
+               and item["state"] == "changed"]
+    if len(changed) != 1:
+        raise PairVerifyError(
+            "ожидался один изменённый объект %s, найдено %d"
+            % (expected["name"], len(changed)))
+    if not changed[0]["properties"]:
+        raise PairVerifyError("у объекта нет изменённых свойств в отчёте")
+    others = [item for item in report["objects"]
+              if item["name"] != expected["name"]]
+    if others:
+        raise PairVerifyError("лишние объекты в отчёте: %s"
+                              % ", ".join(item["full_name"] for item in others[:3]))
+    return {
+        "object": changed[0]["full_name"],
+        "kind": changed[0]["kind"],
+        "properties": changed[0]["properties"],
+    }
+
+
+def keep_cf(work: Path, target: Path) -> dict:
+    """Перенести `.cf` обеих сторон из рабочего каталога в набор.
+
+    `shutil.move` на том же томе — переименование (мгновенно); копирование
+    остаётся только при переходе между дисками (например, RAM → HDD).
+    """
+    work = Path(work)
+    target = Path(target)
+    target.mkdir(parents=True, exist_ok=True)
+    result = {}
+    for side in ("left", "right"):
+        source = work / ("%s.cf" % side)
+        if source.is_file():
+            destination = target / ("%s.cf" % side)
+            if destination.exists():
+                destination.unlink()
+            shutil.move(str(source), str(destination))
+            result[side] = destination.name
+    return result
+
+
+def keep_platform(work: Path, target: Path) -> dict:
+    """Перенести платформенные экспорты `left_platform`/`right_platform`.
+
+    Каталог — единица переноса: на одном томе это rename каталога, а не
+    ~20 тыс. отдельных `copy2`, которые занимали больше двух минут.
+    """
+    work = Path(work)
+    target = Path(target)
+    result = {}
+    for side in ("left", "right"):
+        source = work / ("%s_platform" % side)
+        if source.is_dir():
+            destination = target / ("%s_platform" % side)
+            if destination.exists():
+                shutil.rmtree(destination)
+            shutil.move(str(source), str(destination))
+            result[side] = destination.name
+    return result
+
+
+NORMALIZATION_IGNORED = ("ConfigDumpInfo.xml", "WSDefinition.xml")
+
+
+def compare_platform(input_tree: Path, platform_tree: Path) -> dict:
+    """Сравнить вход нашего генератора и платформенный re-export."""
+    input_files = digest.tree_files(Path(input_tree))
+    platform_files = digest.tree_files(Path(platform_tree))
+
+    def key(path: str) -> bool:
+        return not path.endswith(NORMALIZATION_IGNORED)
+
+    first = {path: data for path, data in input_files.items() if key(path)}
+    second = {path: data for path, data in platform_files.items() if key(path)}
+    only_input = sorted(set(first) - set(second))
+    only_platform = sorted(set(second) - set(first))
+    different = sorted(path for path in set(first) & set(second)
+                       if first[path] != second[path])
+    return {
+        "only_input": only_input,
+        "only_platform": only_platform,
+        "different": different,
+        "clean": not (only_input or only_platform or different),
+    }
+
+
+
+def compare_sides(ibcmd, designer_exe, left_tree, right_tree, work, *,
+                  mapping: str = "ByObjectIDs",
+                  report_name: str = "compare.report.txt",
+                  report_type: str = "Brief",
+                  language: str | None = None) -> dict:
+    """Собрать `.cf` правой стороны и сравнить с левой (`/CompareCfg`)."""
+    work = Path(work)
+    right_work = work / "right"
+    right_cf = work / "right.cf"
+    with stage("right: импорт XML в ИБ"):
+        _load_tree(ibcmd, designer_exe, right_work, Path(right_tree))
+    with stage("right: сборка right.cf"):
+        ok, output = platform.save_config(
+            ibcmd, right_work, right_work / "ib", right_cf)
+        if not ok:
+            raise PairVerifyError("сохранение right.cf: %s"
+                                  % platform.first_error(output))
+    main_work = work / "main"
+    main_ib = main_work / "ib"
+    with stage("left: импорт XML в ИБ"):
+        _load_tree(ibcmd, designer_exe, main_work, Path(left_tree))
+    with stage("left: сборка left.cf"):
+        left_cf = work / "left.cf"
+        ok, output = platform.save_config(ibcmd, main_work, main_ib, left_cf)
+        if not ok:
+            raise PairVerifyError("сохранение left.cf: %s"
+                                  % platform.first_error(output))
+    with stage("left: выгрузка left_platform"):
+        ok, output = platform.export_config(
+            ibcmd, main_work, main_ib, work / "left_platform")
+        if not ok:
+            raise PairVerifyError("экспорт left_platform: %s"
+                                  % platform.first_error(output))
+    with stage("right: выгрузка right_platform"):
+        ok, output = platform.export_config(
+            ibcmd, right_work, right_work / "ib", work / "right_platform")
+        if not ok:
+            raise PairVerifyError("экспорт right_platform: %s"
+                                  % platform.first_error(output))
+    with stage("/CompareCfg"):
+        return designer.compare_cfg(
+            designer_exe, work / "designer", main_ib, right_cf,
+            work / report_name, mapping=mapping, report_type=report_type,
+            language=language)
+
+
+def _sides_with_retry(ibcmd, designer_exe, left_tree, right_tree, work, *,
+                      mapping: str, report_type: str,
+                      language: str | None = None,
+                      attempts: int = 3) -> dict:
+    """`/CompareCfg` с повторами на сбой процесса `ibcmd`.
+
+    Если импорт упал без `[ERROR]` в выводе (процесс завершился сам),
+    это флап платформы, а не отказ данных: повторяем, сохраняя лог
+    каждой попытки рядом с рабочим каталогом.
+    """
+    work = Path(work)
+    for attempt in range(1, attempts + 1):
+        try:
+            return compare_sides(ibcmd, designer_exe, left_tree, right_tree,
+                                 work, mapping=mapping,
+                                 report_type=report_type,
+                                 language=language)
+        except PairVerifyError as error:
+            text = str(error)
+            # Таймаут — не флап: повторять бессмысленно, зависший импорт
+            # снова займёт всё время.
+            if "[ERROR]" in text or "timeout" in text.lower() \
+                    or attempt == attempts:
+                raise
+            import time
+
+            for refusal in work.rglob("refusals.jsonl"):
+                target = work.parent / ("%s.attempt%d.jsonl"
+                                        % (work.name, attempt))
+                shutil.copy2(refusal, target)
+            shutil.rmtree(work, ignore_errors=True)
+            work.mkdir(parents=True, exist_ok=True)
+            time.sleep(3)
+    raise PairVerifyError("сравнение не выполнено")
+
+
+def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
+           xml_version: str, mapping: str = "ByObjectIDs",
+           report_type: str = "Brief", language: str | None = None) -> dict:
+    """Собрать `.cf` обеих сторон и прогнать `/CompareCfg`."""
+    pair_dir = Path(pair_dir)
+    work = Path(work).resolve()
+    if work.exists():
+
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    document = json.loads((pair_dir / "pair.json").read_text(encoding="utf-8"))
+
+    report = _sides_with_retry(ibcmd, designer_exe, pair_dir / "left",
+                               pair_dir / "right", work, mapping=mapping,
+                               report_type=report_type, language=language)
+    checked = check_report(document, report)
+    cf = keep_cf(work, pair_dir)
+    platform_dirs = keep_platform(work, pair_dir)
+    normalization = {
+        side: compare_platform(pair_dir / side, pair_dir / ("%s_platform" % side))
+        for side in ("left", "right")
+        if (pair_dir / ("%s_platform" % side)).is_dir()
+    }
+    clean = all(item["clean"] for item in normalization.values())
+    status = "platform_proven" if clean else "platform_normalized"
+    (pair_dir / "normalization.json").write_text(
+        json.dumps({"schema_version": 1, "kind": "pair-normalization",
+                    "sides": normalization, "clean": clean},
+                   ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    result = {
+        "schema_version": 1,
+        "kind": "pair",
+        "set": document["case"],
+        "object": document["object"],
+        "delta": document["delta"],
+        "cf": cf,
+        "platform": platform_dirs,
+        "normalization": normalization,
+        "evidence": {
+            "status": status,
+            "platform_version": platform_version,
+            "source_version": xml_version,
+            "mapping": mapping,
+            "report_type": report_type,
+            "rounds": "left cf + right cf -> /CompareCfg (read-only)",
+        },
+        "compare": checked,
+        "report": report,
+    }
+    (pair_dir / "compare.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def report_leaves(properties: list[dict]) -> list[dict]:
+    """Листья дерева свойств отчёта: у них нет вложенных потомков.
+
+    `Brief` даёт один уровень — листья совпадают со свойствами. `Full`
+    вкладывает реквизиты и значения, поэтому «изменено ровно одно свойство»
+    проверяется по листьям, а не по всем строкам.
+    """
+    leaves = []
+    for index, item in enumerate(properties):
+        depth = item.get("depth", 0)
+        is_leaf = True
+        for later in properties[index + 1:]:
+            later_depth = later.get("depth", 0)
+            if later_depth <= depth:
+                break
+            is_leaf = False
+        if is_leaf:
+            leaves.append(item)
+    return leaves
+
+
+def platform_delta_table() -> dict:
+    """Разрешённые платформенные дельты: (вид, свойство) → [RU-имена].
+
+    Зависимые свойства платформа меняет вместе с проверяемым (например,
+    значение заполнения общего реквизита зависит от типа). Факт фиксируется
+    в данных с причиной, а не угадывается в коде.
+    """
+    from .. import paths
+
+    path = paths.DATA / "pairs" / "platform_delta.json"
+    if not path.is_file():
+        return {}
+    document = json.loads(path.read_text(encoding="utf-8"))
+    return {(item["kind"], item["property"]): item.get("extra") or []
+            for item in document.get("cases") or []}
+
+
+def _leaves_by_name(leaves) -> list[str]:
+    names = []
+    for leaf in leaves:
+        if leaf["name"] not in names:
+            names.append(leaf["name"])
+    return names
+
+
+def check_matrix(document: dict, report: dict,
+                 platform=None) -> dict:
+    """Отчёт `/CompareCfg` обязан перечислить ровно кейсы матрицы."""
+    cases = document["cases"]
+    expected = {item["name"]: item["property"] for item in cases}
+    equal = {item["name"] for item in cases
+             if item.get("expected") == "equal"}
+    # Тело (графическая схема, стиль, агрегаты) платформа показывает не
+    # свойством, а отдельным разделом отчёта. Для таких кейсов достаточно
+    # факта `changed`: файлы уже сравнены при сборке пары.
+    body_cases = {item["name"] for item in cases
+                  if item.get("family") == "body" or item.get("form")}
+    # Дочерний кейс печатается двумя объектами: сам владелец без свойств и
+    # вложенный ребёнок (`Справочник.X.Реквизит.Y`) с одним свойством.
+    child_cases = {item["name"]: item for item in cases
+                   if item.get("family") == "child"}
+    property_children = {key: item for key, item in child_cases.items()
+                         if not item["child"].get("mode")}
+    presence_children = {key: item for key, item in child_cases.items()
+                         if item["child"].get("mode")}
+
+    def match_child(item, source: dict) -> dict | None:
+        name = item.get("name") or ""
+        full = item.get("full_name") or ""
+        for parent, case in source.items():
+            if case["child"]["name"] == name and parent in full:
+                return case
+        return None
+
+    def match_added(item) -> dict | None:
+        name = item.get("name") or ""
+        full = item.get("full_name") or ""
+        for parent, case in presence_children.items():
+            if case["child"].get("added_name") == name and parent in full:
+                return case
+        return None
+
+    def stored_child(side: str, parent: str, name: str) -> bool:
+        """Есть ли ребёнок у конкретного объекта в обратной выгрузке."""
+        if not platform or side not in platform:
+            return False
+        root = Path(platform[side])
+        if not root.is_dir():
+            return False
+        marker = "<Name>%s</Name>" % name
+        for path in root.rglob("*.xml"):
+            # Только файлы этого объекта (или его каталог для внешних
+            # детей), иначе одноимённый ребёнок другого кейса даст
+            # ложное подтверждение.
+            if path.stem != parent and parent not in path.parts:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8-sig", errors="ignore")
+            except OSError:
+                continue
+            if marker in text:
+                return True
+        return False
+
+    def raw_child_line(parent: str, child: str) -> str | None:
+        """Строка отчёта про вложенного ребёнка — когда лист не выведен."""
+        raw = report.get("raw") or ""
+        for line in raw.splitlines():
+            stripped = line.rstrip()
+            if parent not in stripped or not stripped.endswith("." + child):
+                continue
+            if any(mark in stripped for mark in ("***", "<--", "-->", "<---")):
+                return stripped
+        return None
+
+    changed_all = [item for item in report.get("objects", [])
+                   if item["state"] == "changed"]
+    # Платформа помечает «changed» и производные типы объекта (Объект,
+    # Ссылка, Выборка, Список) без единого свойства: это не дельта
+    # матрицы. У ожидаемого кейса свойств быть обязано, иначе теряется
+    # сам смысл проверки.
+    from ..cases import helpers as helper_cases
+
+    helper_names = {ref.split(".", 1)[-1]
+                    for ref in helper_cases.ref_names()}
+    changed, changed_children, added_children, ignored = [], [], [], []
+    for item in changed_all:
+        leaves = report_leaves(item["properties"])
+        name = item["name"]
+        # Служебные объекты могут отличаться только в паре `WriteMode`
+        # (регистратор есть на стороне RecorderSubordinate).
+        if name in helper_names:
+            ignored.append(item["full_name"])
+            continue
+        # Форма — отдельный объект в отчёте, но для матрицы это часть
+        # свойства-ссылки (`Default*Form`), а не самостоятельный кейс.
+        if name not in expected and ".Форма." in (item.get("full_name") or ""):
+            ignored.append(item["full_name"])
+            continue
+        if name in body_cases:
+            changed.append((item, leaves))
+            continue
+        child = match_child(item, property_children)
+        if child is not None:
+            names = _leaves_by_name(leaves)
+            if not names and not child["child"].get("eds") \
+                    and raw_child_line(child["name"],
+                                       child["child"]["name"]) is None:
+                raise PairVerifyError(
+                    "у ребёнка %s нет изменённых свойств"
+                    % item["full_name"])
+            # У ребёнка платформа может показать зависимые свойства
+            # (смена типа тянет значение заполнения): принимаем все листья,
+            # первый считаем проверяемым. Если лист не выведен, факт
+            # изменения подтверждает строка отчёта (raw_child_line).
+            changed_children.append((item, names, child))
+            continue
+        if name in child_cases:
+            if leaves:
+                raise PairVerifyError(
+                    "у корня %s есть свойства, ожидался только ребёнок"
+                    % item["full_name"])
+            changed.append((item, leaves))
+            continue
+        if leaves:
+            changed.append((item, leaves))
+            continue
+        if name in expected:
+            # Регистр может встретиться второй раз как движение документа-
+            # помощника: у этой записи свойств нет, у корневой — есть.
+            if any(other["name"] == name
+                   and report_leaves(other["properties"])
+                   for other in changed_all):
+                ignored.append(item["full_name"])
+                continue
+            raise PairVerifyError(
+                "у кейса %s нет изменённых свойств" % item["full_name"])
+        ignored.append(item["full_name"])
+    for item in report.get("objects", []):
+        if item["state"] not in ("only_in_second", "only_in_first"):
+            continue
+        case = match_added(item)
+        if case is None:
+            continue
+        added_children.append((item, case))
+    names = {item["name"] for item, _ in changed}
+    missing = sorted(set(expected) - names - equal)
+    done_children = {case["name"] for _, _, case in changed_children}
+    missing_children = sorted(set(property_children) - done_children)
+    done_added = {case["name"] for _, case in added_children}
+    missing_added = sorted(set(presence_children) - done_added)
+    # Парсер отчёта может не увидеть вложенного ребёнка (сложная
+    # вложенность). Тогда подтверждаем кейс по строке исходного отчёта.
+    for parent in list(missing_children):
+        case = property_children[parent]
+        line = raw_child_line(parent, case["child"]["name"])
+        if line is None:
+            continue
+        missing_children.remove(parent)
+        done_children.add(parent)
+        record = {"full_name": "%s.%s" % (parent, case["child"]["name"]),
+                  "name": case["child"]["name"], "state": "changed"}
+        changed_children.append((record, [], case))
+    for parent in list(missing_added):
+        case = presence_children[parent]
+        added = case["child"]["added_name"]
+        line = raw_child_line(parent, added)
+        confirmed = (line is not None
+                     and any(mark in line for mark in ("<--", "-->",
+                                                       "<---")))
+        # Платформа иногда не печатает добавление ребёнка в отчёте, но
+        # сохраняет его в выгрузке: тогда доказательство — файловый факт.
+        if not confirmed:
+            confirmed = (stored_child("right", parent, added)
+                         and not stored_child("left", parent, added))
+        if not confirmed:
+            continue
+        missing_added.remove(parent)
+        done_added.add(parent)
+        record = {"full_name": "%s.%s" % (parent,
+                                          case["child"]["added_name"]),
+                  "name": case["child"]["added_name"],
+                  "state": "only_in_second"}
+        added_children.append((record, case))
+    # Корень presence-кейса платформа может не помечать: добавление
+    # ребёнка уже подтверждено отчётом или выгрузкой.
+    implicit_roots = done_added - names
+    missing = [name for name in missing if name not in implicit_roots]
+    # Смена TemplateType печатается группой «Тип макетов различается», без
+    # отдельного объекта кейса.
+    template_names = {item["name"] for item in cases
+                      if item.get("property") == "Template.TemplateType"}
+    implicit_templates = set()
+    if "Тип макетов различается" in (report.get("raw") or ""):
+        implicit_templates = set(missing) & template_names
+        missing = [name for name in missing if name not in implicit_templates]
+        ignored.extend("Template.TemplateType:%s" % name
+                       for name in implicit_templates)
+    extra = sorted(names - set(expected))
+    if missing or extra or missing_children or missing_added:
+        raise PairVerifyError(
+            "набор изменённых объектов не совпал: нет [%s], лишние [%s], "
+            "дети без изменений [%s], дети без добавления [%s]"
+            % (", ".join(missing[:3]), ", ".join(extra[:3]),
+               ", ".join(missing_children[:3]),
+               ", ".join(missing_added[:3])))
+    changed_equal = sorted(equal & names)
+    if changed_equal:
+        raise PairVerifyError("кейсы, ожидаемые равными, изменились: %s"
+                              % ", ".join(changed_equal[:3]))
+    expected_count = (len(expected) - len(equal) + len(property_children)
+                      + len(presence_children) - len(implicit_roots)
+                      - len(implicit_templates))
+    actual_count = len(changed) + len(changed_children) + len(added_children)
+    if actual_count != expected_count:
+        raise PairVerifyError("объектов в отчёте %d, ожидалось %d"
+                              % (actual_count, expected_count))
+    # Один вариант — одно свойство: если платформа нашла больше, генератор
+    # изменил лишнее, и результат уже проверяет не то, что заявлено.
+    # `Full` вкладывает реквизиты и значения, поэтому считаем листья.
+    # Одно свойство может печататься несколько раз (списки, повторы) —
+    # сравниваем по множеству имён, а не по строкам.
+    table = platform_delta_table()
+    kind = document.get("kind")
+    multi, deltas, properties = [], [], []
+    for item, leaves in changed:
+        if item["name"] in body_cases or item["name"] in child_cases:
+            continue
+        names = _leaves_by_name(leaves)
+        case_kind = None
+        for case in cases:
+            if case["name"] == item["name"]:
+                case_kind = case.get("case_kind")
+                break
+        allowed = table.get((case_kind or kind,
+                             expected[item["name"]]), [])
+        rest = [name for name in names if name not in allowed]
+        extra = [name for name in names if name in allowed]
+        if len(rest) != 1:
+            multi.append(item["full_name"])
+            continue
+        properties.append({"object": item["full_name"],
+                           "property": rest[0]})
+        if extra:
+            deltas.append({"object": item["full_name"],
+                           "property": rest[0], "extra": extra,
+                           "reason": "зависимое свойство платформы"})
+    for item, leaves, case in changed_children:
+        properties.append({"object": item["full_name"],
+                           "property": (leaves[0] if leaves
+                                        else case["child"].get("property")),
+                           "extra": leaves[1:],
+                           "child": case["child"]})
+    if multi:
+        raise PairVerifyError("у объекта не одно свойство: %s"
+                              % ", ".join(multi[:3]))
+    changed_names = {item["name"] for item in report.get("objects", [])
+                     if item["state"] == "changed"}
+    unchanged = [item["full_name"] for item in report.get("objects", [])
+                 if item["state"] != "changed" and item["name"] in expected
+                 and item["name"] not in changed_names
+                 and item["name"] not in equal]
+    if unchanged:
+        raise PairVerifyError("кейсы без изменений: %s"
+                              % ", ".join(unchanged[:3]))
+    return {"objects": actual_count,
+            "ignored": ignored,
+            "platform_equal": sorted(equal),
+            "platform_delta": deltas,
+            "properties": properties}
+
+
+def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
+                  xml_version: str, mapping: str = "ByObjectIDs",
+                  report_type: str = "Brief", language: str | None = None) -> dict:
+    """Проверить парную матрицу вида одним `/CompareCfg`."""
+    from ..pair import matrix as pair_matrix
+
+    set_dir = Path(set_dir)
+    work = Path(work).resolve()
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    document = pair_matrix.read(set_dir / "pairs.json")
+    report = _sides_with_retry(ibcmd, designer_exe, set_dir / "left",
+                               set_dir / "right", work, mapping=mapping,
+                               report_type=report_type, language=language)
+    with stage("копирование .cf в набор"):
+        cf = keep_cf(work, set_dir)
+    with stage("копирование платформенных выгрузок"):
+        platform_dirs = keep_platform(work, set_dir)
+    platform_roots = {side: set_dir / name
+                      for side, name in platform_dirs.items()}
+    with stage("сверка отчёта /CompareCfg"):
+        checked = check_matrix(document, report, platform=platform_roots)
+    with stage("сравнение XML с платформенной выгрузкой"):
+        normalization = {
+            side: compare_platform(set_dir / side,
+                                   set_dir / ("%s_platform" % side))
+            for side in ("left", "right")
+            if (set_dir / ("%s_platform" % side)).is_dir()
+        }
+    clean = all(item["clean"] for item in normalization.values())
+    status = "platform_proven" if clean else "platform_normalized"
+    (set_dir / "normalization.json").write_text(
+        json.dumps({"schema_version": 1, "kind": "pair-normalization",
+                    "sides": normalization, "clean": clean},
+                   ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    result = {
+        "schema_version": 1,
+        "kind": "pair-matrix",
+        "set": document["kind"],
+        "objects": document["objects"],
+        "excluded": len(document.get("excluded") or []),
+        "cf": cf,
+        "platform": platform_dirs,
+        "normalization": normalization,
+        "delta": [{"file": item["file"], "xml_path": item["xml_path"],
+                   "left": item["left"], "right": item["right"]}
+                  for item in document["cases"]],
+        "evidence": {
+            "status": status,
+            "platform_version": platform_version,
+            "source_version": xml_version,
+            "mapping": mapping,
+            "report_type": report_type,
+            "rounds": "left cf + right cf -> /CompareCfg (read-only)",
+        },
+        "compare": checked,
+        "report": report,
+    }
+    (set_dir / "compare.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    # Сырой отчёт и манифест — часть набора, а не только рабочего каталога.
+    report_file = work / "compare.report.txt"
+    if report_file.is_file():
+        shutil.copy2(report_file, set_dir / "compare.report.txt")
+    from ..proof import manifest as evidence
+
+    evidence.write(set_dir / "manifest.json", {
+        "schema_version": 1,
+        "kind": "pair_matrix",
+        "set": set_dir.name,
+        "evidence": result["evidence"],
+        "objects": result["objects"],
+        "excluded": result["excluded"],
+        "compare": "compare.json",
+        "cf": result.get("cf") or {},
+        "platform": result.get("platform") or {},
+        "normalization": result.get("normalization") or {},
+    })
+    return result

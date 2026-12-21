@@ -1,0 +1,11 @@
+{
+  "kind": "BusinessProcess",
+  "name": "БизнесПроцессШаблон",
+  "synonym": "Бизнес-процесс из шаблона",
+  "attributes": [
+    {
+      "name": "Реквизит1",
+      "length": 10
+    }
+  ]
+}

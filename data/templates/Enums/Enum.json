@@ -1,0 +1,31 @@
+{
+  "kind": "Enum",
+  "collection": "Enums",
+  "context": "enum",
+  "roles": [
+    [
+      "EnumRef",
+      "Ref"
+    ],
+    [
+      "EnumManager",
+      "Manager"
+    ],
+    [
+      "EnumList",
+      "List"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [
+    {
+      "name": "Order",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "Role",
+  "collection": "Roles",
+  "context": "role",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

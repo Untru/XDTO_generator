@@ -1,0 +1,5 @@
+<StandardTabularSections>
+	{{#each chartOfCalculationTypes.standardTabularSections}}
+	{{> StandardTabularSection_template.xml}}
+	{{/each}}
+</StandardTabularSections>

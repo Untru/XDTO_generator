@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "kind": "WebSocketClient",
+  "collection": "WebSocketClients",
+  "source": {
+    "platform_version": "bin",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+Synonym+Comment",
+  "requires": [],
+  "properties": [
+    {
+      "name": "Predefined",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "AutoConnect",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ServerURL",
+      "form": "empty"
+    },
+    {
+      "name": "User",
+      "form": "empty"
+    },
+    {
+      "name": "Password",
+      "form": "empty"
+    },
+    {
+      "name": "Headers",
+      "form": "empty"
+    },
+    {
+      "name": "UseOSProxy",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "UseOSAuthentication",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Timeout",
+      "form": "text",
+      "value": "30"
+    }
+  ],
+  "children": [],
+  "refused": null,
+  "authoritative": true
+}

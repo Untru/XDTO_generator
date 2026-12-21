@@ -1,0 +1,70 @@
+{
+  "kind": "Catalog",
+  "collection": "Catalogs",
+  "context": "catalog",
+  "roles": [
+    [
+      "CatalogObject",
+      "Object"
+    ],
+    [
+      "CatalogRef",
+      "Ref"
+    ],
+    [
+      "CatalogSelection",
+      "Selection"
+    ],
+    [
+      "CatalogList",
+      "List"
+    ],
+    [
+      "CatalogManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "CatalogTabularSection",
+    "CatalogTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "PredefinedDataName",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Predefined",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "IsFolder",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Owner",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Parent",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Description",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Code",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

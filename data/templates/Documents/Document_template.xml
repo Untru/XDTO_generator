@@ -1,0 +1,105 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.20">
+	<Document uuid="{{document.uuid}}">
+		<InternalInfo>
+			{{#each document.generatedTypes}}
+			<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+				<xr:TypeId>{{this.typeId}}</xr:TypeId>
+				<xr:ValueId>{{this.valueId}}</xr:ValueId>
+			</xr:GeneratedType>
+			{{/each}}
+		</InternalInfo>
+		<Properties>
+			<Name>{{document.name}}</Name>
+			<Synonym>
+				{{#each document.synonym}}
+				<v8:item>
+					<v8:lang>{{this.lang}}</v8:lang>
+					<v8:content>{{this.content}}</v8:content>
+				</v8:item>
+				{{/each}}
+			</Synonym>
+			<Comment/>
+			<UseStandardCommands>true</UseStandardCommands>
+			<Numerator>{{document.numerator}}</Numerator>
+			<NumberType>String</NumberType>
+			<NumberLength>9</NumberLength>
+			<NumberAllowedLength>Variable</NumberAllowedLength>
+			<NumberPeriodicity>Nonperiodical</NumberPeriodicity>
+			<CheckUnique>true</CheckUnique>
+			<Autonumbering>true</Autonumbering>
+			{{#if document.standardAttributes}}
+			<StandardAttributes>
+				{{#each document.standardAttributes}}
+				{{> DocumentStandardAttribute_template.xml}}
+				{{/each}}
+			</StandardAttributes>
+			{{/if}}
+			<Characteristics/>
+			<BasedOn>
+				{{#each document.basedOn}}
+				<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
+				{{/each}}
+			</BasedOn>
+			<InputByString>
+				<xr:Field>Document.{{document.name}}.StandardAttribute.Number</xr:Field>
+			</InputByString>
+			<CreateOnInput>Use</CreateOnInput>
+			<SearchStringModeOnInputByString>Begin</SearchStringModeOnInputByString>
+			<FullTextSearchOnInputByString>DontUse</FullTextSearchOnInputByString>
+			<ChoiceDataGetModeOnInputByString>Directly</ChoiceDataGetModeOnInputByString>
+			<DefaultObjectForm>{{document.defaultObjectForm}}</DefaultObjectForm>
+			<DefaultListForm>{{document.defaultListForm}}</DefaultListForm>
+			<DefaultChoiceForm>{{document.defaultChoiceForm}}</DefaultChoiceForm>
+			<AuxiliaryObjectForm>{{document.auxiliaryObjectForm}}</AuxiliaryObjectForm>
+			<AuxiliaryListForm>{{document.auxiliaryListForm}}</AuxiliaryListForm>
+			<AuxiliaryChoiceForm>{{document.auxiliaryChoiceForm}}</AuxiliaryChoiceForm>
+			<Posting>Allow</Posting>
+			<RealTimePosting>Allow</RealTimePosting>
+			<RegisterRecordsDeletion>AutoDeleteOnUnpost</RegisterRecordsDeletion>
+			<RegisterRecordsWritingOnPost>WriteSelected</RegisterRecordsWritingOnPost>
+			<SequenceFilling>AutoFill</SequenceFilling>
+			<RegisterRecords>
+				{{#each document.registerRecords}}
+				<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
+				{{/each}}
+			</RegisterRecords>
+			<PostInPrivilegedMode>true</PostInPrivilegedMode>
+			<UnpostInPrivilegedMode>true</UnpostInPrivilegedMode>
+			<IncludeHelpInContents>false</IncludeHelpInContents>
+			<DataLockFields>
+				{{#each document.dataLockFields}}
+				<xr:Field>{{this}}</xr:Field>
+				{{/each}}
+			</DataLockFields>
+			<DataLockControlMode>Managed</DataLockControlMode>
+			<FullTextSearch>Use</FullTextSearch>
+			<ObjectPresentation/>
+			<ExtendedObjectPresentation/>
+			<ListPresentation/>
+			<ExtendedListPresentation/>
+			<Explanation/>
+			<ChoiceHistoryOnInput>Auto</ChoiceHistoryOnInput>
+			<DataHistory>DontUse</DataHistory>
+			<UpdateDataHistoryImmediatelyAfterWrite>false</UpdateDataHistoryImmediatelyAfterWrite>
+			<ExecuteAfterWriteDataHistoryVersionProcessing>false</ExecuteAfterWriteDataHistoryVersionProcessing>
+		</Properties>
+		<ChildObjects>
+			{{#each document.attributes}}
+			{{> DocumentAttribute_template.xml}}
+			{{/each}}
+			{{#each document.forms}}
+			<Form>{{this.name}}</Form>
+			{{/each}}
+			{{#each document.tabularSections}}
+			{{> DocumentTabularSection_template.xml}}
+			{{/each}}
+			{{#each document.templates}}
+			<Template>{{this.name}}</Template>
+			{{/each}}
+			{{#each document.commands}}
+			{{> Command_template.xml}}
+			{{/each}}
+		</ChildObjects>
+	</Document>
+</MetaDataObject>

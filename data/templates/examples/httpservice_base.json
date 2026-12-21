@@ -1,0 +1,17 @@
+{
+  "kind": "HTTPService",
+  "name": "HTTPСервисМатрица",
+  "urlTemplates": [
+    {
+      "name": "Шаблон1",
+      "template": "/template1",
+      "methods": [
+        {
+          "name": "Метод1",
+          "httpMethod": "POST",
+          "handler": "Метод1"
+        }
+      ]
+    }
+  ]
+}

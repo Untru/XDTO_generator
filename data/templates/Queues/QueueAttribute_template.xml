@@ -1,0 +1,17 @@
+<Attribute uuid="{{queueAttribute.uuid}}">
+	<Properties>
+		<Name>{{queueAttribute.name}}</Name>
+		<Synonym>
+			{{#each queueAttribute.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Type>
+			{{{queueAttribute.type}}}
+		</Type>
+	</Properties>
+</Attribute>

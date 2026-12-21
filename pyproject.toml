@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xgen"
+version = "0.1.0"
+description = "Генератор метаданных 1С из XDTO-модели и ресурсов платформы"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+sheets = ["openpyxl", "PIL"]
+
+[tool.setuptools]
+packages = ["xgen"]
+
+[tool.setuptools.package-data]
+xgen = []

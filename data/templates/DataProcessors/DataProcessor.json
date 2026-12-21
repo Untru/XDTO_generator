@@ -1,0 +1,21 @@
+{
+  "kind": "DataProcessor",
+  "collection": "DataProcessors",
+  "context": "dataProcessor",
+  "roles": [
+    [
+      "DataProcessorObject",
+      "Object"
+    ],
+    [
+      "DataProcessorManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "DataProcessorTabularSection",
+    "DataProcessorTabularSectionRow"
+  ],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

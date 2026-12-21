@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "kind": "CommonForm",
+  "collection": "CommonForms",
+  "authoritative": true,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+Synonym+Comment",
+  "requires": [],
+  "properties": [
+    {
+      "name": "FormType",
+      "form": "text",
+      "value": "Ordinary"
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "UsePurposes",
+      "form": "structured"
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "ExtendedPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "Explanation",
+      "form": "empty"
+    }
+  ],
+  "children": [],
+  "refused": null
+}

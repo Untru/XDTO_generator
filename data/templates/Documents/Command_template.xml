@@ -1,0 +1,36 @@
+<!--
+Фрагмент шаблона: команда документа.
+Вставляется inline в <ChildObjects> документа (Documents\<Имя>.xml),
+последним среди детей — после Attribute/Form/TabularSection/Template.
+
+Источник формы: TestData\TEST123\Команда 1\XML\Documents\Документ1.xml.
+Модуль команды — asset, вне шаблона:
+Documents\<ИмяДокумента>\Commands\<ИмяКоманды>\Ext\CommandModule.bsl
+
+{{command.group}}            — ссылка на группу команд: CommandGroup.<Имя> или пусто.
+{{{command.commandParameterType}}} — XML-фрагмент <CommandParameterType> (тип или пусто).
+Внимание: имя OnMainServerUnavalableBehavior сохранено с орфографией платформы.
+-->
+<Command uuid="{{command.uuid}}">
+	<Properties>
+		<Name>{{command.name}}</Name>
+		<Synonym>
+			{{#each command.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Group>{{command.group}}</Group>
+		<CommandParameterType>{{{command.commandParameterType}}}</CommandParameterType>
+		<ParameterUseMode>Single</ParameterUseMode>
+		<ModifiesData>false</ModifiesData>
+		<Representation>Auto</Representation>
+		<ToolTip/>
+		<Picture/>
+		<Shortcut/>
+		<OnMainServerUnavalableBehavior>Auto</OnMainServerUnavalableBehavior>
+	</Properties>
+</Command>

@@ -1,0 +1,58 @@
+{
+  "8.3.26.1498": {
+    "xml": "2.19",
+    "status": "proven",
+    "kinds": 47,
+    "removed_kinds": [
+      "<WebSocketClient>WebSocketClient_50f58ecab6735c01b31900f7ec86ffe3</WebSocketClient>"
+    ],
+    "replaced": 81,
+    "normalization": {
+      "only_input": 0,
+      "only_platform": 0,
+      "different": 0
+    }
+  },
+  "8.3.27.2214": {
+    "xml": "2.20",
+    "status": "proven",
+    "kinds": 48,
+    "removed_kinds": [],
+    "replaced": 0,
+    "normalization": {
+      "only_input": 0,
+      "only_platform": 0,
+      "different": 0
+    }
+  },
+  "8.5.1.1150": {
+    "xml": "2.21",
+    "status": "proven",
+    "kinds": 49,
+    "removed_kinds": [],
+    "replaced": 0,
+    "normalization": {
+      "only_input": 0,
+      "only_platform": 0,
+      "different": 0
+    },
+    "bodies": {
+      "status": "proven",
+      "normalization": {
+        "only_input": 0,
+        "only_platform": 0,
+        "different": 0
+      }
+    }
+  },
+  "8.5.4.1306": {
+    "xml": "2.22",
+    "status": "partial",
+    "kinds": 50,
+    "note": "ibcmd.exe отсутствует в x86-установке; проверено DESIGNER: gen matrix --kind Queue --no-forms (49 объектов, 0 отличий) и пары Queue, CommonModule (platform_proven)",
+    "verified": [
+      "Queue",
+      "CommonModule"
+    ]
+  }
+}

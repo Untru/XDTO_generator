@@ -1,0 +1,22 @@
+{
+  "kind": "Sequence",
+  "collection": "Sequences",
+  "context": "sequence",
+  "roles": [
+    [
+      "SequenceRecord",
+      "Record"
+    ],
+    [
+      "SequenceManager",
+      "Manager"
+    ],
+    [
+      "SequenceRecordSet",
+      "RecordSet"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

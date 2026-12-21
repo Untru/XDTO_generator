@@ -1,0 +1,159 @@
+"""Слои покрытия: стандартные части, ТЧ-реквизиты, EDS, predefined, блоки."""
+
+import unittest
+
+from xgen.cases import (blocks, children as child_cases, eds, nested,
+                        predefined, standard, variants)
+from xgen.model import platform, xdto
+from xgen import generate, values
+
+
+class Model(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = xdto.XDToModel.from_platform_bin(platform.find())
+        cls.rules = variants.load_rules()
+
+    def test_choice_parameter_links(self):
+        cases = child_cases.specs(
+            self.model, "Catalog", "Attribute", parent_name="Catalog_1",
+            rules=self.rules, limit=3)
+        links = [item for item in cases
+                 if item["property"] == "ChoiceParameterLinks"]
+        texts = [child_cases.render("Catalog", "Catalog_1", item)
+                 for item in links]
+        joined = "\n".join(texts)
+        self.assertIn("Catalog.Catalog_1.StandardAttribute.Ref", joined)
+        self.assertIn("<xr:Name>Отбор.Владелец</xr:Name>", joined)
+        self.assertIn("<xr:ValueChange>Clear</xr:ValueChange>", joined)
+        self.assertIn("<xr:ValueChange>DontChange</xr:ValueChange>", joined)
+        self.assertIn("Catalog.Catalog_1.Attribute.Атрибут1", joined)
+        self.assertIn("ПользовательскийПараметр", joined)
+        self.assertNotIn("@OWNER@", joined)
+
+    def test_link_by_type(self):
+        cases = child_cases.specs(
+            self.model, "Catalog", "Attribute", parent_name="Catalog_1",
+            rules=self.rules, limit=4)
+        links = [item for item in cases
+                 if item["property"] == "LinkByType"]
+        items = [child_cases.render("Catalog", "Catalog_1", item)
+                 for item in links]
+        joined = "\n".join(items)
+        for item in ("0", "1", "2", "3"):
+            self.assertIn("<xr:LinkItem>%s</xr:LinkItem>" % item, joined)
+
+    def test_standard_attributes(self):
+        cases = standard.attribute_variants(self.model, "Catalog", "C", self.rules)
+        self.assertGreater(len(cases), 100)
+        self.assertTrue(all(item["property"].startswith("StandardAttributes.")
+                            for item in cases))
+
+    def test_tabular_attributes(self):
+        cases = nested.tabular_attribute_specs(self.model, "Document",
+                                               self.rules)
+        self.assertGreater(len(cases), 10)
+        self.assertTrue(all(item["property"].startswith(
+            "TabularSection.") and ".Attribute." in item["property"]
+            for item in cases))
+
+    def test_eds_paths_are_field_paths(self):
+        cases = eds.specs(self.model, self.rules)
+        self.assertGreater(len(cases), 50)
+        key = next(item for item in cases
+                   if item["eds_property"] == "KeyFields"
+                   and values.describe(item["value"]) != "empty")
+        parent = "ExternalDataSource_1"
+        _, files = eds.render(parent, key)
+        text = files["Tables/Table_1.xml"]
+        self.assertIn("ExternalDataSource.%s.Table.Table_1.Field.Field_1"
+                      % parent, text)
+
+    def test_eds_excludes_unsupported(self):
+        cases = eds.specs(self.model, self.rules)
+        names = {item["eds_property"] for item in cases}
+        self.assertIn("TableDataType", names)
+        self.assertNotIn("AllowNull", names)
+
+    def test_eds_explicit_empty(self):
+        cases = eds.specs(self.model, self.rules)
+        empty = next(item for item in cases
+                     if item["eds_property"] == "KeyFields"
+                     and values.describe(item["value"]) == "empty")
+        _, files = eds.render("ExternalDataSource_1", empty)
+        text = files["Tables/Table_1.xml"]
+        self.assertIn("<KeyFields/>", text)
+
+    def test_eds_cube_has_dimension_tables(self):
+        cases = eds.specs(self.model, self.rules)
+        cube = next(item for item in cases
+                    if item["eds_target"] == "Cube.DimensionTable")
+        _, files = eds.render("EDS", cube)
+        self.assertIn("Cubes/Cube_1/DimensionTables/DimensionTable_1.xml",
+                      files)
+
+    def test_build_object_writes_extra_files(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            written = generate.build_object(
+                "ExternalDataSource", "EDS", directory,
+                extra_files={"Tables/Table_1.xml": "<Table/>"},
+                model=self.model)
+            target = (Path(directory) / "ExternalDataSources" / "EDS"
+                      / "Tables" / "Table_1.xml")
+            self.assertTrue(target.is_file())
+            self.assertIn(target, written)
+
+    def test_predefined(self):
+        cases = predefined.specs("Catalog", "Catalog_1", self.rules)
+        self.assertEqual(len(cases), 8)
+        self.assertTrue(all(item["property"].startswith("Predefined.")
+                            for item in cases))
+
+    def test_form_sets_attach_own_form(self):
+        cases = variants.specs(self.model, "Catalog", "Catalog_1",
+                               self.rules, limit=2)
+        case = next(item for item in cases
+                    if item.get("property") == "DefaultObjectForm"
+                    and item["value"]["inner"])
+        self.assertTrue(case["form_name"])
+        self.assertTrue(case["children"]["forms"])
+        self.assertTrue(case["value"]["inner"].startswith("Catalog.Catalog_"))
+        self.assertIn(".Form.", case["value"]["inner"])
+
+    def test_short_service_spec_expands(self):
+        from xgen.cases import expand
+
+        data = expand.child_data("HTTPService", {
+            "name": "S",
+            "urlTemplates": [{"name": "U", "template": "/u", "methods": [
+                {"name": "M", "httpMethod": "GET", "handler": "H"}]}],
+        }, "Configuration", "C")
+        method = data["urlTemplates"][0]["methods"][0]
+        self.assertEqual(method["httpMethod"], "GET")
+        self.assertEqual(method["handler"], "H")
+        text = generate.render_object(
+            "HTTPService", "S",
+            children={"urlTemplates": data["urlTemplates"]})
+        self.assertIn("<Template>/u</Template>", text)
+        self.assertIn("<HTTPMethod>GET</HTTPMethod>", text)
+
+    def test_extended_presentation_flag(self):
+        from xgen import children
+
+        self.assertTrue(children.child_data(
+            "Form", "F", "Report", "R")["extendedPresentation"])
+        self.assertFalse(children.child_data(
+            "Form", "F", "Catalog", "C")["extendedPresentation"])
+
+    def test_flag_blocks(self):
+        cases = blocks.specs("ChartOfCalculationTypes", "C", self.rules)
+        self.assertEqual(len(cases), 2)
+        self.assertEqual({item["synonym"]["value"] for item in cases},
+                         {"true", "false"})
+
+
+if __name__ == "__main__":
+    unittest.main()

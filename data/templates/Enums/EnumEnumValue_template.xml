@@ -1,0 +1,17 @@
+<EnumValue uuid="{{enumEnumValue.uuid}}">
+	<Properties>
+		<Name>{{enumEnumValue.name}}</Name>
+		<Synonym>
+			{{#each enumEnumValue.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		{{#if enumEnumValue.v21}}
+		<Color>{{enumEnumValue.color}}</Color>
+		{{/if}}
+	</Properties>
+</EnumValue>

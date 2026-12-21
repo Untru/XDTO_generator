@@ -1,0 +1,9 @@
+{
+  "kind": "DocumentNumerator",
+  "collection": "DocumentNumerators",
+  "context": "documentNumerator",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

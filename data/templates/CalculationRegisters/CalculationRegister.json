@@ -1,0 +1,83 @@
+{
+  "kind": "CalculationRegister",
+  "collection": "CalculationRegisters",
+  "context": "calculationRegister",
+  "roles": [
+    [
+      "CalculationRegisterRecord",
+      "Record"
+    ],
+    [
+      "CalculationRegisterManager",
+      "Manager"
+    ],
+    [
+      "CalculationRegisterSelection",
+      "Selection"
+    ],
+    [
+      "CalculationRegisterList",
+      "List"
+    ],
+    [
+      "CalculationRegisterRecordSet",
+      "RecordSet"
+    ],
+    [
+      "CalculationRegisterRecordKey",
+      "RecordKey"
+    ],
+    [
+      "RecalculationsManager",
+      "Recalcs"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [
+    {
+      "name": "RegistrationPeriod",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "ReversingEntry",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Active",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "EndOfBasePeriod",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "BegOfBasePeriod",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "EndOfActionPeriod",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "BegOfActionPeriod",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "ActionPeriod",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "CalculationType",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "LineNumber",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Recorder",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "note": "Платформа → формат XML-выгрузки и режимы совместимости. Единственная запись, которую добавляют при выходе новой версии.",
+  "versions": [
+    {
+      "platform": "8.3.26",
+      "xml": "2.19",
+      "compatibility": "Version8_3_26",
+      "extension_compatibility": "Version8_3_26"
+    },
+    {
+      "platform": "8.3.27",
+      "xml": "2.20",
+      "compatibility": "Version8_3_27",
+      "extension_compatibility": "Version8_3_27"
+    },
+    {
+      "platform": "8.5.1",
+      "xml": "2.21",
+      "compatibility": "Version8_5_1",
+      "extension_compatibility": "Version8_5_1"
+    },
+    {
+      "platform": "8.5.4",
+      "xml": "2.22",
+      "compatibility": "Version8_5_4",
+      "extension_compatibility": "Version8_5_4"
+    }
+  ]
+}

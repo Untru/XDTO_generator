@@ -1,0 +1,37 @@
+<TabularSection uuid="{{exchangePlanTabularSection.uuid}}">
+	<InternalInfo>
+		{{#each exchangePlanTabularSection.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	<Properties>
+		<Name>{{exchangePlanTabularSection.name}}</Name>
+		<Synonym>
+			{{#each exchangePlanTabularSection.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ToolTip/>
+		<FillChecking>DontCheck</FillChecking>
+		{{#if exchangePlanTabularSection.standardAttributes}}
+		<StandardAttributes>
+			{{#each exchangePlanTabularSection.standardAttributes}}
+			{{> ExchangePlanStandardAttribute_template.xml}}
+			{{/each}}
+		</StandardAttributes>
+		{{/if}}
+		<LineNumberLength>9</LineNumberLength>
+	</Properties>
+	<ChildObjects>
+		{{#each exchangePlanTabularSection.attributes}}
+		{{> ExchangePlanTabularSectionAttribute_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</TabularSection>

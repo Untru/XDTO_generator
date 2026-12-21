@@ -1,0 +1,9 @@
+{
+  "kind": "FunctionalOptionsParameter",
+  "collection": "FunctionalOptionsParameters",
+  "context": "functionalOptionsParameter",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

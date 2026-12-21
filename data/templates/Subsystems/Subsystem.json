@@ -1,0 +1,11 @@
+{
+  "kind": "Subsystem",
+  "collection": "Subsystems",
+  "context": "subsystem",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": [
+    "Subsystem"
+  ]
+}

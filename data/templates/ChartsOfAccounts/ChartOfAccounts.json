@@ -1,0 +1,88 @@
+{
+  "kind": "ChartOfAccounts",
+  "collection": "ChartsOfAccounts",
+  "context": "chartOfAccounts",
+  "roles": [
+    [
+      "ChartOfAccountsObject",
+      "Object"
+    ],
+    [
+      "ChartOfAccountsRef",
+      "Ref"
+    ],
+    [
+      "ChartOfAccountsSelection",
+      "Selection"
+    ],
+    [
+      "ChartOfAccountsList",
+      "List"
+    ],
+    [
+      "ChartOfAccountsManager",
+      "Manager"
+    ],
+    [
+      "ChartOfAccountsExtDimensionTypes",
+      "ExtDimensionTypes"
+    ],
+    [
+      "ChartOfAccountsExtDimensionTypesRow",
+      "ExtDimensionTypesRow"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "ChartOfAccountsTabularSection",
+    "ChartOfAccountsTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "PredefinedDataName",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Order",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "OffBalance",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Type",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Description",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Code",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Parent",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Predefined",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "standardTabularSections": [
+    "ExtDimensionTypes"
+  ],
+  "unsupportedChildren": [
+    "AccountingFlag",
+    "ExtDimensionAccountingFlag"
+  ]
+}

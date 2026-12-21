@@ -1,0 +1,45 @@
+<Field uuid="{{tableField.uuid}}">
+	<Properties>
+		<Name>{{tableField.name}}</Name>
+		<Synonym>
+			<v8:item>
+				<v8:lang>ru</v8:lang>
+				<v8:content>Поле update DBCfg</v8:content>
+			</v8:item>
+		</Synonym>
+		<Comment/>
+		<Type>
+			{{{tableField.type}}}
+		</Type>
+		<PasswordMode>false</PasswordMode>
+		<Format/>
+		<EditFormat/>
+		<ToolTip/>
+		<MarkNegatives>false</MarkNegatives>
+		<Mask/>
+		<MultiLine>false</MultiLine>
+		<ExtendedEdit>false</ExtendedEdit>
+		<MinValue xsi:nil="true"/>
+		<MaxValue xsi:nil="true"/>
+		<FillFromFillingValue>false</FillFromFillingValue>
+		{{{tableField.fillValue}}}
+		<FillChecking>DontCheck</FillChecking>
+		<ChoiceParameterLinks>
+			{{#each tableField.choiceParameterLinks}}
+			<xr:Link>
+				<xr:Name>{{this.name}}</xr:Name>
+				<xr:DataPath xsi:type="xs:string">{{this.dataPath}}</xr:DataPath>
+				<xr:ValueChange>{{this.valueChange}}</xr:ValueChange>
+			</xr:Link>
+			{{/each}}
+		</ChoiceParameterLinks>
+		<ChoiceParameters/>
+		<QuickChoice>Auto</QuickChoice>
+		<CreateOnInput>Auto</CreateOnInput>
+		<ChoiceHistoryOnInput>Auto</ChoiceHistoryOnInput>
+		<ChoiceForm/>
+		<NameInDataSource>{{tableField.nameInDataSource}}</NameInDataSource>
+		<ReadOnly>false</ReadOnly>
+		<AllowNull>false</AllowNull>
+	</Properties>
+</Field>

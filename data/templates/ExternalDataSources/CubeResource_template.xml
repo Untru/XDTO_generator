@@ -1,0 +1,38 @@
+<Resource uuid="{{cubeResource.uuid}}">
+	<Properties>
+		<Name>{{cubeResource.name}}</Name>
+		<Synonym>
+			{{#each cubeResource.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<Type>
+			{{{cubeResource.type}}}
+		</Type>
+		<PasswordMode>false</PasswordMode>
+		<Format/>
+		<EditFormat/>
+		<ToolTip/>
+		<MarkNegatives>false</MarkNegatives>
+		<Mask/>
+		<MultiLine>false</MultiLine>
+		<ChoiceParameterLinks>
+			{{#each cubeResource.choiceParameterLinks}}
+			<xr:Link>
+				<xr:Name>{{this.name}}</xr:Name>
+				<xr:DataPath xsi:type="xs:string">{{this.dataPath}}</xr:DataPath>
+				<xr:ValueChange>{{this.valueChange}}</xr:ValueChange>
+			</xr:Link>
+			{{/each}}
+		</ChoiceParameterLinks>
+		<ChoiceParameters/>
+		<QuickChoice>Auto</QuickChoice>
+		<ChoiceForm/>
+		<ExtendedEdit>false</ExtendedEdit>
+		<NameInDataSource>{{cubeResource.nameInDataSource}}</NameInDataSource>
+	</Properties>
+</Resource>

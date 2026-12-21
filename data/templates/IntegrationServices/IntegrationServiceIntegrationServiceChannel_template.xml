@@ -1,0 +1,24 @@
+<IntegrationServiceChannel uuid="{{integrationServiceChannel.uuid}}">
+	<InternalInfo>
+		<xr:GeneratedType name="IntegrationServiceChannelManager.{{integrationServiceChannel.owner}}.{{integrationServiceChannel.name}}" category="Manager">
+			<xr:TypeId>{{integrationServiceChannel.typeId}}</xr:TypeId>
+			<xr:ValueId>{{integrationServiceChannel.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+	</InternalInfo>
+	<Properties>
+		<Name>{{integrationServiceChannel.name}}</Name>
+		<Synonym>
+			{{#each integrationServiceChannel.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ExternalIntegrationServiceChannelName>{{integrationServiceChannel.externalName}}</ExternalIntegrationServiceChannelName>
+		<MessageDirection>{{integrationServiceChannel.messageDirection}}</MessageDirection>
+		<ReceiveMessageProcessing>{{integrationServiceChannel.receiveMessageProcessing}}</ReceiveMessageProcessing>
+		<Transactioned>{{integrationServiceChannel.transactioned}}</Transactioned>
+	</Properties>
+</IntegrationServiceChannel>

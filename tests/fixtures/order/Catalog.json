@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "kind": "Catalog",
+  "collection": "Catalogs",
+  "source": {
+    "platform_version": "bin",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+ChildObjects",
+  "requires": [],
+  "properties": [
+    {
+      "name": "Hierarchical",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "HierarchyType",
+      "form": "text",
+      "value": "HierarchyFoldersAndItems"
+    },
+    {
+      "name": "LimitLevelCount",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "LevelCount",
+      "form": "text",
+      "value": "2"
+    },
+    {
+      "name": "FoldersOnTop",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "Owners",
+      "form": "empty"
+    },
+    {
+      "name": "SubordinationUse",
+      "form": "text",
+      "value": "ToItems"
+    },
+    {
+      "name": "CodeLength",
+      "form": "text",
+      "value": "9"
+    },
+    {
+      "name": "DescriptionLength",
+      "form": "text",
+      "value": "25"
+    },
+    {
+      "name": "CodeType",
+      "form": "text",
+      "value": "String"
+    },
+    {
+      "name": "CodeAllowedLength",
+      "form": "text",
+      "value": "Variable"
+    },
+    {
+      "name": "CodeSeries",
+      "form": "text",
+      "value": "WholeCatalog"
+    },
+    {
+      "name": "CheckUnique",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "Autonumbering",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "DefaultPresentation",
+      "form": "text",
+      "value": "AsDescription"
+    },
+    {
+      "name": "Characteristics",
+      "form": "empty"
+    },
+    {
+      "name": "PredefinedDataUpdate",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "EditType",
+      "form": "text",
+      "value": "InDialog"
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ChoiceMode",
+      "form": "text",
+      "value": "BothWays"
+    },
+    {
+      "name": "InputByString",
+      "form": "structured"
+    },
+    {
+      "name": "SearchStringModeOnInputByString",
+      "form": "text",
+      "value": "Begin"
+    },
+    {
+      "name": "FullTextSearchOnInputByString",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "ChoiceDataGetModeOnInputByString",
+      "form": "text",
+      "value": "Directly"
+    },
+    {
+      "name": "DefaultObjectForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultFolderForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultFolderChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryObjectForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryFolderForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryListForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryFolderChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "IncludeHelpInContents",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "BasedOn",
+      "form": "empty"
+    },
+    {
+      "name": "DataLockFields",
+      "form": "empty"
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed"
+    },
+    {
+      "name": "FullTextSearch",
+      "form": "text",
+      "value": "Use"
+    },
+    {
+      "name": "ObjectPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ExtendedObjectPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ListPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "Explanation",
+      "form": "empty"
+    },
+    {
+      "name": "CreateOnInput",
+      "form": "text",
+      "value": "Use"
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "UpdateDataHistoryImmediatelyAfterWrite",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ExecuteAfterWriteDataHistoryVersionProcessing",
+      "form": "text",
+      "value": "false"
+    }
+  ],
+  "children": [],
+  "refused": null,
+  "authoritative": true
+}

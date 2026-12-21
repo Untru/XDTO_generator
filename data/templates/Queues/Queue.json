@@ -1,0 +1,18 @@
+{
+  "kind": "Queue",
+  "collection": "Queues",
+  "context": "queue",
+  "roles": [
+    [
+      "QueueMessage",
+      "Record"
+    ],
+    [
+      "QueueManager",
+      "Manager"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

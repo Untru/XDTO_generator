@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "kind": "Enum",
+  "collection": "Enums",
+  "authoritative": true,
+  "source": {
+    "platform_version": "bin",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+ChildObjects",
+  "requires": [],
+  "properties": [
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Characteristics",
+      "form": "empty"
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "ChoiceMode",
+      "form": "text",
+      "value": "BothWays"
+    },
+    {
+      "name": "DefaultListForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryListForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "ListPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "ExtendedListPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "Explanation",
+      "form": "empty"
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto"
+    }
+  ],
+  "children": [],
+  "refused": null
+}

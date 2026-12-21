@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "kind": "HTTPService",
+  "collection": "HTTPServices",
+  "authoritative": false,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export; refused/empty -> not authoritative"
+  },
+  "minimal_form": null,
+  "requires": [
+    "RootURL"
+  ],
+  "properties": [
+    {
+      "name": "RootURL",
+      "form": "text",
+      "value": "matrix",
+      "source": "reference matrix"
+    }
+  ],
+  "children": [],
+  "refused": "HTTPСервис.CovDefaults - Не задан корневой URL",
+  "attempts": [
+    {
+      "form": "uuid+Name+ChildObjects",
+      "error": "HTTPСервис.CovDefaults - Не задан корневой URL"
+    },
+    {
+      "form": "uuid+Name+Synonym+Comment+ChildObjects",
+      "error": "HTTPСервис.CovDefaults - Не задан корневой URL"
+    },
+    {
+      "form": "uuid+Name+Synonym+Comment",
+      "error": "Импорт конфигурации из XML завершен с ошибкой Файл - scratch/probe-HTTPService/tree-2/HTTPServices/CovDefaults.xml: ошибка формата документа - читаемое свойство не соответствует ожидаемому. Текущее HTTPService, ожидаемое ChildObjects."
+    }
+  ]
+}

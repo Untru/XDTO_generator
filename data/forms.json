@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "note": "Тела управляемых форм: фрагменты элементов, реквизитов, команд, параметров.",
+  "stringType": "<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>10</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>",
+  "booleanType": "<v8:Type>xs:boolean</v8:Type>",
+  "attribute": "\t\t<Attribute name=\"{name}\" id=\"{id}\">\n\t\t\t<Type>\n\t\t\t\t{type}\n\t\t\t</Type>\n\t\t\t<MainAttribute>false</MainAttribute>\n\t\t\t<SavedData>true</SavedData>\n\t\t</Attribute>\n",
+  "command": "\t\t<Command name=\"{name}\" id=\"{id}\">\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>{title}</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t\t<Action>{name}</Action>\n\t\t</Command>\n",
+  "parameter": "\t\t<Parameter name=\"{name}\">\n\t\t\t<Type>\n\t\t\t\t{type}\n\t\t\t</Type>\n\t\t</Parameter>\n",
+  "elements": {
+    "InputField": "\t\t<InputField name=\"{name}\" id=\"{id}\">\n\t\t\t<DataPath>{dataPath}</DataPath>\n\t\t\t<EditMode>EnterOnInput</EditMode>\n\t\t\t<ContextMenu name=\"{name}КонтекстноеМеню\" id=\"{id2}\"/>\n\t\t\t<ExtendedTooltip name=\"{name}РасширеннаяПодсказка\" id=\"{id3}\"/>\n\t\t</InputField>\n",
+    "Label": "\t\t<Label name=\"{name}\" id=\"{id}\">\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>{title}</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t</Label>\n",
+    "CheckBox": "\t\t<CheckBox name=\"{name}\" id=\"{id}\">\n\t\t\t<DataPath>{dataPath}</DataPath>\n\t\t</CheckBox>\n",
+    "Button": "\t\t<Button name=\"{name}\" id=\"{id}\">\n\t\t\t<Type>UsualButton</Type>\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>{title}</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t</Button>\n",
+    "UsualGroup": "\t\t<UsualGroup name=\"{name}\" id=\"{id}\">\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>{title}</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t\t<Group>Vertical</Group>\n\t\t</UsualGroup>\n"
+  },
+  "properties": {
+    "InputField": {
+      "Visible": ["true", "false"],
+      "Enabled": ["true", "false"],
+      "EditMode": ["EnterOnInput", "NoEnter"],
+      "Width": ["10", "20"]
+    },
+    "Label": {
+      "Visible": ["true", "false"],
+      "Enabled": ["true", "false"],
+      "Hyperlink": ["true", "false"]
+    },
+    "CheckBox": {
+      "Visible": ["true", "false"],
+      "Enabled": ["true", "false"],
+      "ThreeState": ["true", "false"]
+    },
+    "Button": {
+      "Visible": ["true", "false"],
+      "Enabled": ["true", "false"],
+      "DefaultButton": ["true", "false"]
+    },
+    "UsualGroup": {
+      "Visible": ["true", "false"],
+      "Enabled": ["true", "false"],
+      "ShowTitle": ["true", "false"]
+    }
+  },
+  "defaults": {
+    "InputField": {"Visible": "true", "Enabled": "true", "EditMode": "EnterOnInput"},
+    "Label": {"Visible": "true", "Enabled": "true", "Hyperlink": "false"},
+    "CheckBox": {"Visible": "true", "Enabled": "true", "ThreeState": "false"},
+    "Button": {"Visible": "true", "Enabled": "true", "DefaultButton": "false"},
+    "UsualGroup": {"Visible": "true", "Enabled": "true", "ShowTitle": "true"}
+  },
+  "event": "\t<Event name=\"{name}\" callType=\"{callType}\">{handler}</Event>\n",
+  "events": ["ПриСозданииНаСервере", "ПриОткрытии", "ПередЗаписью", "ПослеЗаписи"]
+}

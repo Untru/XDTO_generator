@@ -1,0 +1,9 @@
+{
+  "kind": "CommonModule",
+  "collection": "CommonModules",
+  "context": "commonModule",
+  "roles": [],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

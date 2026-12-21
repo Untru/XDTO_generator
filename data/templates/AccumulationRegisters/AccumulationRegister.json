@@ -1,0 +1,55 @@
+{
+  "kind": "AccumulationRegister",
+  "collection": "AccumulationRegisters",
+  "context": "accumulationRegister",
+  "roles": [
+    [
+      "AccumulationRegisterRecord",
+      "Record"
+    ],
+    [
+      "AccumulationRegisterManager",
+      "Manager"
+    ],
+    [
+      "AccumulationRegisterSelection",
+      "Selection"
+    ],
+    [
+      "AccumulationRegisterList",
+      "List"
+    ],
+    [
+      "AccumulationRegisterRecordSet",
+      "RecordSet"
+    ],
+    [
+      "AccumulationRegisterRecordKey",
+      "RecordKey"
+    ]
+  ],
+  "tabularSectionPrefixes": [],
+  "standardAttributes": [
+    {
+      "name": "RecordType",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Active",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "LineNumber",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Recorder",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Period",
+      "fillChecking": "ShowError"
+    }
+  ],
+  "unsupportedChildren": []
+}

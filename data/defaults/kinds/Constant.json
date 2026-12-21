@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "kind": "Constant",
+  "collection": "Constants",
+  "authoritative": true,
+  "source": {
+    "platform_version": "bin",
+    "xml_version": "2.20",
+    "ibcmd_sha256": "11c77778927faef858fa4ab544ed627b9b6824a623ee7e5d6e6d5a0cf732d02b",
+    "observed_at": "2026-12-02",
+    "method": "import(bare) -> export"
+  },
+  "minimal_form": "uuid+Name+Synonym+Comment",
+  "requires": [],
+  "properties": [
+    {
+      "name": "Type",
+      "form": "structured"
+    },
+    {
+      "name": "UseStandardCommands",
+      "form": "text",
+      "value": "true"
+    },
+    {
+      "name": "DefaultForm",
+      "form": "empty"
+    },
+    {
+      "name": "ExtendedPresentation",
+      "form": "empty"
+    },
+    {
+      "name": "Explanation",
+      "form": "empty"
+    },
+    {
+      "name": "PasswordMode",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Format",
+      "form": "empty"
+    },
+    {
+      "name": "EditFormat",
+      "form": "empty"
+    },
+    {
+      "name": "ToolTip",
+      "form": "empty"
+    },
+    {
+      "name": "MarkNegatives",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "Mask",
+      "form": "empty"
+    },
+    {
+      "name": "MultiLine",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ExtendedEdit",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "MinValue",
+      "form": "nil"
+    },
+    {
+      "name": "MaxValue",
+      "form": "nil"
+    },
+    {
+      "name": "FillChecking",
+      "form": "text",
+      "value": "DontCheck"
+    },
+    {
+      "name": "ChoiceFoldersAndItems",
+      "form": "text",
+      "value": "Items"
+    },
+    {
+      "name": "ChoiceParameterLinks",
+      "form": "empty"
+    },
+    {
+      "name": "ChoiceParameters",
+      "form": "empty"
+    },
+    {
+      "name": "QuickChoice",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "ChoiceForm",
+      "form": "empty"
+    },
+    {
+      "name": "LinkByType",
+      "form": "empty"
+    },
+    {
+      "name": "ChoiceHistoryOnInput",
+      "form": "text",
+      "value": "Auto"
+    },
+    {
+      "name": "DataLockControlMode",
+      "form": "text",
+      "value": "Managed"
+    },
+    {
+      "name": "DataHistory",
+      "form": "text",
+      "value": "DontUse"
+    },
+    {
+      "name": "UpdateDataHistoryImmediatelyAfterWrite",
+      "form": "text",
+      "value": "false"
+    },
+    {
+      "name": "ExecuteAfterWriteDataHistoryVersionProcessing",
+      "form": "text",
+      "value": "false"
+    }
+  ],
+  "children": [],
+  "refused": null
+}

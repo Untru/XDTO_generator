@@ -1,0 +1,66 @@
+{
+  "kind": "BusinessProcess",
+  "collection": "BusinessProcesses",
+  "context": "businessProcess",
+  "roles": [
+    [
+      "BusinessProcessObject",
+      "Object"
+    ],
+    [
+      "BusinessProcessRef",
+      "Ref"
+    ],
+    [
+      "BusinessProcessSelection",
+      "Selection"
+    ],
+    [
+      "BusinessProcessList",
+      "List"
+    ],
+    [
+      "BusinessProcessManager",
+      "Manager"
+    ],
+    [
+      "BusinessProcessRoutePointRef",
+      "RoutePointRef"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "BusinessProcessTabularSection",
+    "BusinessProcessTabularSectionRow"
+  ],
+  "standardAttributes": [
+    {
+      "name": "Started",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "HeadTask",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Completed",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Ref",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "DeletionMark",
+      "fillChecking": "DontCheck"
+    },
+    {
+      "name": "Date",
+      "fillChecking": "ShowError"
+    },
+    {
+      "name": "Number",
+      "fillChecking": "DontCheck"
+    }
+  ],
+  "unsupportedChildren": []
+}

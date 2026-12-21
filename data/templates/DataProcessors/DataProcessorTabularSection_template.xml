@@ -1,0 +1,36 @@
+<TabularSection uuid="{{dataProcessorTabularSection.uuid}}">
+	<InternalInfo>
+		{{#each dataProcessorTabularSection.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	<Properties>
+		<Name>{{dataProcessorTabularSection.name}}</Name>
+		<Synonym>
+			{{#each dataProcessorTabularSection.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<ToolTip/>
+		<FillChecking>DontCheck</FillChecking>
+		{{#if dataProcessorTabularSection.standardAttributes}}
+		<StandardAttributes>
+			{{#each dataProcessorTabularSection.standardAttributes}}
+			{{> DataProcessorStandardAttribute_template.xml}}
+			{{/each}}
+		</StandardAttributes>
+		{{/if}}
+	</Properties>
+	<ChildObjects>
+		{{#each dataProcessorTabularSection.attributes}}
+		{{> DataProcessorTabularSectionAttribute_template.xml}}
+		{{/each}}
+	</ChildObjects>
+</TabularSection>
