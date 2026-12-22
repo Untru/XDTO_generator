@@ -116,7 +116,8 @@ class XDToModel:
     """Разобранные XDTO-модели: виды, свойства, перечисления."""
 
     def __init__(self, enums, kinds, type_names, sources,
-                 child_objects=None, object_types=None):
+                 child_objects=None, object_types=None,
+                 package_properties=None):
         self.enums = enums          # {EnumType: [value, ...]}
         self.kinds = kinds          # {Kind: [Property, ...]}
         self.type_names = type_names
@@ -127,6 +128,9 @@ class XDToModel:
         # Свойства произвольных objectType (не только MDClasses): например,
         # `CharacteristicTypes` из xcf/readable.
         self.object_types = object_types or {}
+        # Глобальные свойства пакета (не objectType): например,
+        # `StandaloneContent` в пакете xcf/extrnprops.
+        self.package_properties = package_properties or {}
 
     @classmethod
     def from_files(cls, paths):
@@ -200,6 +204,7 @@ class XDToModel:
         enums, kinds, type_names = {}, {}, set()
         child_objects = {}
         object_types = {}
+        package_properties = {}
         for source, data in documents:
             try:
                 root = ET.fromstring(data)
@@ -215,6 +220,10 @@ class XDToModel:
                     # раньше остальных моделей.
                     if values and name not in enums:
                         enums[name] = values
+                for prop in package.findall(XDTO + "property"):
+                    parsed = _parse_property(prop)
+                    if parsed.name:
+                        package_properties.setdefault(namespace, []).append(parsed)
                 for object_type in package.findall(XDTO + "objectType"):
                     name = object_type.get("name") or ""
                     type_names.add(name)
@@ -249,7 +258,7 @@ class XDToModel:
                     kind = name[:-len("Properties")]
                     kinds[kind] = properties
         return cls(enums, kinds, type_names, sources, child_objects,
-                   object_types)
+                   object_types, package_properties)
 
     def properties(self, kind):
         return self.kinds.get(kind, [])
@@ -257,6 +266,19 @@ class XDToModel:
     def type_properties(self, type_name):
         """Свойства любого objectType модели (включая не-MDClasses)."""
         return self.object_types.get(type_name, [])
+
+    def package_property(self, name, namespace=None):
+        """Глобальное свойство пакета (не objectType)."""
+        for ns, properties in self.package_properties.items():
+            if namespace is not None and ns != namespace:
+                continue
+            for prop in properties:
+                if prop.name == name:
+                    return prop
+        return None
+
+    def has_package_property(self, name, namespace=None):
+        return self.package_property(name, namespace) is not None
 
     def child_object_order(self, kind):
         """Порядок дочерних тегов вида (`Document` -> Attribute, Form, ...)."""

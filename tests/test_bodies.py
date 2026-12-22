@@ -125,6 +125,35 @@ class Files(unittest.TestCase):
         self.assertIn("Constant.Константа_Конфигурация", text)
         self.assertIn("<DataExchangeSettings>", text)
 
+    def test_standalone_configuration_content_uses_model(self):
+        from types import SimpleNamespace
+
+        from xgen.bodies import files
+
+        class Model:
+            def __init__(self, with_settings):
+                self.with_settings = with_settings
+
+            def type_properties(self, type_name):
+                if type_name == "StandaloneContent":
+                    props = ["UsedItem", "UnusedItem", "PriorityItem"]
+                    if self.with_settings:
+                        props.append("DataExchangeSettings")
+                    return [SimpleNamespace(name=name) for name in props]
+                if type_name == "StandaloneDataExchangeSettings":
+                    return [SimpleNamespace(name="ExchangeOnChangeData"),
+                            SimpleNamespace(name="ExchangePeriod")]
+                return []
+
+        old = files.standalone_content_bytes(
+            "minimal", model=Model(False)).decode("utf-8-sig")
+        self.assertNotIn("DataExchangeSettings", old)
+        new = files.standalone_content_bytes(
+            "minimal", model=Model(True)).decode("utf-8-sig")
+        self.assertIn("<DataExchangeSettings>", new)
+        self.assertIn("<ExchangePeriod>300</ExchangePeriod>", new)
+        self.assertNotIn("TransactionCount", new)
+
 
 class ExternalProperties(unittest.TestCase):
     def test_only_external(self):

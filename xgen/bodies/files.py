@@ -410,13 +410,21 @@ def content_body_bytes(state: str = "minimal") -> bytes:
     return textio.encode_xml("\n".join(lines))
 
 
-def standalone_content_bytes(state: str = "filled") -> bytes:
-    """`Ext/StandaloneConfigurationContent.bin` — XML состава автономной КФ."""
+def standalone_content_bytes(state: str = "filled", model=None) -> bytes:
+    """`Ext/StandaloneConfigurationContent.bin` — XML состава автономной КФ.
+
+    Состав узлов XML берётся из XDTO-типа `StandaloneContent`: например,
+    `DataExchangeSettings` появился только в 8.3.22 (формат 2.15).
+    """
     items = [("Constant", "Константа_Конфигурация")]
     if state == "filled":
         items.append(("Constant", "Константа2_Конфигурация"))
     elif state == "varied":
         items = [("Constant", "Константа2_Конфигурация")]
+    from ..render import det_uuid
+
+    # Платформа хранит состав в порядке uuid объектов.
+    items.sort(key=lambda item: (det_uuid(*item), item))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<StandaloneContent xmlns="http://v8.1c.ru/8.3/xcf/extrnprops"'
@@ -430,15 +438,29 @@ def standalone_content_bytes(state: str = "filled") -> bytes:
             "\t\t<Metadata>%s.%s</Metadata>" % (kind, name),
             "\t</UsedItem>",
         ])
-    lines.extend([
-        "\t<DataExchangeSettings>",
-        "\t\t<ExchangeOnChangeData>true</ExchangeOnChangeData>",
-        "\t\t<ExchangePeriod>300</ExchangePeriod>",
-        "\t\t<TransactionCount>1000</TransactionCount>",
-        "\t\t<InactiveNodesCleanupTimeout>0</InactiveNodesCleanupTimeout>",
-        "\t</DataExchangeSettings>",
-        "</StandaloneContent>",
-    ])
+    include_settings = True
+    exchange_fields = [
+        ("ExchangeOnChangeData", "true"),
+        ("ExchangePeriod", "300"),
+        ("TransactionCount", "1000"),
+        ("InactiveNodesCleanupTimeout", "0"),
+    ]
+    if model is not None:
+        content_props = {prop.name for prop in
+                         model.type_properties("StandaloneContent")}
+        include_settings = "DataExchangeSettings" in content_props
+        if include_settings:
+            settings_props = {prop.name for prop in
+                              model.type_properties(
+                                  "StandaloneDataExchangeSettings")}
+            exchange_fields = [item for item in exchange_fields
+                               if item[0] in settings_props]
+    if include_settings:
+        lines.append("\t<DataExchangeSettings>")
+        for name, value in exchange_fields:
+            lines.append("\t\t<%s>%s</%s>" % (name, value, name))
+        lines.append("\t</DataExchangeSettings>")
+    lines.append("</StandaloneContent>")
     return textio.encode_xml("\n".join(lines))
 
 
