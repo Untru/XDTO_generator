@@ -38,6 +38,45 @@ def run(exe, work, ib, *args, timeout: int = 900) -> str:
     return text
 
 
+def _environment(work: Path) -> dict:
+    work = Path(work).resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    return dict(os.environ, TEMP=str(work), TMP=str(work))
+
+
+def create_infobase(exe, work, database, *, timeout: int = 120) -> None:
+    """`CREATEINFOBASE File=...`: пустая файловая ИБ без `ibcmd`.
+
+    Строка команды собирается вручную: `File="путь с пробелами"` должен
+    получить кавычки именно вокруг значения, иначе 1С не разбирает путь.
+    """
+    database = Path(database).resolve()
+    database.parent.mkdir(parents=True, exist_ok=True)
+    command = '"%s" CREATEINFOBASE File="%s" %s' % (
+        exe, database, " ".join(FLAGS))
+    done = subprocess.run(command, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=timeout,
+                          env=_environment(work))
+    if done.returncode != 0 or not (database / "1Cv8.1CD").is_file():
+        raise DesignerError("CREATEINFOBASE rc=%d: %s"
+                            % (done.returncode,
+                               (done.stdout + done.stderr)[:300]))
+
+
+def load_unchecked(exe, work, ib, tree, *, timeout: int = 900) -> str:
+    """`/LoadConfigFromFiles ... -NoCheck` (Конфигуратор >= 8.3.20)."""
+    return run(exe, work, ib, "/LoadConfigFromFiles",
+               str(Path(tree).resolve()), "-NoCheck", timeout=timeout)
+
+
+def dump_config(exe, work, ib, target, *, timeout: int = 900) -> str:
+    """`/DumpConfigToFiles ... -Format Hierarchical`."""
+    target = Path(target).resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return run(exe, work, ib, "/DumpConfigToFiles", str(target),
+               "-Format", "Hierarchical", timeout=timeout)
+
+
 def compare_cfg(exe, work, ib, cf, report, *, mapping: str = "ByObjectIDs",
                 report_type: str = "Brief", language: str | None = None,
                 timeout: int = 900) -> dict:

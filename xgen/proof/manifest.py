@@ -10,26 +10,29 @@ SCHEMA = 1
 
 
 def build(set_name: str, collection: str, *, platform_version: str,
-          xml_version: str, ibcmd_sha256: str, inputs_sha256: str,
+          xml_version: str, ibcmd_sha256: str | None,
+          inputs_sha256: str,
           files: list[dict], cf: dict | None, variants: list[dict],
           status: str = "platform_proven", rounds: str = "",
           refusal: str | None = None) -> dict:
-    """Собрать документ манифеста. `files` — [{path,size,sha256}]."""
+    """Собрать документ манифеста `files` — [{path,size,sha256}]."""
+    evidence = {
+        "status": status,
+        "created_on": datetime.date.today().isoformat(),
+        "platform_version": platform_version,
+        "source_version": xml_version,
+        "database_kind": "isolated_file_infobase",
+        "rounds": rounds,
+        "refusal": refusal,
+    }
+    if ibcmd_sha256 is not None:
+        evidence["ibcmd_sha256"] = ibcmd_sha256
     return {
         "schema_version": SCHEMA,
         "kind": "round_trip",
         "set": set_name,
         "collection": collection,
-        "evidence": {
-            "status": status,
-            "created_on": datetime.date.today().isoformat(),
-            "platform_version": platform_version,
-            "source_version": xml_version,
-            "ibcmd_sha256": ibcmd_sha256,
-            "database_kind": "isolated_file_infobase",
-            "rounds": rounds,
-            "refusal": refusal,
-        },
+        "evidence": evidence,
         "inputs_sha256": inputs_sha256,
         "configuration_cf": cf,
         "variants": variants,

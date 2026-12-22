@@ -36,6 +36,7 @@
 | `pair` | генерация пары и `/CompareCfg`: один объект, одна дельта |
 | Порядок свойств | истина — выгрузка платформы; XSD — подсказка (расходится) |
 | Тела | вынесены из шаблонов; СКД-донор удалён |
+| Минимально загружаемые без контроля | `gen minimal-unchecked`: `uuid` + `Name` + обязательная структура; проверка Конфигуратором `-NoCheck` с 8.3.20 |
 
 ## Быстрый старт
 
@@ -59,6 +60,38 @@ python -m xgen gen pair --kind all
 `combine` — устаревший алиас `matrix`, `pairs` — алиас `pair`.
 `pair-case` — низкоуровневый один кейс свойства (`--property/--left/--right`),
 а не основной режим.
+
+### Минимально загружаемые без контроля (`minimal-unchecked`)
+
+Отдельный режим от «минимально загружаемых» с проверкой (`make_empty_config`
+в `CAPABILITIES.md` остаётся отдельной задачей): на каждый выбранный вид
+собирается один объект только с `uuid`, `Name` и структурно обязательными
+элементами XML. Загружается он Конфигуратором с ключом `-NoCheck`:
+
+```bash
+python -m xgen gen minimal-unchecked --kind Catalog
+python -m xgen gen minimal-unchecked --kind all --dst out/minimal
+python -m xgen gen minimal-unchecked --kind all --verify --version 8.3.27.2170
+```
+
+- `--kind` работает как в `matrix`: один вид, `all` или без флага — все
+  корневые виды.
+- В объекте нет `Synonym`, `Comment` и умолчаний. Остаётся только обязательная
+  структура: `<ChildObjects/>` — видам с дочерними объектами в XDTO-модели
+  (24 в 8.3.27; fallback — XSD `data/schema/2.20.json`), `<InternalInfo>` с
+  `GeneratedType` — видам с ролями из дескриптора, `<xr:ThisNode>` — плану
+  обмена. Новые виды 8.5.4 (`Queue`, `PaletteColor`) берутся из модели без
+  отдельной схемы.
+- `--verify` создаёт пустую ИБ через `1cv8.exe CREATEINFOBASE` (без `ibcmd`),
+  грузит дерево `DESIGNER /LoadConfigFromFiles ... -NoCheck`, выгружает
+  `/DumpConfigToFiles -Format Hierarchical` и пишет `manifest.json`.
+- Режим работает **с платформы 8.3.20**: в 8.3.15–8.3.19 у Конфигуратора
+  нет `-NoCheck`; более старые версии отклоняются с понятной ошибкой.
+  `-NoCheck` снимает семантические проверки (например, «не определён ресурс
+  регистра»), но ошибки формата XML — лишний/недостающий `ChildObjects`,
+  отсутствие `InternalInfo` или `ThisNode` — остаются.
+- Для `ibcmd` аналог `--no-check` есть только у `infobase config import files`,
+  не у `create --import`; поэтому проверка идёт через Конфигуратор.
 
 ### Версии XDTO и форматы выгрузки
 

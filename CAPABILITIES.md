@@ -93,6 +93,10 @@
 | Линтер пустышек: литералы, GUID, дубли имён | `tests/test_lint.py` |
 | `omit_empty`: пустое значение = элемент не пишется | `tests/test_render.py` |
 | Режим `pair` (проект) | `PAIR_MODE.md` |
+| Минимально загружаемые без контроля: `gen minimal-unchecked` (Конфигуратор `-NoCheck`, с 8.3.20) | `tests/test_minimal.py`, `DEFAULTS.md` §7 |
+
+`make_empty_config` (P3) — отдельный, проверяемый режим минимально
+загружаемых объектов; новый `minimal-unchecked` его не заменяет.
 
 ---
 

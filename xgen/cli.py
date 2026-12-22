@@ -571,6 +571,7 @@ def main(argv=None) -> int:
     p_gen = sub.add_parser("gen", help="сборка объектов",
                            parents=[source_parent])
     p_gen.add_argument("what", choices=("object", "matrix", "build", "config",
+                                        "minimal-unchecked",
                                         "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
                                         "children", "form",
@@ -583,7 +584,8 @@ def main(argv=None) -> int:
     p_gen.add_argument("--element", action="append")
     p_gen.add_argument(
         "--kind",
-        help="вид для matrix/pair; без флага или all — все корневые виды")
+        help="вид для matrix/pair/minimal-unchecked; "
+             "без флага или all — все корневые виды")
     p_gen.add_argument("--name")
     p_gen.add_argument("--property")
     p_gen.add_argument("--left")

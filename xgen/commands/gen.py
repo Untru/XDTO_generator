@@ -113,6 +113,75 @@ def matrix(args) -> int:
     return 0
 
 
+def minimal_unchecked(args) -> int:
+    """Один голый объект на вид; проверка Конфигуратором с -NoCheck."""
+    from .. import minimal
+    from ..proof import manifest as evidence
+    from ..verify import minimal as verify_minimal
+
+    source = (getattr(args, "xdto_source", None)
+              or os.environ.get("XGEN_XDTO_SOURCE", "platform"))
+    if not args.version:
+        if source == "edt":
+            from ..model import versions
+
+            profile = versions.by_xml(args.xml_version)
+            args.version = (profile.get("platform")
+                            or platform.version_for_xml(args.xml_version))
+        else:
+            args.version = platform.version_for_xml(args.xml_version)
+    if not minimal.supports_no_check(args.version):
+        print("режим minimal-unchecked работает с платформы >= %s "
+              "(ключ Конфигуратора -NoCheck); выбрана %s"
+              % (minimal.NO_CHECK_SINCE, args.version), file=sys.stderr)
+        return 2
+    try:
+        model = _model(args)
+        kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
+        target = Path(args.dst)
+        document = minimal.build(
+            target, kinds, model=model, version=args.version,
+            xml_version=args.xml_version,
+            name=args.config_name or "Конфигурация",
+            compatibility=getattr(args, "compatibility", None))
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("минимальная конфигурация не собралась: %s" % error,
+              file=sys.stderr)
+        return 2
+    print("минимально загружаемые без контроля: %d объектов -> %s"
+          % (document["objects"], target))
+    if not getattr(args, "verify", False):
+        return 0
+    designer = (Path(args.designer) if args.designer
+                else platform.designer(args.version))
+    work = verify_set._work(args, target)
+    try:
+        result = verify_minimal.verify(
+            designer, target, work, set_name=target.name,
+            platform_version=args.version, xml_version=args.xml_version)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("набор не проверен: %s" % error, file=sys.stderr)
+        print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
+        return 2
+    evidence.write(target / "manifest.json", result)
+    status = result["evidence"]["status"]
+    print("проверка: %s, файлов %d, манифест %s"
+          % (status, len(result.get("files", [])),
+             target / "manifest.json"))
+    if status != "platform_accepted":
+        print("отказ платформы: %s"
+              % (result["evidence"].get("refusal") or "без текста"),
+              file=sys.stderr)
+        print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
+        return 2
+    from .. import workdir
+
+    workdir.remove(work, protect=(target,),
+                   keep=getattr(args, "keep_work", False),
+                   label="рабочий каталог")
+    return 0
+
+
 def combine_mode(args) -> int:
     """Устаревшее имя `matrix --kind all`; остаётся алиасом."""
     from . import combine
@@ -403,7 +472,7 @@ def form_elements(args) -> int:
 
 def validate(args) -> str | None:
     """Обязательные аргументы по подкоманде."""
-    if args.what == "config":
+    if args.what in ("config", "minimal-unchecked"):
         return None
     if args.what in ("matrix", "pair", "pairs"):
         # `--kind` не обязателен: без него режим берёт все виды (all).
@@ -510,6 +579,7 @@ def _run(args) -> int:
         return 2
     handlers = {
         "matrix": matrix,
+        "minimal-unchecked": minimal_unchecked,
         "pairs": pairs,
         "config": configuration,
         "build": build,

@@ -70,20 +70,21 @@ def header_of(configuration_text: str) -> str:
 
 def bare_object(kind: str, header: str, name: str, uuid: str,
                 with_synonym: bool, with_children: bool,
-                roles=()) -> str:
-    internal = ""
-    if roles:
-        parts = []
-        for prefix, category in roles:
-            parts.append(
-                '\t\t\t<xr:GeneratedType name="%s.%s" category="%s">\n'
-                "\t\t\t\t<xr:TypeId>%s</xr:TypeId>\n"
-                "\t\t\t\t<xr:ValueId>%s</xr:ValueId>\n"
-                "\t\t\t</xr:GeneratedType>\n"
-                % (prefix, name, category,
-                   det_uuid(kind, name, category + ".TypeId"),
-                   det_uuid(kind, name, category + ".ValueId")))
-        internal = "\t\t<InternalInfo>\n" + "".join(parts) + "\t\t</InternalInfo>\n"
+                roles=(), this_node: str | None = None) -> str:
+    parts = []
+    if this_node:
+        parts.append("\t\t\t<xr:ThisNode>%s</xr:ThisNode>\n" % this_node)
+    for prefix, category in roles:
+        parts.append(
+            '\t\t\t<xr:GeneratedType name="%s.%s" category="%s">\n'
+            "\t\t\t\t<xr:TypeId>%s</xr:TypeId>\n"
+            "\t\t\t\t<xr:ValueId>%s</xr:ValueId>\n"
+            "\t\t\t</xr:GeneratedType>\n"
+            % (prefix, name, category,
+               det_uuid(kind, name, category + ".TypeId"),
+               det_uuid(kind, name, category + ".ValueId")))
+    internal = ("\t\t<InternalInfo>\n" + "".join(parts) + "\t\t</InternalInfo>\n"
+                if parts else "")
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
