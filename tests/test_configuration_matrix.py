@@ -29,12 +29,11 @@ class ConfigurationMatrix(unittest.TestCase):
 
     def test_expected_and_root_field_metadata(self):
         specs = configuration.specs(self.model, limit=1)
-        required = next(item for item in specs
-                        if item["property"] ==
-                        "RequiredMobileApplicationPermissions")
+        self.assertFalse([item for item in specs
+                          if item["property"] ==
+                          "RequiredMobileApplicationPermissions"])
         content = next(item for item in specs
                        if item["property"] == "Content")
-        self.assertEqual(required["expected"], "input_only")
         self.assertEqual(content["expected"], "stored_external")
         self.assertEqual(content["root_field"], 27)
 
@@ -63,7 +62,7 @@ class ConfigurationMatrix(unittest.TestCase):
                       properties)
         self.assertIn("SynchronousExtensionAndAddInCallUseMode", properties)
         self.assertIn("DefaultConstantForm", properties)
-        self.assertEqual(len(properties) - 1, 58)
+        self.assertEqual(len(properties) - 1, 57)
         self.assertEqual(
             sum(1 for item in specs
                 if item["property"] == "MobileApplicationURLs"), 3)
@@ -74,10 +73,9 @@ class ConfigurationMatrix(unittest.TestCase):
             sum(1 for item in specs
                 if item["property"] == "UsedMobileApplicationFunctionalities"),
             3)
-        self.assertEqual(
-            sum(1 for item in specs
-                if item["property"] == "RequiredMobileApplicationPermissions"),
-            3)
+        self.assertFalse(
+            [item for item in specs
+             if item["property"] == "RequiredMobileApplicationPermissions"])
         self.assertEqual(
             sum(1 for item in specs if item["property"] == "Content"), 3)
         self.assertEqual(
@@ -106,6 +104,17 @@ class ConfigurationMatrix(unittest.TestCase):
             text = (root / new["name"] / "Configuration.xml").read_text(
                 encoding="utf-8-sig")
             self.assertNotIn("<ConfigurationExtensionPurpose>", text)
+
+    def test_functionality_variants_are_distinct_and_names_unique(self):
+        specs = configuration.specs(self.model, limit=None)
+        names = [item["name"] for item in specs]
+        self.assertEqual(len(names), len(set(names)))
+        cases = [item for item in specs
+                 if item["property"] == "UsedMobileApplicationFunctionalities"]
+        self.assertEqual(len(cases), 3)
+        markups = [item["overrides"][0]["value"]["inner"]
+                   for item in cases]
+        self.assertEqual(len(markups), len(set(markups)))
 
     def test_reference_helpers_are_written(self):
         specs = configuration.specs(self.model, limit=3)

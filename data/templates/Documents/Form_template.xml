@@ -33,8 +33,12 @@ FormType оставлен Managed: обычные формы требуют др
 				<v8:Value xsi:type="app:ApplicationUsePurpose">{{this}}</v8:Value>
 				{{/each}}
 			</UsePurposes>
+			{{#if form.usingInInterfaceCompatibilityMode}}
 			<UsingInInterfaceCompatibilityMode>{{form.usingInInterfaceCompatibilityMode}}</UsingInInterfaceCompatibilityMode>
+			{{/if}}
+			{{#if form.useInInterfaceCompatibilityMode}}
 			<UseInInterfaceCompatibilityMode>{{form.useInInterfaceCompatibilityMode}}</UseInInterfaceCompatibilityMode>
+			{{/if}}
 			{{#if form.extendedPresentation}}
 			<ExtendedPresentation/>
 			{{/if}}

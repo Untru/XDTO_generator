@@ -50,6 +50,41 @@ class CatalogObject(unittest.TestCase):
         self.assertEqual(text.count("<xr:GeneratedType "), 5)
 
 
+class FormCompatibility(unittest.TestCase):
+    def test_no_model_common_form_follows_xml_version(self):
+        old = generate.render_object("CommonForm", "Форма",
+                                     xml_version="2.20")
+        self.assertNotIn("InterfaceCompatibilityMode", old)
+        new = generate.render_object("CommonForm", "Форма",
+                                     xml_version="2.21")
+        self.assertIn("<UsingInInterfaceCompatibilityMode>Any"
+                      "</UsingInInterfaceCompatibilityMode>", new)
+        self.assertNotIn("<UseInInterfaceCompatibilityMode", new)
+        future = generate.render_object("CommonForm", "Форма",
+                                        xml_version="2.22")
+        self.assertIn("<UseInInterfaceCompatibilityMode>Any"
+                      "</UseInInterfaceCompatibilityMode>", future)
+        self.assertNotIn("<UsingInInterfaceCompatibilityMode", future)
+
+    def test_no_model_child_form_follows_xml_version(self):
+        from xgen import children, versioning
+
+        for version, present, absent in (
+                ("2.20", None, "InterfaceCompatibilityMode"),
+                ("2.21", "UsingInInterfaceCompatibilityMode",
+                 "UseInInterfaceCompatibilityMode"),
+                ("2.22", "UseInInterfaceCompatibilityMode",
+                 "UsingInInterfaceCompatibilityMode")):
+            with versioning.use(version):
+                data = children.child_data("Form", "Форма1",
+                                           "Document", "Документ")
+            text = generate.render_child("Document", "Form", data,
+                                         xml_version=version)
+            if present:
+                self.assertIn("<%s>" % present, text)
+            self.assertNotIn("<%s" % absent, text)
+
+
 class BuildConfiguration(unittest.TestCase):
     class Model:
         def properties(self, kind):

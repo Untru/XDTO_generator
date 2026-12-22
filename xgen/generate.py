@@ -178,7 +178,8 @@ def render_object(kind: str, name: str, uuid: str | None = None,
             text = template_set(paths.TEMPLATES).render(
                 template, object_data(kind, name, uuid, synonym, marker,
                                       children, xml_version, model))
-        text = filter_model(text, model or versioning.current_model(), kind=kind)
+            text = filter_model(text, model or versioning.current_model(),
+                                kind=kind)
         return apply_xml_version(text, xml_version)
     except TemplateError as error:
         raise GenerateError(str(error)) from error
@@ -208,8 +209,8 @@ def render_child(parent_kind: str, child_kind: str, data: dict,
     data.setdefault("xmlVersion", xml_version)
     with versioning.use(xml_version):
         text = template_set(paths.TEMPLATES).render(name, {context: data})
-    text = filter_model(text, model or versioning.current_model(),
-                        kind=child_kind)
+        text = filter_model(text, model or versioning.current_model(),
+                            kind=child_kind)
     return apply_xml_version(text, xml_version)
 
 

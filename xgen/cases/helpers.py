@@ -152,20 +152,33 @@ def _raw_specs(rules: dict) -> list[dict]:
     return result
 
 
-def referenced_names(root) -> set[str]:
-    """Имена helper-объектов, на которые ссылаются уже собранные файлы.
+def references_of_kinds(kinds, rules: dict | None = None) -> set[str]:
+    """Полные ссылки helper-объектов указанных видов (`Kind.Name`)."""
+    rules = rules or load_rules()
+    blocked = set(kinds or ())
+    return {"%s.%s" % (spec["kind"], spec["name"])
+            for spec in _raw_specs(rules) if spec["kind"] in blocked}
 
-    Нужно для версий с багом платформы при разборе лишних helper-объектов
-    рядом с таблицами ExternalDataSource.
+
+def referenced_names(contents) -> set[str]:
+    """Имена helper-объектов, на которые ссылается текущая сборка.
+
+    `contents` — тексты объектов, собранных в этом вызове. Чужие файлы в
+    целевом каталоге не учитываются: повторная сборка в тот же `dst` не
+    должна зависеть от прошлого результата.
     """
-    from pathlib import Path
     import json
 
+    if isinstance(contents, str):
+        contents = [contents.encode("utf-8")]
+    elif isinstance(contents, (bytes, bytearray)):
+        contents = [bytes(contents)]
     rules = load_rules()
     specs = _raw_specs(rules)
     names = {spec["name"] for spec in specs}
-    blob = b"".join(p.read_bytes() for p in Path(root).rglob("*")
-                    if p.is_file())
+    blob = b"".join(
+        item if isinstance(item, bytes) else str(item).encode("utf-8")
+        for item in contents or ())
     selected = {name for name in names if name.encode("utf-8") in blob}
     changed = True
     while changed:

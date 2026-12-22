@@ -52,11 +52,13 @@ ALL_HELPERS = tuple(dict.fromkeys(
 
 EXPECTED = {
     "Content": "stored_external",
-    "RequiredMobileApplicationPermissions": "input_only",
     "DatabaseTablespacesUseMode": "dropped",
     "DefaultConstantsForm": "stored_in_section_header",
     "DefaultConstantForm": "stored_in_section_header",
 }
+# Платформа не сохраняет значение (input_only): не делаем вид, что
+# проверяем вариант, — такие свойства в матрицу не попадают.
+UNSTORED_PROPERTIES = frozenset({"RequiredMobileApplicationPermissions"})
 EXTENSION_ONLY = frozenset({
     "ConfigurationExtensionPurpose",
     "KeepMappingToExtendedConfigurationObjectsByIDs",
@@ -126,7 +128,6 @@ def _content_states(limit: int | None = None, model=None) -> list[dict]:
 
 
 SKIP_OVERRIDE_PROPERTIES = EXTENSION_ONLY | {
-    "RequiredMobileApplicationPermissions",
     "DatabaseTablespacesUseMode",
     "ConfigurationExtensionCompatibilityMode",
 }
@@ -159,6 +160,25 @@ def _functionalities_markup(model, selected) -> dict:
             "</app:functionality>"
             % (item["name"], "true" if use else "false"))
     return _markup("".join(inner))
+
+
+def _functionality_states(model) -> list[dict]:
+    """Различные состояния функциональностей: база, +1 и +2 не по умолчанию."""
+    base = defaults.configuration(name="Конфигурация", model=model)
+    disabled = [item["name"] for item in base.get("mobileFunctionalities", [])
+                if str(item.get("use", "false")).lower() != "true"]
+    # BackgroundLocation платформа включает только вместе с Geofences и
+    # сама меняет соседний флаг при выгрузке.
+    enabled_choices = [name for name in disabled
+                       if name != "BackgroundLocation"]
+    result, seen = [], set()
+    for selected in ((), tuple(enabled_choices[:1]),
+                     tuple(enabled_choices[:2])):
+        markup = _functionalities_markup(model, selected)
+        if markup["inner"] not in seen:
+            seen.add(markup["inner"])
+            result.append(markup)
+    return result
 
 
 def _special_states(prop, model=None) -> list[dict] | None:
@@ -232,38 +252,8 @@ def _special_states(prop, model=None) -> list[dict] | None:
               "<app:isCustom>true</app:isCustom>"
               "</v8:Value>")
         return [empty, one, two]
-    if prop.name == "RequiredMobileApplicationPermissions":
-        one = _markup(
-            "<app:permission>"
-            "<app:permission>Camera</app:permission>"
-            "<app:use>true</app:use>"
-            "</app:permission>")
-        two = _markup(
-            one["inner"]
-            + "<app:permission>"
-              "<app:permission>Location</app:permission>"
-              "<app:use>true</app:use>"
-              "</app:permission>")
-        return [empty, one, two]
     if prop.name == "UsedMobileApplicationFunctionalities":
-        if model is None:
-            one = _markup(
-                "<app:functionality>"
-                "<app:functionality>Biometrics</app:functionality>"
-                "<app:use>true</app:use>"
-                "</app:functionality>")
-            two = _markup(
-                one["inner"]
-                + "<app:functionality>"
-                  "<app:functionality>Location</app:functionality>"
-                  "<app:use>true</app:use>"
-                  "</app:functionality>")
-            return [empty, one, two]
-        return [
-            _functionalities_markup(model, ()),
-            _functionalities_markup(model, ("Biometrics",)),
-            _functionalities_markup(model, ("Biometrics", "Location")),
-        ]
+        return _functionality_states(model)
     return None
 
 
@@ -289,6 +279,8 @@ def specs(model, *, limit: int | None = 2, rules: dict | None = None) -> list[di
     name = "Конфигурация"
     for prop in values.testable(model, "Configuration", rules):
         if not variants.present("Configuration", prop):
+            continue
+        if prop.name in UNSTORED_PROPERTIES:
             continue
         special = _special_states(prop, model)
         if prop.name == "Content":

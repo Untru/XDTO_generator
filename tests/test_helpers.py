@@ -67,6 +67,28 @@ class Helpers(unittest.TestCase):
         self.assertIn("CommonPicture", kinds)
         self.assertIn("Enum", kinds)
 
+    def test_excluded_kinds_for_external_source_2_5(self):
+        from xgen import versioning
+
+        with versioning.use("2.5"):
+            self.assertEqual(
+                helpers.excluded_kinds({"ExternalDataSource"}),
+                {"ChartOfCalculationTypes", "CalculationRegister"})
+        with versioning.use("2.6"):
+            self.assertEqual(helpers.excluded_kinds({"ExternalDataSource"}),
+                             set())
+        self.assertEqual(
+            helpers.references_of_kinds({"ChartOfCalculationTypes"}),
+            {"ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg",
+             "ChartOfCalculationTypes.ПланВидовРасчета2_UpdateDBCfg"})
+
+    def test_referenced_names_use_given_current_texts(self):
+        self.assertEqual(helpers.referenced_names(["<Name>Пусто</Name>"]),
+                         set())
+        selected = helpers.referenced_names([
+            "<Name>Catalog.Справочник_UpdateDBCfg</Name>"])
+        self.assertIn("Справочник_UpdateDBCfg", selected)
+
 
 if __name__ == "__main__":
     unittest.main()
