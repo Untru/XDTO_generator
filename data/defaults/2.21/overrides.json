@@ -4,30 +4,30 @@
   "kinds": {
     "Configuration": {
       "properties": {
-        "Version85InterfaceMigrationMode": "DontUse",
+        "InterfaceVersion85ConvertationMode": "DontUse",
         "MainClientApplicationWindowInterfaceVariant": "NavigationLeft",
         "ClientApplicationTheme": "Auto",
-        "ClientApplicationWindowsOpenVariant": "OpenDataInDialogs",
-        "AuxiliaryReportForm": "",
-        "AuxiliaryReportVariantForm": "",
-        "AuxiliaryReportSettingsForm": "",
-        "AuxiliaryDynamicListSettingsForm": "",
-        "AuxiliaryDataHistoryChangeHistoryForm": "",
-        "AuxiliaryDataHistoryVersionDataForm": "",
-        "AuxiliaryDataHistoryVersionDifferencesForm": "",
-        "AuxiliaryCollaborationSystemUsersChoiceForm": "",
+        "ClientApplicationWindowsOpeningVariant": "OpenDataInDialogs",
+        "AuxiliaryDefaultReportForm": "",
+        "AuxiliaryDefaultReportVariantForm": "",
+        "AuxiliaryDefaultReportSettingsForm": "",
+        "AuxiliaryDefaultDynamicListSettingsForm": "",
+        "AuxiliaryDefaultDataHistoryChangeHistoryForm": "",
+        "AuxiliaryDefaultDataHistoryVersionDataForm": "",
+        "AuxiliaryDefaultDataHistoryVersionDifferencesForm": "",
+        "AuxiliaryDefaultCollaborationSystemUsersChoiceForm": "",
         "Caption": "",
         "ShortCaption": ""
       }
     },
     "CommonForm": {
       "properties": {
-        "UseInInterfaceCompatibilityMode": "Any"
+        "UsingInInterfaceCompatibilityMode": "Any"
       }
     },
     "Form": {
       "properties": {
-        "UseInInterfaceCompatibilityMode": "Any"
+        "UsingInInterfaceCompatibilityMode": "Any"
       }
     },
     "EnumValue": {

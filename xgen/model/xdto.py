@@ -116,7 +116,7 @@ class XDToModel:
     """Разобранные XDTO-модели: виды, свойства, перечисления."""
 
     def __init__(self, enums, kinds, type_names, sources,
-                 child_objects=None):
+                 child_objects=None, object_types=None):
         self.enums = enums          # {EnumType: [value, ...]}
         self.kinds = kinds          # {Kind: [Property, ...]}
         self.type_names = type_names
@@ -124,6 +124,9 @@ class XDToModel:
         # {Kind: [тег, ...]} — порядок дочерних объектов из
         # `<Kind>ChildObjects` (например, ConfigurationChildObjects).
         self.child_objects = child_objects or {}
+        # Свойства произвольных objectType (не только MDClasses): например,
+        # `CharacteristicTypes` из xcf/readable.
+        self.object_types = object_types or {}
 
     @classmethod
     def from_files(cls, paths):
@@ -196,6 +199,7 @@ class XDToModel:
         """Разбор (источник, XML-байты) в словарь видов и перечислений."""
         enums, kinds, type_names = {}, {}, set()
         child_objects = {}
+        object_types = {}
         for source, data in documents:
             try:
                 root = ET.fromstring(data)
@@ -214,13 +218,16 @@ class XDToModel:
                 for object_type in package.findall(XDTO + "objectType"):
                     name = object_type.get("name") or ""
                     type_names.add(name)
+                    properties = [
+                        _parse_property(prop)
+                        for prop in object_type.findall(XDTO + "property")
+                    ]
+                    if name:
+                        object_types.setdefault(name, properties)
                     # Стандартные реквизиты и ТЧ описаны в xcf/readable.
                     if (name.startswith("Standard")
                             and name.endswith("Description")):
-                        kinds.setdefault(name, [
-                            _parse_property(prop)
-                            for prop in object_type.findall(XDTO + "property")
-                        ])
+                        kinds.setdefault(name, properties)
                         continue
                     # Виды метаданных берём только из MDClasses: в моделях
                     # форм/СКД есть свои одноимённые objectType.
@@ -237,19 +244,19 @@ class XDToModel:
                     if not name.endswith("Properties"):
                         # Типы без суффикса Properties (StandardAttributeDescription)
                         # тоже нужны: по ним строятся стандартные реквизиты.
-                        kinds[name] = [
-                            _parse_property(prop)
-                            for prop in object_type.findall(XDTO + "property")
-                        ]
+                        kinds[name] = properties
                         continue
                     kind = name[:-len("Properties")]
-                    kinds[kind] = [
-                        _parse_property(prop) for prop in object_type.findall(XDTO + "property")
-                    ]
-        return cls(enums, kinds, type_names, sources, child_objects)
+                    kinds[kind] = properties
+        return cls(enums, kinds, type_names, sources, child_objects,
+                   object_types)
 
     def properties(self, kind):
         return self.kinds.get(kind, [])
+
+    def type_properties(self, type_name):
+        """Свойства любого objectType модели (включая не-MDClasses)."""
+        return self.object_types.get(type_name, [])
 
     def child_object_order(self, kind):
         """Порядок дочерних тегов вида (`Document` -> Attribute, Form, ...)."""

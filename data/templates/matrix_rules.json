@@ -185,12 +185,23 @@
         "property": "PeriodAdjustmentLength",
         "absent": [
           "-1"
-        ]
+        ],
+        "since": "2.7"
       }
     ]
   },
   "marker": "UpdateDBCfg",
   "propertyDependencies": {
+    "AccumulationRegister": {
+      "UseInTotals": {
+        "false": {
+          "RegisterType": "Turnovers"
+        },
+        "true": {
+          "RegisterType": "Turnovers"
+        }
+      }
+    },
     "InformationRegister": {
       "InformationRegisterPeriodicity": {
         "RecorderPosition": {
@@ -500,6 +511,16 @@
         "AllowNull"
       ],
       "Table": []
+    }
+  },
+  "excludedChildByXmlVersion": {
+    "2.4": {
+      "Sequence": {
+        "Dimension": [
+          "DocumentMap",
+          "RegisterRecordsMap"
+        ]
+      }
     }
   },
   "formSets": {

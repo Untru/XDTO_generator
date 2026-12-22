@@ -85,13 +85,15 @@ def child_data(child_kind: str, name: str, parent_kind: str,
         from .cases import variants as _variants
 
         rules = _variants.load_rules()
+        form_props = defaults.kind_properties("Form")
         data.update({
             "usePurposes": ["PlatformApplication",
                             "MobilePlatformApplication"],
             "formType": "Managed",
             "useInInterfaceCompatibilityMode":
-                defaults.kind_properties("Form").get(
-                    "useInInterfaceCompatibilityMode", ""),
+                form_props.get("useInInterfaceCompatibilityMode", ""),
+            "usingInInterfaceCompatibilityMode":
+                form_props.get("usingInInterfaceCompatibilityMode", ""),
             # Виды из `formExtendedPresentationKinds` пишут пустой
             # `<ExtendedPresentation/>`; остальные — нет.
             "extendedPresentation": parent_kind in (

@@ -121,13 +121,22 @@ def sort_records(records: list[str], given: dict | None = None) -> list[str]:
     return sorted(records, key=key)
 
 
-def specs(objects, rules: dict | None = None) -> list[dict]:
-    """Короткие описания служебных объектов для конфигурации.
+def excluded_kinds(object_kinds) -> set[str]:
+    """Helper-виды, которые нельзя сочетать с матрицей на формате 2.5.
 
-    `objects` — все объекты конфигурации (база, варианты, дети), а не только
-    базовые: иначе `RegisterRecords` не покроет регистры.
+    В 8.3.11 таблица ExternalDataSource затирает имя 8-го GeneratedType
+    у ChartOfCalculationTypes helper-объекта. CalculationRegister ссылается
+    на ChartOfCalculationTypes, поэтому для матрицы EDS исключаем оба.
     """
-    rules = rules or load_rules()
+    from .. import versioning
+
+    if (versioning.key(versioning.current())[:2] == (2, 5)
+            and "ExternalDataSource" in set(object_kinds or ())):
+        return {"ChartOfCalculationTypes", "CalculationRegister"}
+    return set()
+
+
+def _raw_specs(rules: dict) -> list[dict]:
     result = []
     for kind in rules.get("helpers", []):
         spec = {"kind": kind, "name": helper_name(kind, rules),
@@ -139,6 +148,55 @@ def specs(objects, rules: dict | None = None) -> list[dict]:
         spec = dict(extra)
         spec.setdefault("marker", rules.get("marker"))
         spec.setdefault("modules", False)
+        result.append(spec)
+    return result
+
+
+def referenced_names(root) -> set[str]:
+    """Имена helper-объектов, на которые ссылаются уже собранные файлы.
+
+    Нужно для версий с багом платформы при разборе лишних helper-объектов
+    рядом с таблицами ExternalDataSource.
+    """
+    from pathlib import Path
+    import json
+
+    rules = load_rules()
+    specs = _raw_specs(rules)
+    names = {spec["name"] for spec in specs}
+    blob = b"".join(p.read_bytes() for p in Path(root).rglob("*")
+                    if p.is_file())
+    selected = {name for name in names if name.encode("utf-8") in blob}
+    changed = True
+    while changed:
+        changed = False
+        for spec in specs:
+            if spec["name"] not in selected:
+                continue
+            payload = json.dumps(spec, ensure_ascii=False).encode("utf-8")
+            for name in names - selected:
+                if name.encode("utf-8") in payload:
+                    selected.add(name)
+                    changed = True
+    return selected
+
+
+def specs(objects, rules: dict | None = None,
+          excluded: set[str] | None = None,
+          only: set[str] | None = None) -> list[dict]:
+    """Короткие описания служебных объектов для конфигурации.
+
+    `objects` — все объекты конфигурации (база, варианты, дети), а не только
+    базовые: иначе `RegisterRecords` не покроет регистры.
+    """
+    rules = rules or load_rules()
+    excluded = excluded or set()
+    result = []
+    for spec in _raw_specs(rules):
+        if spec["kind"] in excluded:
+            continue
+        if only is not None and spec["name"] not in only:
+            continue
         result.append(spec)
     # Служебные регистры тоже должны быть чьими-то движениями; имена
     # вариантов приходят из `objects` и добавляются к ним.

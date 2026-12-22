@@ -36,6 +36,32 @@ class VersionTable(unittest.TestCase):
             with self.subTest(platform=platform_version):
                 self.assertEqual(versions.xml_version(platform_version), xml)
 
+    def test_all_xml_formats_are_registered(self):
+        expected = ["2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6",
+                    "2.7", "2.8", "2.9", "2.9.1", "2.10", "2.11", "2.12",
+                    "2.13", "2.14", "2.15", "2.16", "2.17", "2.18", "2.19",
+                    "2.20", "2.21", "2.22"]
+        for xml in expected:
+            with self.subTest(xml=xml):
+                self.assertTrue(versions.by_xml(xml), "нет профиля %s" % xml)
+
+    def test_build_specific_format_mapping(self):
+        expected = {
+            "8.3.7.1993": "2.0",
+            "8.3.8.1652": "2.1",
+            "8.3.9.1818": "2.2",
+            "8.3.9.2033": "2.3",
+            "8.3.10.2168": "2.4",
+            "8.3.11.2867": "2.5",
+            "8.3.13.1198": "2.7",
+            "8.3.14.1854": "2.8",
+            "8.3.16.1063": "2.9",
+            "8.3.16.1502": "2.9.1",
+        }
+        for platform_version, xml in expected.items():
+            with self.subTest(platform=platform_version):
+                self.assertEqual(versions.xml_version(platform_version), xml)
+
     def test_old_compatibility_modes(self):
         self.assertEqual(versions.compatibility("2.9"),
                          ("Version8_3_15", "Version8_3_15"))
@@ -110,6 +136,40 @@ class FilterModel(unittest.TestCase):
         self.assertNotIn("LineNumberLength", result)
         self.assertNotIn("\t\t\t<DataHistory>", result)
 
+    def test_data_history_requires_parent_kind_property(self):
+        class ParentGate(FakeModel):
+            def properties(self, kind):
+                if kind == "Attribute":
+                    return [
+                        Property("Name", "string", "xs", False, False,
+                                 None, None),
+                        Property("DataHistory", "boolean", "xs", False,
+                                 False, None, None),
+                    ]
+                if kind == "ChartOfCharacteristicTypes":
+                    return [Property("Name", "string", "xs", False, False,
+                                     None, None)]
+                return super().properties(kind)
+
+        text = (
+            "<MetaDataObject>\n"
+            "\t<ChartOfCharacteristicTypes>\n"
+            "\t\t<Properties><Name>A</Name></Properties>\n"
+            "\t\t<ChildObjects>\n"
+            "\t\t\t<Attribute>\n"
+            "\t\t\t\t<Properties>\n"
+            "\t\t\t\t\t<Name>R</Name>\n"
+            "\t\t\t\t\t<DataHistory>Use</DataHistory>\n"
+            "\t\t\t\t</Properties>\n"
+            "\t\t\t</Attribute>\n"
+            "\t\t</ChildObjects>\n"
+            "\t</ChartOfCharacteristicTypes>\n"
+            "</MetaDataObject>\n"
+        )
+        result = filter_model(text, ParentGate(), kind="ChartOfCharacteristicTypes")
+        self.assertNotIn("DataHistory", result)
+        self.assertIn("<Name>R</Name>", result)
+
     def test_partial_fake_model_does_not_filter(self):
         class Sparse(FakeModel):
             def properties(self, kind):
@@ -128,10 +188,24 @@ class VersionDefaults(unittest.TestCase):
         self.assertEqual(len(new["containedObjects"]), 7)
 
     def test_mobile_functionalities_are_filtered_by_model_enum(self):
-        with versioning.use("2.13"):
+        # Для форматов без версионной таблицы работает фильтр по модели.
+        for version in ("2.10", "2.11", "2.12", "2.13", "2.14",
+                        "2.15", "2.16"):
+            with self.subTest(version=version), versioning.use(version):
+                data = defaults.configuration(model=FakeModel())
+                self.assertEqual(
+                    [item["name"] for item in data["mobileFunctionalities"]],
+                    ["Biometrics", "Location"])
+
+    def test_mobile_functionalities_come_from_version_table(self):
+        # В 2.18 модель 8.3.25 не содержит SpeechToText/TextToSpeech, но
+        # платформа их выгружает — список задан данными формата.
+        with versioning.use("2.18"):
             data = defaults.configuration(model=FakeModel())
-        self.assertEqual([item["name"] for item in data["mobileFunctionalities"]],
-                         ["Biometrics", "Location"])
+        names = [item["name"] for item in data["mobileFunctionalities"]]
+        self.assertGreaterEqual(len(names), 38)
+        self.assertIn("SpeechToText", names)
+        self.assertIn("TextToSpeech", names)
 
     def test_root_compatibility_enums_are_filtered_for_old_format(self):
         with versioning.use("2.9"):

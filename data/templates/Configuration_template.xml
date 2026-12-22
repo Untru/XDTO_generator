@@ -51,7 +51,14 @@
 			<DefaultDataHistoryVersionDataForm/>
 			<DefaultDataHistoryVersionDifferencesForm/>
 			<DefaultCollaborationSystemUsersChoiceForm/>
-			{{#if configuration.v21}}
+			<AuxiliaryDefaultReportForm/>
+			<AuxiliaryDefaultReportVariantForm/>
+			<AuxiliaryDefaultReportSettingsForm/>
+			<AuxiliaryDefaultDynamicListSettingsForm/>
+			<AuxiliaryDefaultDataHistoryChangeHistoryForm/>
+			<AuxiliaryDefaultDataHistoryVersionDataForm/>
+			<AuxiliaryDefaultDataHistoryVersionDifferencesForm/>
+			<AuxiliaryDefaultCollaborationSystemUsersChoiceForm/>
 			<AuxiliaryReportForm/>
 			<AuxiliaryReportVariantForm/>
 			<AuxiliaryReportSettingsForm/>
@@ -60,8 +67,29 @@
 			<AuxiliaryDataHistoryVersionDataForm/>
 			<AuxiliaryDataHistoryVersionDifferencesForm/>
 			<AuxiliaryCollaborationSystemUsersChoiceForm/>
+			{{#if configuration.requiredPermissionsPairStyle}}
+			<RequiredMobileApplicationPermissions>
+				{{#each configuration.requiredMobileApplicationPermissions}}
+				<v8:pair>
+					<v8:Key xsi:type="app:RequiredMobileApplicationPermissions">{{this.name}}</v8:Key>
+					<v8:Value xsi:type="xs:boolean">{{this.use}}</v8:Value>
+				</v8:pair>
+				{{/each}}
+			</RequiredMobileApplicationPermissions>
 			{{/if}}
+			{{#if configuration.requiredPermissionsAppStyle}}
+			<RequiredMobileApplicationPermissions>
+				{{#each configuration.requiredMobileApplicationPermissions}}
+				<app:permission>
+					<app:permission>{{this.name}}</app:permission>
+					<app:use>{{this.use}}</app:use>
+				</app:permission>
+				{{/each}}
+			</RequiredMobileApplicationPermissions>
+			{{/if}}
+			{{#if configuration.emptyRequiredMobilePermissions}}
 			<RequiredMobileApplicationPermissions/>
+			{{/if}}
 			<UsedMobileApplicationFunctionalities>
 				{{#each configuration.mobileFunctionalities}}
 				<app:functionality>
@@ -73,19 +101,14 @@
 			<StandaloneConfigurationRestrictionRoles/>
 			<MobileApplicationURLs/>
 			<AllowedIncomingShareRequestTypes/>
-			{{#if configuration.v21}}
 			<MainClientApplicationWindowInterfaceVariant>{{configuration.mainClientApplicationWindowInterfaceVariant}}</MainClientApplicationWindowInterfaceVariant>
 			<ClientApplicationTheme>{{configuration.clientApplicationTheme}}</ClientApplicationTheme>
-			{{/if}}
 			<MainClientApplicationWindowMode>{{configuration.mainClientApplicationWindowMode}}</MainClientApplicationWindowMode>
-			{{#if configuration.v21}}
+			<ClientApplicationWindowsOpeningVariant>{{configuration.clientApplicationWindowsOpeningVariant}}</ClientApplicationWindowsOpeningVariant>
 			<ClientApplicationWindowsOpenVariant>{{configuration.clientApplicationWindowsOpenVariant}}</ClientApplicationWindowsOpenVariant>
-			{{/if}}
 			<DefaultInterface/>
-			{{#if configuration.v21}}
 			<Caption/>
 			<ShortCaption/>
-			{{/if}}
 			<DefaultStyle/>
 			<DefaultLanguage>{{configuration.defaultLanguage}}</DefaultLanguage>
 			<BriefInformation/>
@@ -99,17 +122,17 @@
 			<ObjectAutonumerationMode>{{configuration.objectAutonumerationMode}}</ObjectAutonumerationMode>
 			<ModalityUseMode>{{configuration.modalityUseMode}}</ModalityUseMode>
 			<SynchronousPlatformExtensionAndAddInCallUseMode>{{configuration.synchronousPlatformExtensionAndAddInCallUseMode}}</SynchronousPlatformExtensionAndAddInCallUseMode>
+			{{#if configuration.legacySynchronousExtension}}
+			<SynchronousExtensionAndAddInCallUseMode>{{configuration.synchronousExtensionAndAddInCallUseMode}}</SynchronousExtensionAndAddInCallUseMode>
+			{{/if}}
 			{{#if configuration.hasExtensionProperties}}
 			<SynchronousExtensionAndAddInCallUseMode>{{configuration.synchronousExtensionAndAddInCallUseMode}}</SynchronousExtensionAndAddInCallUseMode>
 			{{/if}}
 			<InterfaceCompatibilityMode>{{configuration.interfaceCompatibilityMode}}</InterfaceCompatibilityMode>
-			{{#if configuration.v21}}
+			<InterfaceVersion85ConvertationMode>{{configuration.interfaceVersion85ConvertationMode}}</InterfaceVersion85ConvertationMode>
 			<Version85InterfaceMigrationMode>{{configuration.version85InterfaceMigrationMode}}</Version85InterfaceMigrationMode>
-			{{/if}}
 			<DatabaseTablespacesUseMode>{{configuration.databaseTablespacesUseMode}}</DatabaseTablespacesUseMode>
-			{{#if configuration.v22}}
 			<DynamicDataRestructuringUseMode>{{configuration.dynamicDataRestructuringUseMode}}</DynamicDataRestructuringUseMode>
-			{{/if}}
 			<CompatibilityMode>{{configuration.compatibilityMode}}</CompatibilityMode>
 			<DefaultConstantsForm/>
 			{{#if configuration.hasExtensionProperties}}

@@ -40,13 +40,11 @@ def _configuration(root: Path, objects, model=None,
                                   compatibility_mode=compatibility,
                                   extension_compatibility_mode=extension,
                                   model=model)
-    data["v21"] = versioning.at_least(xml_version, "2.21")
-    data["v22"] = versioning.at_least(xml_version, "2.22")
     data["hasExtensionProperties"] = False
     text = generate.filter_model(generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
             "Configuration_template.xml", {"configuration": data}),
-        xml_version), model)
+        xml_version), model, kind="Configuration")
     _write(root / "Configuration.xml", text)
     language = generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
@@ -80,9 +78,13 @@ def build(dst, *, version: str | None = None,
         listed = [name for name in kinds if name != "all"]
     else:
         listed = generate._child_order(xml_version, model)
+    available = set(generate._child_order(xml_version, model))
     selected = []
     for kind in listed:
-        if kind not in EDS and generate.has_template(kind):
+        if kind not in available:
+            excluded.append({"kind": kind, "property": None,
+                             "reason": "нет в ConfigurationChildObjects"})
+        elif kind not in EDS and generate.has_template(kind):
             selected.append(kind)
         elif kind not in EDS:
             excluded.append({"kind": kind, "property": None,
@@ -135,7 +137,13 @@ def build(dst, *, version: str | None = None,
                 helper_objects.append({"kind": form_parent, "name": parent})
                 form_count += 1
 
-        specs = helpers.specs(helper_objects)
+        only = None
+        if (versioning.key(versioning.current())[:2] == (2, 5)
+                and "ExternalDataSource" in selected):
+            only = helpers.referenced_names(root)
+        specs = helpers.specs(
+            helper_objects, excluded=helpers.excluded_kinds(selected),
+            only=only)
         for spec in specs:
             generate.build_object(
                 spec["kind"], spec["name"], root, model=model,

@@ -3,10 +3,52 @@
   "note": "Платформа → формат XML-выгрузки и режимы совместимости. Для новых сборок формат = максимум FormatVersion в их XDTO-модели.",
   "versions": [
     {
+      "platform": "8.3.7",
+      "xml": "2.0",
+      "compatibility": "Version8_3_6",
+      "extension_compatibility": "Version8_3_6"
+    },
+    {
       "platform": "8.3.8",
       "xml": "2.1",
+      "compatibility": "Version8_3_7",
+      "extension_compatibility": "DontUse"
+    },
+    {
+      "platform": "8.3.9.1818",
+      "xml": "2.2",
       "compatibility": "Version8_3_8",
-      "extension_compatibility": "Version8_3_8"
+      "extension_compatibility": "Version8_3_9"
+    },
+    {
+      "platform": "8.3.9.1850",
+      "xml": "2.2",
+      "compatibility": "Version8_3_8",
+      "extension_compatibility": "Version8_3_9"
+    },
+    {
+      "platform": "8.3.9.2033",
+      "xml": "2.3",
+      "compatibility": "Version8_3_8",
+      "extension_compatibility": "Version8_3_9"
+    },
+    {
+      "platform": "8.3.9.2170",
+      "xml": "2.3",
+      "compatibility": "Version8_3_8",
+      "extension_compatibility": "Version8_3_9"
+    },
+    {
+      "platform": "8.3.10",
+      "xml": "2.4",
+      "compatibility": "Version8_3_10",
+      "extension_compatibility": "Version8_3_10"
+    },
+    {
+      "platform": "8.3.11",
+      "xml": "2.5",
+      "compatibility": "Version8_3_11",
+      "extension_compatibility": "Version8_3_11"
     },
     {
       "platform": "8.3.12",
@@ -15,10 +57,46 @@
       "extension_compatibility": "Version8_3_12"
     },
     {
+      "platform": "8.3.13",
+      "xml": "2.7",
+      "compatibility": "Version8_3_13",
+      "extension_compatibility": "Version8_3_13"
+    },
+    {
+      "platform": "8.3.14",
+      "xml": "2.8",
+      "compatibility": "Version8_3_14",
+      "extension_compatibility": "Version8_3_14"
+    },
+    {
       "platform": "8.3.15",
       "xml": "2.9",
       "compatibility": "Version8_3_15",
       "extension_compatibility": "Version8_3_15"
+    },
+    {
+      "platform": "8.3.16.1063",
+      "xml": "2.9",
+      "compatibility": "Version8_3_15",
+      "extension_compatibility": "Version8_3_15"
+    },
+    {
+      "platform": "8.3.16.1148",
+      "xml": "2.9",
+      "compatibility": "Version8_3_15",
+      "extension_compatibility": "Version8_3_15"
+    },
+    {
+      "platform": "8.3.16.1502",
+      "xml": "2.9.1",
+      "compatibility": "Version8_3_16",
+      "extension_compatibility": "Version8_3_16"
+    },
+    {
+      "platform": "8.3.16.1814",
+      "xml": "2.9.1",
+      "compatibility": "Version8_3_16",
+      "extension_compatibility": "Version8_3_16"
     },
     {
       "platform": "8.3.17",

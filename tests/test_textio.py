@@ -44,6 +44,22 @@ class Policy(unittest.TestCase):
         data = self.write("A.xml", "\ufeff<A>\r\n</A>\r\n\r\n")
         self.assertEqual(data, textio.BOM + b"<A>\r\n</A>")
 
+    def test_palette_namespace_on_settings_2_21(self):
+        text = ('<DataCompositionSchema><settingsVariant>'
+                '<dcsset:settings xmlns:style="s"/></settingsVariant>'
+                '</DataCompositionSchema>')
+        result = textio.format_version(text, "2.21")
+        self.assertIn("<dcsset:settings " + textio.PALETTE_NS + " xmlns:style",
+                      result)
+        self.assertNotIn("xmlns:pal", textio.format_version(text, "2.20"))
+
+    def test_plain_spreadsheet_has_no_unused_palette(self):
+        text = ('<?xml version="1.0"?><document '
+                'xmlns="http://v8.1c.ru/8.2/data/spreadsheet"/>')
+        self.assertEqual(textio.format_version(text, "2.21"), text)
+        used = text.replace("/>", "><pal:x/></document>")
+        self.assertIn('xmlns:pal=', textio.format_version(used, "2.21"))
+
 
 if __name__ == "__main__":
     unittest.main()

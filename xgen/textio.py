@@ -49,13 +49,18 @@ def format_version(text: str, xml_version: str | None = None) -> str:
         if LOGFORM_NS in text:
             # Порядок платформы: pal сразу после lf.
             text = text.replace(LOGFORM_NS, LOGFORM_NS + " " + PALETTE_NS, 1)
-        elif SPREADSHEET_NS in text:
-            # Табличный документ — единственное тело, где 2.21 пишет pal;
-            # в extrnprops-телах (Help/Predefined/Aggregates) его нет.
+        elif SPREADSHEET_NS in text and "pal:" in text:
+            # В табличный документ `pal` попадает только при использовании
+            # палитры; пустой макет платформа выгружает без него.
             match = ROOT_DEFAULT_XMLNS.search(text)
             if match is not None:
                 text = (text[:match.end()] + " " + PALETTE_NS
                         + text[match.end():])
+        elif "<dcsset:settings" in text:
+            # В настройках СКД 2.21 пространство палитры входит в список
+            # объявлений элемента `dcsset:settings`.
+            text = text.replace("<dcsset:settings ",
+                                "<dcsset:settings " + PALETTE_NS + " ", 1)
     return text
 
 
@@ -90,7 +95,7 @@ def encode_body(path, text: str) -> bytes:
     """Байты текста выгрузки по расширению: `.xml`, `.bsl`, `.html`/`.htm`."""
     suffix = Path(path).suffix.lower()
     if suffix == ".xml":
-        return encode_xml(text)
+        return encode_xml(normalize_binary_storage(text))
     if suffix == ".bsl":
         return encode_bsl(text)
     if suffix in (".html", ".htm"):

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source": "platform export probe 8.3.9.2033",
+  "orders": {
+    "AccountingRegister": [
+      "Name",
+      "Synonym",
+      "Comment",
+      "UseStandardCommands",
+      "IncludeHelpInContents",
+      "StandardAttributes",
+      "ChartOfAccounts",
+      "Correspondence",
+      "PeriodAdjustmentLength",
+      "DefaultListForm",
+      "AuxiliaryListForm",
+      "DataLockControlMode",
+      "EnableTotalsSplitting",
+      "FullTextSearch",
+      "ListPresentation",
+      "ExtendedListPresentation",
+      "Explanation"
+    ]
+  }
+}

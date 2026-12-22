@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from .. import children, generate, identity, paths, values
+from .. import children, generate, identity, paths, values, versioning
 from ..bodies import files as body_files
 from ..render import det_uuid, template_set
 from . import variants
@@ -55,7 +55,7 @@ def _field(kind: str, owner: str, name: str = FIELD) -> dict:
 def _generated(kind: str, owner: str, name: str) -> list[dict]:
     """Типы вложенного объекта: имя включает владельца, иначе дубли."""
     result = []
-    for prefix, category in generate.descriptor(kind).get("roles", []):
+    for prefix, category in generate.descriptor_roles(kind):
         result.append({
             "name": "%s.%s.%s" % (prefix, owner, name),
             "category": category,
@@ -137,6 +137,11 @@ def _form_files(files: dict, parent_kind: str, parent_data: dict,
     child = _form_data(parent_kind, owner, form_name)
     child_text = generate.render_child(parent_kind, "Form", child)
     child_text = values.write_in_properties(child_text, prop, value)
+    # Значение варианта записывается после фильтрации; для старых форматов
+    # повторно применяем совместимость перечислений (`UsePurposes`).
+    child_text = generate.filter_model(child_text,
+                                       versioning.current_model(),
+                                       kind="Form")
     form_type = ("Ordinary" if prop == "FormType"
                  and values.describe(value) == "Ordinary" else "Managed")
     asset, body = body_files.form_asset(form_type, parent_kind)
@@ -208,6 +213,10 @@ def _dimension_data(eds: str) -> dict:
         "<v8:Type>cfg:ExternalDataSourceCubeDimensionTableRef.%s.%s.%s</v8:Type>"
         % (eds, CUBE, DIMTABLE))
     data["fillValue"] = '<FillValue xsi:nil="true"/>'
+    # До 2.17 платформа не пишет FillFromFillingValue/FillValue у измерения
+    # куба со ссылочным типом на таблицу измерений.
+    data["showFillFields"] = versioning.at_least(versioning.current(),
+                                                 "2.17")
     data["choiceParameterLinks"] = []
     return data
 
@@ -410,6 +419,15 @@ def render(eds_name: str, spec: dict) -> tuple[str, dict]:
         text = values.write_in_properties(
             generate.render_child("ExternalDataSource", "Table",
                                   _table_data(eds_name)), prop, value)
+        # До 2.20 платформа при заполненном PresentationField сама
+        # добавляет его в InputByString; в 2.20 этого уже не делает.
+        if (prop == "PresentationField"
+                and values.describe(value) not in ("", "empty")
+                and not versioning.at_least(versioning.current(), "2.20")):
+            path = "ExternalDataSource.%s.Table.%s.Field.%s" % (
+                eds_name, TABLE, FIELD)
+            text = values.write_in_properties(
+                text, "InputByString", values.field(path))
         # При заполненном `ParentField` платформа хранит пустое
         # `UnfilledParentValue` типизированной строкой, а не `xsi:nil`.
         if prop == "ParentField" and values.describe(value) not in ("",

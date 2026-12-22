@@ -79,8 +79,6 @@ def property_available(kind: str, name: str) -> bool:
     current = versioning.current()
     if name in (overlay(current).get(kind, {}).get("removed") or []):
         return False
-    if versioning.at_least(current, "2.22"):
-        return True
     if name in _base_property_names(kind):
         return True
     # Свойство могло появиться в любом формате новее текущего; в overlay
@@ -206,6 +204,32 @@ def kind_constants(kind: str) -> dict:
     return result
 
 
+def _use_purpose(model) -> str:
+    """Значение UsePurposes: до 2.9 перечисление звалось иначе."""
+    allowed = getattr(model, "enum_values",
+                      lambda name: [])( "ApplicationUsePurpose")
+    if not allowed or "PlatformApplication" in allowed:
+        return "PlatformApplication"
+    return "PersonalComputer" if "PersonalComputer" in allowed else allowed[0]
+
+
+@lru_cache(maxsize=None)
+def standard_versions() -> dict:
+    """Версионные исключения стандартных реквизитов."""
+    path = paths.DEFAULTS / "standard_versions.json"
+    if not path.is_file():
+        return {}
+    return load_json(path)
+
+
+def configuration_versions() -> dict:
+    """Версионные умолчания корня: мобильные функции/разрешения по формату."""
+    path = paths.DEFAULTS / "configuration_versions.json"
+    if not path.is_file():
+        return {"functions": {}, "requiredPermissions": {}}
+    return load_json(path)
+
+
 def configuration(name: str = "Конфигурация", uuid: str | None = None,
                   compatibility_mode: str | None = None,
                   extension_compatibility_mode: str | None = None,
@@ -242,17 +266,38 @@ def configuration(name: str = "Конфигурация", uuid: str | None = Non
     if default_language is not None:
         data["defaultLanguage"] = default_language
     data["childObjects"] = child_objects
-    data["usePurposes"] = ["PlatformApplication"]
-    functionalities = document.get("mobileFunctionalities", [])
-    if model is not None:
-        allowed = getattr(model, "enum_values", lambda name: [])(
-            "MobileApplicationFunctionalities")
-        if allowed:
-            allowed_set = set(allowed)
-            functionalities = [item for item in functionalities
-                               if item.get("name") in allowed_set]
-    data["mobileFunctionalities"] = functionalities
+    data["usePurposes"] = [_use_purpose(model)]
+    model_props = ({prop.name for prop in model.properties("Configuration")}
+                   if model is not None else set())
+    data["legacySynchronousExtension"] = (
+        "SynchronousExtensionAndAddInCallUseMode" in model_props
+        and "SynchronousPlatformExtensionAndAddInCallUseMode" not in model_props)
+    base_functionalities = document.get("mobileFunctionalities", [])
+    versions_data = configuration_versions()
     current = versioning.current()
+    if current in (versions_data.get("functions") or {}):
+        by_name = {item["name"]: item for item in base_functionalities}
+        functionalities = [dict(by_name[name])
+                           for name in versions_data["functions"][current]
+                           if name in by_name]
+    else:
+        functionalities = base_functionalities
+        if model is not None:
+            allowed = getattr(model, "enum_values", lambda name: [])(
+                "MobileApplicationFunctionalities")
+            if allowed:
+                allowed_set = set(allowed)
+                functionalities = [item for item in functionalities
+                                   if item.get("name") in allowed_set]
+    data["mobileFunctionalities"] = functionalities
+    permission_spec = (versions_data.get("requiredPermissions") or {}
+                       ).get(current) or {}
+    permissions = list(permission_spec.get("items") or [])
+    data["requiredMobileApplicationPermissions"] = permissions
+    data["emptyRequiredMobilePermissions"] = not permissions
+    style = permission_spec.get("style")
+    data["requiredPermissionsPairStyle"] = style == "pair"
+    data["requiredPermissionsAppStyle"] = style == "permission"
     data["containedObjects"] = [
         {"classId": item["classId"],
          "objectId": det_uuid("Configuration.ContainedObject",

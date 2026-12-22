@@ -49,10 +49,28 @@ def descriptor(kind: str) -> dict:
     return document
 
 
-def generated_types(kind: str, name: str, marker: str | None = None) -> list[dict]:
+def descriptor_roles(kind: str) -> list[tuple[str, str]]:
+    """Роли вида с учётом версионных ограничений `roleSince`."""
+    roles = descriptor(kind).get("roles", [])
+    since = descriptor(kind).get("roleSince") or {}
+    current = versioning.current()
+    return [pair for pair in roles
+            if not since.get(pair[1])
+            or versioning.at_least(current, since[pair[1]])]
+
+
+def generated_types(kind: str, name: str, marker: str | None = None,
+                    model=None) -> list[dict]:
     from . import identity
 
-    roles = descriptor(kind).get("roles", [])
+    roles = descriptor_roles(kind)
+    if model is not None:
+        # Старые платформы не знают часть категорий (ValueKey до 2.7):
+        # фильтруем по перечислению TypeCategories активной XDTO-модели.
+        allowed = set(getattr(model, "enum_values",
+                              lambda name: [])("TypeCategories"))
+        if allowed:
+            roles = [item for item in roles if item[1] in allowed]
     if marker:
         return identity.generated_types(marker, roles, name)
     result = []
@@ -72,6 +90,11 @@ def standard_attributes(kind: str) -> list[dict]:
     items = document.get("standardAttributes")
     if items is None:
         items = descriptor(kind).get("standardAttributes", [])
+    removed = set((defaults.standard_versions().get(
+        "standardAttributesRemove") or {}).get(versioning.current(), {}
+    ).get(kind, []))
+    if removed:
+        items = [item for item in items if item.get("name") not in removed]
     return [defaults.standard_attribute(item) for item in items]
 
 
@@ -79,9 +102,11 @@ def object_data(kind: str, name: str, uuid: str | None = None,
                 synonym: list | None = None,
                 marker: str | None = None,
                 children: dict | None = None,
-                xml_version: str | None = None) -> dict:
+                xml_version: str | None = None, model=None) -> dict:
     """Данные рендера одного объекта."""
     xml_version = xml_version or versioning.current()
+    if model is None:
+        model = versioning.current_model()
     context = descriptor(kind)["context"]
     data = dict(defaults.kind_properties(kind))
     data.update(defaults.kind_constants(kind))
@@ -90,13 +115,11 @@ def object_data(kind: str, name: str, uuid: str | None = None,
         "uuid": uuid or det_uuid(kind, name),
         "synonym": synonym if synonym is not None else
                    [{"lang": "ru", "content": name}],
-        "generatedTypes": generated_types(kind, name, marker),
+        "generatedTypes": generated_types(kind, name, marker, model),
         "standardAttributes": standard_attributes(kind),
         "standardTabularSections":
             defaults.standard_tabular_sections(kind),
         "xmlVersion": xml_version,
-        "v21": versioning.at_least(xml_version, "2.21"),
-        "v22": versioning.at_least(xml_version, "2.22"),
     })
     for key in LIST_KEYS:
         data.setdefault(key, [])
@@ -118,24 +141,23 @@ def object_data(kind: str, name: str, uuid: str | None = None,
         if isinstance(value, list):
             for item in value:
                 if isinstance(item, dict):
-                    item.setdefault("v21", versioning.at_least(
-                        xml_version, "2.21"))
-                    item.setdefault("v22", versioning.at_least(
-                        xml_version, "2.22"))
                     item.setdefault("xmlVersion", xml_version)
     # Дети могли быть собраны до включения контекста версии (служебные
-    # объекты в CLI): дозаполняем версионные умолчания из overlay.
-    if versioning.at_least(xml_version, "2.21"):
-        for item in data.get("enumValues") or []:
-            if isinstance(item, dict) and not item.get("color"):
-                item["color"] = defaults.kind_properties(
-                    "EnumValue").get("color", "")
-        for item in data.get("forms") or []:
-            if isinstance(item, dict) and not item.get(
-                    "useInInterfaceCompatibilityMode"):
-                item["useInInterfaceCompatibilityMode"] = (
-                    defaults.kind_properties("Form").get(
-                        "useInInterfaceCompatibilityMode", ""))
+    # объекты в CLI): дозаполняем умолчания новых свойств; если модель
+    # версии их не знает, modelfilter удалит их из XML.
+    for item in data.get("enumValues") or []:
+        if isinstance(item, dict) and not item.get("color"):
+            item["color"] = defaults.kind_properties(
+                "EnumValue").get("color", "")
+    form_props = defaults.kind_properties("Form")
+    for item in data.get("forms") or []:
+        if not isinstance(item, dict):
+            continue
+        for key in ("useInInterfaceCompatibilityMode",
+                    "usingInInterfaceCompatibilityMode"):
+            if not item.get(key):
+                camel = key[0].lower() + key[1:]
+                item[key] = form_props.get(camel, "")
     return {context: data}
 
 
@@ -155,8 +177,8 @@ def render_object(kind: str, name: str, uuid: str | None = None,
         with versioning.use(xml_version):
             text = template_set(paths.TEMPLATES).render(
                 template, object_data(kind, name, uuid, synonym, marker,
-                                      children, xml_version))
-        text = filter_model(text, model or versioning.current_model())
+                                      children, xml_version, model))
+        text = filter_model(text, model or versioning.current_model(), kind=kind)
         return apply_xml_version(text, xml_version)
     except TemplateError as error:
         raise GenerateError(str(error)) from error
@@ -184,11 +206,10 @@ def render_child(parent_kind: str, child_kind: str, data: dict,
     context = root.group(1) if root else child_kind.lower()
     data = dict(data)
     data.setdefault("xmlVersion", xml_version)
-    data.setdefault("v21", versioning.at_least(xml_version, "2.21"))
-    data.setdefault("v22", versioning.at_least(xml_version, "2.22"))
     with versioning.use(xml_version):
         text = template_set(paths.TEMPLATES).render(name, {context: data})
-    text = filter_model(text, model or versioning.current_model())
+    text = filter_model(text, model or versioning.current_model(),
+                        kind=child_kind)
     return apply_xml_version(text, xml_version)
 
 
@@ -248,6 +269,10 @@ def _matrix(model, kind: str, base_name: str, limit: int | None = None,
                 override if isinstance(override, dict)
                 else {"property": override[0], "value": override[1]}
                 for override in spec.get("overrides", [])])
+            # Значение переопределения пишется после первичной фильтрации;
+            # совместимость перечислений и свойств модели нужна и для него.
+            text = filter_model(text, model or versioning.current_model(),
+                                kind=kind)
         # Путь поля в связях выбора зависит от имени объекта, которое
         # известно только здесь.
         text = text.replace(values.OWNER_TOKEN, spec["name"])
@@ -320,7 +345,8 @@ def _child_matrix(model, kind: str, base_name: str, rules, limit):
             text = child_cases.render(kind, parent, case, extra=extra)
             spec = dict(case)
             spec.update({"kind": kind, "name": parent,
-                         "parent_name": parent})
+                         "parent_name": parent,
+                         "uuid": det_uuid(kind, parent)})
             if child_kind == "Command":
                 from .bodies import files as body_files
 
@@ -680,15 +706,13 @@ def _build_configuration(dst, objects, name: str = "Конфигурация",
         compatibility_mode=compatibility_mode,
         extension_compatibility_mode=extension_compatibility_mode,
         model=model)
-    configuration["v21"] = versioning.at_least(xml_version, "2.21")
-    configuration["v22"] = versioning.at_least(xml_version, "2.22")
     # Поля расширения пишутся только для конфигурации-расширения; обычная
     # конфигурация их не содержит ни в 2.20, ни в 2.21.
     configuration["hasExtensionProperties"] = False
     text = filter_model(apply_xml_version(
         template_set(paths.TEMPLATES).render(
             "Configuration_template.xml", {"configuration": configuration}),
-        xml_version), model)
+        xml_version), model, kind="Configuration")
     root.mkdir(parents=True, exist_ok=True)
     textio.write_xml(root / "Configuration.xml", text)
     language_text = filter_model(apply_xml_version(

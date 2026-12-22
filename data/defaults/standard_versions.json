@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "source": "platform export probes",
+  "standardAttributesRemove": {
+    "2.0": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.1": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.2": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.3": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.4": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.5": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.6": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.7": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.8": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.9": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.9.1": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.10": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.11": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.12": {
+      "ExchangePlan": [
+        "ExchangeDate"
+      ]
+    },
+    "2.13": {
+      "ExchangePlan": [
+        "ExchangeDate",
+        "ThisNode",
+        "ReceivedNo",
+        "SentNo",
+        "Ref",
+        "DeletionMark",
+        "Description",
+        "Code"
+      ]
+    },
+    "2.14": {
+      "ExchangePlan": [
+        "ExchangeDate",
+        "ThisNode",
+        "ReceivedNo",
+        "SentNo",
+        "Ref",
+        "DeletionMark",
+        "Description",
+        "Code"
+      ]
+    }
+  }
+}
