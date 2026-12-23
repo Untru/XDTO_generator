@@ -226,7 +226,8 @@ def has_template(kind: str) -> bool:
 def matrix(model, kind: str, base_name: str, limit: int | None = None,
            rules: dict | None = None, bodies: bool = False,
            xml_version: str = "2.20",
-           excluded: list | None = None) -> list[tuple[dict, str]]:
+           excluded: list | None = None,
+           config_name: str = "Конфигурация") -> list[tuple[dict, str]]:
     """Матрица вида или пустой список, если для вида нет шаблона.
 
     Пропуск диагностируется в `excluded`, а не падением: новая платформа
@@ -238,12 +239,14 @@ def matrix(model, kind: str, base_name: str, limit: int | None = None,
                              "reason": "нет шаблона вида"})
         return []
     with versioning.use(xml_version), versioning.use_model(model):
-        return _matrix(model, kind, base_name, limit, rules, bodies)
+        return _matrix(model, kind, base_name, limit, rules, bodies,
+                       config_name=config_name)
 
 
 def _matrix(model, kind: str, base_name: str, limit: int | None = None,
             rules: dict | None = None,
-            bodies: bool = False) -> list[tuple[dict, str]]:
+            bodies: bool = False,
+            config_name: str = "Конфигурация") -> list[tuple[dict, str]]:
     """Матрица: база + по варианту на значение свойства. Возвращает (спека, XML).
 
     `bodies=True` добавляет отдельные объекты-кейсы тел (`Ext/*`): тело
@@ -303,11 +306,20 @@ def _matrix(model, kind: str, base_name: str, limit: int | None = None,
     if bodies:
         from .cases import bodies as body_cases
 
-        for spec in body_cases.matrix_specs(model, kind, base_name):
+        for spec in body_cases.matrix_specs(model, kind, base_name,
+                                             config_name=config_name):
             text = render_object(
                 kind, spec["name"], uuid=spec["uuid"],
                 synonym=[{"lang": "ru", "content": spec["marker"]}],
-                marker=spec["marker"])
+                marker=spec["marker"], children=spec.get("children"))
+            if spec.get("overrides"):
+                from . import values
+
+                normalized = [
+                    item if isinstance(item, dict)
+                    else {"property": item[0], "value": item[1]}
+                    for item in spec["overrides"]]
+                text = values.apply_overrides(text, normalized)
             result.append((spec, text))
     return result
 

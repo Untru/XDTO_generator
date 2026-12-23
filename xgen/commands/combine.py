@@ -99,7 +99,8 @@ def build(dst, *, version: str | None = None,
         for kind in selected:
             for spec, text in generate.matrix(
                     model, kind, kind + "_Base", rules=rules, limit=limit,
-                    bodies=bodies, xml_version=xml_version):
+                    bodies=bodies, xml_version=xml_version,
+                    config_name="Матрица"):
                 blocked = next((ref for ref in sorted(blocked_helper_refs)
                                 if ref in text), None)
                 if blocked:

@@ -53,8 +53,17 @@ class Files(unittest.TestCase):
     def test_wsdefinition(self):
         root, written = build(["WSDefinition"])
         self.assertEqual(written, ["Ext/WSDefinition.xml"])
-        self.assertIn('name="Тест"',
-                      (root / "Ext" / "WSDefinition.xml").read_text(encoding="utf-8"))
+        text = (root / "Ext" / "WSDefinition.xml").read_text(encoding="utf-8")
+        self.assertIn('name="Тест"', text)
+        self.assertIn('xmlns:tns="urn:metadata_tools"', text)
+        self.assertIn('targetNamespace="urn:metadata_tools"', text)
+
+    def test_wsdefinition_state_namespace(self):
+        from xgen.bodies import files as body_files
+
+        minimal = body_files.wsdefinition("Тест", "minimal")
+        self.assertIn('xmlns:tns="urn:metadata_tools:minimal"', minimal)
+        self.assertIn('targetNamespace="urn:metadata_tools:minimal"', minimal)
 
     def test_form_uses_asset(self):
         root, written = build(["Form"])
@@ -82,6 +91,23 @@ class Files(unittest.TestCase):
         self.assertEqual(written, ["Ext/Style.xml"])
         text = (root / "Ext" / "Style.xml").read_text(encoding="utf-8")
         self.assertIn("<Item name=\"ActivityColor\">", text)
+        self.assertNotIn("FirstBrand", text)
+
+    def test_style_first_brand_on_2_21(self):
+        from xgen import versioning
+        from xgen.bodies import files as body_files
+
+        self.assertNotIn("FirstBrand", body_files.style_xml("filled"))
+        self.assertNotIn("FirstBrand", body_files.style_xml("minimal"))
+        with versioning.use("2.21"):
+            filled = body_files.style_xml("filled")
+            varied = body_files.style_xml("varied")
+        self.assertIn('<Item name="FirstBrand">\n'
+                      "\t\t<Color>style:TableHeaderBackColor</Color>",
+                      filled)
+        self.assertIn('<Item name="FirstBrand">\n'
+                      "\t\t<Color>style:ButtonBorderColor</Color>",
+                      varied)
 
     def test_command_interface_body(self):
         root, written = build(["CommandInterface"])

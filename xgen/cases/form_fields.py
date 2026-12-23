@@ -9,8 +9,43 @@ from __future__ import annotations
 
 from xml.sax.saxutils import escape
 
-from .. import form_model, identity
+from .. import form_model, identity, versioning
 from ..bodies import forms
+
+# В 2.21 платформа нормализует эти значения к отсутствию свойства (или к
+# другому значению), поэтому отдельный кейс с таким XML не переживает
+# импорт/экспорт: (вид элемента, свойство, значение).
+_ABSENT_VALUES_221 = {
+    ("*", "CurrentRowUse", "Auto"),
+    ("ViewStatusAddition", "HorizontalLocation", "Auto"),
+    ("SpreadSheetDocumentField", "DrawingSelectionShowMode", "Auto"),
+    ("InputField", "ChoiceFoldersAndItems", "Auto"),
+    ("InputField", "AutoChoiceIncomplete", "auto"),
+    ("InputField", "QuickChoice", "auto"),
+    ("InputField", "MultipleValuePictureShape", "Square"),
+    ("Table", "RowActionsShowType", "ShowAlways"),
+    ("*", "EditMode", "Auto"),
+}
+
+
+_ABSENT_PROPS_LEGACY = (
+    ("Table", "RefreshRequest", "2.6"),
+    ("FormattedDocumentField", "AutoMaxHeight", "2.2"),
+    ("Table", "HeightControlVariant", "2.4"),
+)
+
+
+def _skipped_value(kind: str, prop: str, value: str) -> bool:
+    current = versioning.current()
+    if not versioning.at_least(current, "2.6"):
+        for item_kind, item_prop, since in _ABSENT_PROPS_LEGACY:
+            if (kind, prop) == (item_kind, item_prop) and not (
+                    versioning.at_least(current, since)):
+                return True
+    if not versioning.at_least(current, "2.21"):
+        return False
+    return ((kind, prop, value) in _ABSENT_VALUES_221
+            or ("*", prop, value) in _ABSENT_VALUES_221)
 
 
 def specs(element: str | None = None, limit: int | None = None,
@@ -38,6 +73,9 @@ def specs(element: str | None = None, limit: int | None = None,
             for value in domain:
                 same = value["described"] == prop.get("default")
                 if same and not include_default:
+                    continue
+                if _skipped_value(kind_name, prop["name"],
+                                  str(value["described"])):
                     continue
                 case = identity.variant(
                     "Form.%s" % kind_name, prop["name"], value["described"],
@@ -69,7 +107,7 @@ def render(kind: str, object_name: str, case: dict,
                   "<ChildItems>\n\t</ChildItems>", text, flags=re.S)
     # `UseAlways/Field` в каркасе — поля документа (RegisterRecords);
     # у других видов их нет.
-    text = re.sub(r"<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
+    text = re.sub(r"\n[ \t]*<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
     value = case.get("value") or {}
     inner = value.get("xml")
     if inner is None and "text" in value:

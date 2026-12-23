@@ -53,12 +53,29 @@ class Policy(unittest.TestCase):
                       result)
         self.assertNotIn("xmlns:pal", textio.format_version(text, "2.20"))
 
-    def test_plain_spreadsheet_has_no_unused_palette(self):
+    def test_dcssch_namespace_from_2_12(self):
+        text = ('<Form xmlns="lf" ' + textio.DCSSCH_NS
+                + ' xmlns:style="s"/>')
+        self.assertNotIn("xmlns:dcssch",
+                         textio.format_version(text, "2.11"))
+        self.assertIn("xmlns:dcssch",
+                      textio.format_version(text, "2.12"))
+
+    def test_graphical_and_style_roots_get_palette_on_2_21(self):
+        for root in ("<GraphicalSchema", "<Style"):
+            text = ('<?xml version="1.0"?>' + root
+                    + ' xmlns="http://v8.1c.ru/8.3/xcf/extrnprops"/>')
+            self.assertNotIn("xmlns:pal",
+                             textio.format_version(text, "2.20"))
+            self.assertIn('xmlns:pal="http://v8.1c.ru/8.1/data/ui/'
+                          'colors/palette"',
+                          textio.format_version(text, "2.21"))
+
+    def test_plain_spreadsheet_gets_palette_on_2_21(self):
         text = ('<?xml version="1.0"?><document '
                 'xmlns="http://v8.1c.ru/8.2/data/spreadsheet"/>')
-        self.assertEqual(textio.format_version(text, "2.21"), text)
-        used = text.replace("/>", "><pal:x/></document>")
-        self.assertIn('xmlns:pal=', textio.format_version(used, "2.21"))
+        self.assertEqual(textio.format_version(text, "2.20"), text)
+        self.assertIn('xmlns:pal=', textio.format_version(text, "2.21"))
 
 
 if __name__ == "__main__":

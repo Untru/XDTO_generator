@@ -131,6 +131,7 @@ class XDToModel:
         # Глобальные свойства пакета (не objectType): например,
         # `StandaloneContent` в пакете xcf/extrnprops.
         self.package_properties = package_properties or {}
+        self.form_model = None
 
     @classmethod
     def from_files(cls, paths):
@@ -159,7 +160,15 @@ class XDToModel:
                 raise ModelError("в %s нет ресурса %s" % (path, MODEL_RESOURCE))
             documents.append((str(path), data))
             sources.append("%s!%s" % (path, MODEL_RESOURCE))
-        return cls._parse(documents, sources)
+        model = cls._parse(documents, sources)
+        try:
+            from .. import form_model
+
+            model.form_model = form_model.from_platform_bin(
+                bin_dir, model.enums)
+        except (OSError, ValueError, ET.ParseError):
+            model.form_model = None
+        return model
 
     @classmethod
     def from_edt(cls, edt_dir=None, version: str | None = None):

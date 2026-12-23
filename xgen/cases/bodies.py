@@ -27,6 +27,7 @@ class BodyCaseError(XgenError):
 EXTRA_BODIES = frozenset({
     "Style", "CommandInterface", "Package", "Aggregates", "Flowchart",
     "Rights", "Picture", "Template", "Schedule", "Content", "WSDefinition",
+    "Form",
 })
 
 
@@ -71,10 +72,12 @@ def _help_extra(extra: str) -> str:
 
 
 def content(model, kind: str, name: str, prop: str,
-            state: str) -> dict[str, str | bytes] | None:
+            state: str, config_name: str = "Конфигурация") \
+        -> dict[str, str | bytes] | None:
     """Файлы тела: относительный путь → содержимое; `absent` → None."""
     data = rules()
-    if state not in data["states"]:
+    if state not in data["states"] and not (
+            prop == "Form" and state in ("ordinary", "managed")):
         raise BodyCaseError("неизвестное состояние тела: %s" % state)
     if state == "absent":
         return None
@@ -111,7 +114,7 @@ def content(model, kind: str, name: str, prop: str,
     if prop == "Rights":
         content = ((data.get("content") or {}).get("rights") or {})
         return {"Ext/Rights.xml":
-                body_files.rights_xml("Конфигурация", content.get(state))}
+                body_files.rights_xml(config_name, content.get(state))}
     if prop == "Picture":
         return body_files.picture_files(state)
     if prop == "Template":
@@ -139,6 +142,13 @@ def content(model, kind: str, name: str, prop: str,
             periodicity=values.get("periodicity", "Auto"))}
     if prop == "Flowchart":
         return {"Ext/Flowchart.xml": body_files.flowchart_xml(name, state)}
+    if prop == "Form":
+        if state not in ("ordinary", "managed"):
+            raise BodyCaseError("нет состояния формы: %s" % state)
+        form_type = "Ordinary" if state == "ordinary" else "Managed"
+        asset, body = body_files.form_asset(form_type, kind)
+        suffix = ".bin" if asset.endswith(".bin") else ".xml"
+        return {"Ext/Form" + suffix: body}
     if prop.endswith("Module"):
         templates = (data.get("content") or {}).get("module") or {}
         if state not in templates:
@@ -164,15 +174,21 @@ def transitions_for(prop: str) -> list[list[str]]:
     return list(data["transitions"])
 
 
-def matrix_specs(model, kind: str, base_name: str | None = None) -> list[dict]:
+def matrix_specs(model, kind: str, base_name: str | None = None,
+                 config_name: str = "Конфигурация") -> list[dict]:
     """Спецификации для матрицы: объект на каждое состояние каждого тела."""
     from .. import identity
+
+    from . import variants
 
     result = []
     for prop in properties(model, kind):
         for state in states_for(prop):
             case = identity.variant(kind, "Body.%s" % prop, state, role="body")
-            found = content(model, kind, case["name"], prop, state)
+            found = content(model, kind, case["name"], prop, state,
+                            config_name=config_name)
+            children = variants._minimal_children(
+                kind, case["name"], variants.load_rules()) or None
             spec = {
                 "kind": kind,
                 "name": case["name"],
@@ -182,10 +198,17 @@ def matrix_specs(model, kind: str, base_name: str | None = None) -> list[dict]:
                 "value": None,
                 "family": "body",
                 "body": {"property": prop, "state": state},
-                "children": None,
+                "children": children,
                 "synonym": {"kind": kind, "property": prop,
                             "value": state, "role": "body"},
             }
+            if prop == "Form" and state in ("ordinary", "managed"):
+                spec["overrides"] = [{
+                    "property": "FormType",
+                    "value": {"attrs": {},
+                              "inner": "Ordinary"
+                              if state == "ordinary" else "Managed"},
+                }]
             if found is not None:
                 spec["extra_files"] = found
             result.append(spec)

@@ -13,11 +13,61 @@ class Model(unittest.TestCase):
         self.assertIn("InputField", form_model.kinds())
         self.assertIn("Table", form_model.kinds())
 
+    def test_dynamic_platform_form_model_has_enums(self):
+        from xgen.model import platform, xdto
+
+        binary = platform.find()
+        model = xdto.XDToModel.from_platform_bin(binary)
+        self.assertIsNotNone(model.form_model)
+        self.assertIn("CheckBoxType", model.form_model["enums"])
+        kinds = {item["element"]: item for item in model.form_model["kinds"]}
+        self.assertIn("Table", kinds)
+        self.assertIn("RowActionsShowType",
+                      {prop["name"] for prop in kinds["Table"]["properties"]})
+
     def test_properties_have_defaults_and_types(self):
         props = form_model.properties("InputField")
         visible = next(item for item in props if item["name"] == "Visible")
         self.assertEqual(visible["form"], "boolean")
         self.assertEqual(visible["default"], "true")
+
+
+class Version221(unittest.TestCase):
+    def test_platform_normalised_values_are_skipped(self):
+        from xgen import versioning
+
+        with versioning.use("2.21"):
+            self.assertTrue(form_fields._skipped_value(
+                "Table", "RowActionsShowType", "ShowAlways"))
+            self.assertFalse(form_fields._skipped_value(
+                "Table", "RowActionsShowType", "DontShow"))
+            self.assertTrue(form_fields._skipped_value(
+                "InputField", "QuickChoice", "auto"))
+            self.assertTrue(form_fields._skipped_value(
+                "ViewStatusAddition", "HorizontalLocation", "Auto"))
+            self.assertFalse(form_fields._skipped_value(
+                "CommandBar", "HorizontalLocation", "Auto"))
+        with versioning.use("2.20"):
+            self.assertFalse(form_fields._skipped_value(
+                "Table", "RowActionsShowType", "ShowAlways"))
+        with versioning.use("2.5"):
+            self.assertTrue(form_fields._skipped_value(
+                "Table", "RefreshRequest", "PullFromTop"))
+        with versioning.use("2.6"):
+            self.assertFalse(form_fields._skipped_value(
+                "Table", "RefreshRequest", "PullFromTop"))
+        with versioning.use("2.1"):
+            self.assertTrue(form_fields._skipped_value(
+                "FormattedDocumentField", "AutoMaxHeight", "false"))
+        with versioning.use("2.2"):
+            self.assertFalse(form_fields._skipped_value(
+                "FormattedDocumentField", "AutoMaxHeight", "false"))
+        with versioning.use("2.3"):
+            self.assertTrue(form_fields._skipped_value(
+                "Table", "HeightControlVariant", "UseHeightInFormRows"))
+        with versioning.use("2.4"):
+            self.assertFalse(form_fields._skipped_value(
+                "Table", "HeightControlVariant", "UseHeightInFormRows"))
 
 
 class Cases(unittest.TestCase):

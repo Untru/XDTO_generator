@@ -25,6 +25,8 @@ from . import versioning
 
 BOM = b"\xef\xbb\xbf"
 PALETTE_NS = 'xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette"'
+DCSSCH_NS = ('xmlns:dcssch="http://v8.1c.ru/8.1/data-'
+             'composition-system/schema"')
 LOGFORM_NS = 'xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform"'
 SPREADSHEET_NS = 'xmlns="http://v8.1c.ru/8.2/data/spreadsheet"'
 ROOT_DEFAULT_XMLNS = re.compile(r'(<[^\s?>]+\s+[^>]*?xmlns="[^"]*")')
@@ -43,19 +45,26 @@ def format_version(text: str, xml_version: str | None = None) -> str:
     version = xml_version or versioning.current()
     if version != "2.20":
         text = text.replace(BASE_VERSION, 'version="%s"' % version)
+    if not versioning.at_least(version, "2.12"):
+        text = text.replace(" " + DCSSCH_NS, "")
     if not versioning.at_least(version, "2.21"):
         text = text.replace(" " + PALETTE_NS, "")
     elif PALETTE_NS not in text:
         if LOGFORM_NS in text:
             # Порядок платформы: pal сразу после lf.
             text = text.replace(LOGFORM_NS, LOGFORM_NS + " " + PALETTE_NS, 1)
-        elif SPREADSHEET_NS in text and "pal:" in text:
-            # В табличный документ `pal` попадает только при использовании
-            # палитры; пустой макет платформа выгружает без него.
+        elif SPREADSHEET_NS in text and (
+                "pal:" in text or versioning.at_least(version, "2.21")):
+            # В табличный документ 2.21+ платформа добавляет `pal` всегда.
             match = ROOT_DEFAULT_XMLNS.search(text)
             if match is not None:
                 text = (text[:match.end()] + " " + PALETTE_NS
                         + text[match.end():])
+        elif ("<GraphicalSchema " in text or "<Style " in text) \
+                and ROOT_DEFAULT_XMLNS.search(text) is not None:
+            match = ROOT_DEFAULT_XMLNS.search(text)
+            text = (text[:match.end()] + " " + PALETTE_NS
+                    + text[match.end():])
         elif "<dcsset:settings" in text:
             # В настройках СКД 2.21 пространство палитры входит в список
             # объявлений элемента `dcsset:settings`.

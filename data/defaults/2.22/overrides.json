@@ -19,17 +19,35 @@
         "Caption": "",
         "ShortCaption": "",
         "DynamicDataRestructuringUseMode": "Use"
-      }
+      },
+      "removed": [
+        "AuxiliaryDefaultCollaborationSystemUsersChoiceForm",
+        "AuxiliaryDefaultDataHistoryChangeHistoryForm",
+        "AuxiliaryDefaultDataHistoryVersionDataForm",
+        "AuxiliaryDefaultDataHistoryVersionDifferencesForm",
+        "AuxiliaryDefaultDynamicListSettingsForm",
+        "AuxiliaryDefaultReportForm",
+        "AuxiliaryDefaultReportSettingsForm",
+        "AuxiliaryDefaultReportVariantForm",
+        "ClientApplicationWindowsOpeningVariant",
+        "InterfaceVersion85ConvertationMode"
+      ]
     },
     "CommonForm": {
       "properties": {
         "UseInInterfaceCompatibilityMode": "Any"
-      }
+      },
+      "removed": [
+        "UsingInInterfaceCompatibilityMode"
+      ]
     },
     "Form": {
       "properties": {
         "UseInInterfaceCompatibilityMode": "Any"
-      }
+      },
+      "removed": [
+        "UsingInInterfaceCompatibilityMode"
+      ]
     },
     "EnumValue": {
       "properties": {

@@ -57,9 +57,9 @@ class FormCompatibility(unittest.TestCase):
         self.assertNotIn("InterfaceCompatibilityMode", old)
         new = generate.render_object("CommonForm", "Форма",
                                      xml_version="2.21")
-        self.assertIn("<UsingInInterfaceCompatibilityMode>Any"
-                      "</UsingInInterfaceCompatibilityMode>", new)
-        self.assertNotIn("<UseInInterfaceCompatibilityMode", new)
+        self.assertIn("<UseInInterfaceCompatibilityMode>Any"
+                      "</UseInInterfaceCompatibilityMode>", new)
+        self.assertNotIn("<UsingInInterfaceCompatibilityMode", new)
         future = generate.render_object("CommonForm", "Форма",
                                         xml_version="2.22")
         self.assertIn("<UseInInterfaceCompatibilityMode>Any"
@@ -71,8 +71,8 @@ class FormCompatibility(unittest.TestCase):
 
         for version, present, absent in (
                 ("2.20", None, "InterfaceCompatibilityMode"),
-                ("2.21", "UsingInInterfaceCompatibilityMode",
-                 "UseInInterfaceCompatibilityMode"),
+                ("2.21", "UseInInterfaceCompatibilityMode",
+                 "UsingInInterfaceCompatibilityMode"),
                 ("2.22", "UseInInterfaceCompatibilityMode",
                  "UsingInInterfaceCompatibilityMode")):
             with versioning.use(version):

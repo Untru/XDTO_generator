@@ -52,6 +52,37 @@ class MatrixSpecs(unittest.TestCase):
         self.assertEqual(len({spec["name"] for spec in specs}), len(specs))
 
 
+class FormBodies(unittest.TestCase):
+    def test_common_forms_cover_ordinary_and_managed(self):
+        specs = body_cases.matrix_specs(Model(["Form"]), "CommonForm")
+        by_state = {spec["body"]["state"]: spec for spec in specs}
+        self.assertEqual(set(by_state), {"absent", "ordinary", "managed"})
+        self.assertNotIn("extra_files", by_state["absent"])
+        self.assertIn("Ext/Form.bin", by_state["ordinary"]["extra_files"])
+        self.assertIn("Ext/Form.xml", by_state["managed"]["extra_files"])
+        self.assertEqual(
+            [item["value"]["inner"]
+             for item in by_state["ordinary"]["overrides"]], ["Ordinary"])
+        self.assertEqual(
+            [item["value"]["inner"]
+             for item in by_state["managed"]["overrides"]], ["Managed"])
+
+
+class MatrixChildren(unittest.TestCase):
+    def test_information_register_body_has_minimal_resource(self):
+        specs = body_cases.matrix_specs(Model(["Help"]), "InformationRegister")
+        for spec in specs:
+            self.assertIn("resources", spec["children"] or {})
+
+    def test_rights_body_uses_matrix_configuration_name(self):
+        specs = body_cases.matrix_specs(
+            Model(["Rights"]), "Role", config_name="Матрица")
+        filled = next(spec for spec in specs
+                      if spec["body"]["state"] == "filled")
+        self.assertIn("Configuration.Матрица",
+                      filled["extra_files"]["Ext/Rights.xml"])
+
+
 class PairCases(unittest.TestCase):
     def test_transitions(self):
         cases = body_cases.pair_cases(Model(), "Catalog")

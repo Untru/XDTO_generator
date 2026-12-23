@@ -11,10 +11,11 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
-from .. import paths, textio
+from .. import paths, textio, versioning
 from ..errors import XgenError
 
 BODY_ROOT = paths.BODIES
@@ -75,11 +76,11 @@ def rights_xml(config_name: str, rights: list[str] | None = None) -> str:
 
 
 def wsdefinition(name: str, state: str = "filled") -> str:
-    text = settings()["templates"]["wsdefinition"].format(name=name)
+    namespace = "urn:metadata_tools"
     if state in ("minimal", "varied"):
-        text = text.replace("urn:metadata_tools",
-                            "urn:metadata_tools:%s" % state)
-    return text
+        namespace += ":" + state
+    return settings()["templates"]["wsdefinition"].format(
+        name=name, namespace=namespace)
 
 
 def package_bytes(namespace: str | None = None,
@@ -98,7 +99,19 @@ STYLE_FILES = {
 def style_xml(state: str = "filled") -> str:
     """Тело стиля: минимальный, заполненный или другой вариант."""
     name = STYLE_FILES.get(state, STYLE_FILES["filled"])
-    return (BODY_ROOT / name).read_text(encoding="utf-8-sig").rstrip("\r\n")
+    text = (BODY_ROOT / name).read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+    if (versioning.at_least(versioning.current(), "2.21")
+            and text.count("<Item ") > 1):
+        found = re.search(
+            r'<Item name="ActivityColor">\s*<Color>([^<]+)</Color>', text)
+        if found:
+            first = (
+                '\t<Item name="FirstBrand">\n'
+                "\t\t<Color>%s</Color>\n"
+                "\t</Item>\n" % found.group(1))
+            text = text.replace("</Style>", first + "</Style>")
+    return text
 
 
 def command_interface_xml(commands: list[str] | None = None) -> str:

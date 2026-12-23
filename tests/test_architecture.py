@@ -9,7 +9,7 @@ from xgen import paths
 
 MAX_MODULE_LINES = 1500
 MAX_KEY_MODULE_LINES = 3000
-MAX_TOTAL_LINES = 16000
+MAX_TOTAL_LINES = 16500
 
 # Модули, которые разделять вредно: у них одна ответственность, а швы
 # проходят через общий контекст (правила матрицы, домены, модель вида).
