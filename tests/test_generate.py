@@ -162,6 +162,22 @@ class Matrix(unittest.TestCase):
         self.assertEqual([text for _, text in first],
                          [text for _, text in second])
 
+    def test_incomplete_form_model_blocks_bodies_not_metadata(self):
+        from xgen import form_model
+
+        Base = self.Model
+
+        class Incomplete(Base):
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
+        pairs = generate.matrix(Incomplete(), "Catalog", "Cov", limit=1)
+        self.assertTrue(pairs)
+        with self.assertRaises(form_model.FormModelError):
+            generate.matrix(Incomplete(), "Catalog", "Cov", limit=1,
+                            bodies=True)
+
 
 class Declarations(unittest.TestCase):
     def test_duplicates_are_removed(self):

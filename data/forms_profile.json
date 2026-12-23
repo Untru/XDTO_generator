@@ -1,19 +1,26 @@
 {
   "schema_version": 1,
-  "source": "проба платформы: XDTO mngbase_root.res (8.3.27, 8.5.1, 8.5.4) и импорт/экспорт управляемых форм",
+  "source": "проба платформы: XDTO mngbase_root.res (8.3.7–8.5.4), выгрузки управляемых форм и импорт/экспорт",
   "provenance": {
     "model_ignored": "XDTO-свойства, которых нет в выгрузке формы; проба по всем видам элементов",
     "model_ignored_when": "дополнительные исключения XDTO платформ с SelectedItemsActionsPanel",
     "model_removed_enum_values": "значения перечислений, которые платформа не принимает в модели форм",
     "model_simple_types": "простые XSD-типы logform → форма значения (XSD v8.1c.ru-8.3-xcf-logform.xsd)",
-    "serialization_tooltip_only": "виды элементов без ContextMenu: платформа пишет только ExtendedTooltip",
+    "model_kinds_since": "появление видов logform по пробам ресурсов: PDFDocumentField есть с 8.3.21 и отсутствует в 8.3.7–8.3.20",
+    "serialization_tooltip_only": "виды элементов без ContextMenu: платформа пишет только ExtendedTooltip (включая Button)",
     "serialization_no_children": "виды элементов без обязательных дочерних ContextMenu/ExtendedTooltip",
-    "serialization_button_after_data_path": "порядок свойств Button после DataPath по выгрузке платформы",
+    "serialization_auto_command_bar": "виды элементов с дочерним AutoCommandBar по выгрузке платформы",
+    "serialization_order": "порядок свойств по выгрузке платформы: Button CommandName/Parameter/DataPath и свойства после DataPath; Table TitleHeight/TitleLocation перед DataPath",
+    "serialization_property_rules": "обязательные и связанные свойства элементов по выгрузке платформы: Button, DataPath, CheckBoxField, RadioButtonField, гиперссылки полей",
+    "serialization_property_repeat": "тройная запись OnMainServerUnavalableBehavior у Field в 2.21+ по выгрузке платформы",
     "serialization_additions": "обязательные дочерние элементы-дополнения Table/PDFDocumentField (проба платформы)",
     "cases_absent_values": "снято с импорта/экспорта 2.21: значение нормализуется к отсутствию свойства или другому значению и не переживает импорт",
     "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке"
   },
   "model": {
+    "kinds_since": {
+      "PDFDocumentField": "8.3.21"
+    },
     "simple_types": {
       "boolean": "boolean",
       "decimal": "number",
@@ -105,6 +112,7 @@
   },
   "serialization": {
     "tooltip_only": [
+      "Button",
       "ButtonGroup",
       "ColumnGroup",
       "CommandBar",
@@ -117,21 +125,193 @@
       "AutoCommandBar",
       "ContextMenu"
     ],
-    "button_after_data_path": [
-      "Title",
-      "ToolTipRepresentation",
-      "RepresentationInContextMenu",
-      "Shape",
-      "ShapeRepresentation",
-      "PictureLocation",
-      "LocationInCommandBar",
-      "CommandUniqueness",
-      "OnMainServerUnavalableBehavior",
-      "ButtonImportance",
-      "BackPictureEffect",
-      "CardPictureAndTitleAlign",
-      "PictureHeight",
-      "ShowAsCard"
+    "auto_command_bar": [
+      "Table"
+    ],
+    "order": {
+      "Button": {
+        "fixed": {
+          "CommandName": 900000,
+          "Parameter": 900000.5,
+          "DataPath": 900001
+        },
+        "anchored": [
+          {
+            "anchor": "DataPath",
+            "offset": 1,
+            "add_order_rank": true,
+            "tags": [
+              "Title",
+              "ToolTipRepresentation",
+              "RepresentationInContextMenu",
+              "Shape",
+              "ShapeRepresentation",
+              "PictureLocation",
+              "LocationInCommandBar",
+              "CommandUniqueness",
+              "OnMainServerUnavalableBehavior",
+              "ButtonImportance",
+              "BackPictureEffect",
+              "CardPictureAndTitleAlign",
+              "PictureHeight",
+              "ShowAsCard"
+            ]
+          }
+        ]
+      },
+      "Table": {
+        "anchored": [
+          {
+            "anchor": "DataPath",
+            "offset": -0.5,
+            "tags": [
+              "TitleHeight",
+              "TitleLocation"
+            ]
+          }
+        ]
+      }
+    },
+    "property_rules": [
+      {
+        "id": "button-type",
+        "element": "Button",
+        "unless_prop": "Type",
+        "add": [
+          {
+            "tag": "Type",
+            "xml": "<Type>UsualButton</Type>"
+          }
+        ]
+      },
+      {
+        "id": "button-command",
+        "element": "Button",
+        "add": [
+          {
+            "tag": "CommandName",
+            "xml": "<CommandName>0</CommandName>"
+          }
+        ]
+      },
+      {
+        "id": "button-parameter",
+        "element": "Button",
+        "before": "2.1",
+        "add": [
+          {
+            "tag": "Parameter",
+            "xml": "<Parameter xsi:nil=\"true\"/>"
+          }
+        ]
+      },
+      {
+        "id": "button-default-on-main",
+        "element": "Button",
+        "prop": "ButtonImportance",
+        "value": "Main",
+        "add": [
+          {
+            "tag": "DefaultButton",
+            "xml": "<DefaultButton>true</DefaultButton>"
+          }
+        ]
+      },
+      {
+        "id": "data-path",
+        "has_property": "DataPath",
+        "require_data_path": true,
+        "add": [
+          {
+            "tag": "DataPath",
+            "xml": "<DataPath>{data_path}</DataPath>"
+          }
+        ]
+      },
+      {
+        "id": "checkbox-type-auto",
+        "element": "CheckBoxField",
+        "unless_prop": "CheckBoxType",
+        "before": "2.21",
+        "not_when": [
+          {
+            "prop": "ThreeState",
+            "value": "true"
+          }
+        ],
+        "add": [
+          {
+            "tag": "CheckBoxType",
+            "xml": "<CheckBoxType>Auto</CheckBoxType>"
+          }
+        ]
+      },
+      {
+        "id": "radio-type-auto",
+        "element": "RadioButtonField",
+        "unless_prop": "RadioButtonType",
+        "add": [
+          {
+            "tag": "RadioButtonType",
+            "xml": "<RadioButtonType>Auto</RadioButtonType>"
+          }
+        ]
+      },
+      {
+        "id": "field-hyperlink-on",
+        "element_suffix": "Field",
+        "since": "2.21",
+        "prop": "CellHyperlink",
+        "value": "true",
+        "add": [
+          {
+            "tag": "CellHyperlinkRepresentation",
+            "xml": "<CellHyperlinkRepresentation>Show</CellHyperlinkRepresentation>"
+          },
+          {
+            "tag": "CellHyperlinkDisplayVariant",
+            "xml": "<CellHyperlinkDisplayVariant>Always</CellHyperlinkDisplayVariant>"
+          }
+        ]
+      },
+      {
+        "id": "field-hyperlink-show",
+        "element_suffix": "Field",
+        "since": "2.21",
+        "prop": "CellHyperlinkRepresentation",
+        "value": "Show",
+        "add": [
+          {
+            "tag": "CellHyperlink",
+            "xml": "<CellHyperlink>true</CellHyperlink>"
+          }
+        ]
+      },
+      {
+        "id": "field-hyperlink-display",
+        "element_suffix": "Field",
+        "since": "2.21",
+        "prop": "CellHyperlinkRepresentation",
+        "value_not": [
+          "",
+          "Auto"
+        ],
+        "add": [
+          {
+            "tag": "CellHyperlinkDisplayVariant",
+            "xml": "<CellHyperlinkDisplayVariant>Always</CellHyperlinkDisplayVariant>"
+          }
+        ]
+      }
+    ],
+    "property_repeat": [
+      {
+        "id": "field-on-main-server",
+        "element_suffix": "Field",
+        "prop": "OnMainServerUnavalableBehavior",
+        "since": "2.21",
+        "count": 3
+      }
     ],
     "additions": {
       "Table": [

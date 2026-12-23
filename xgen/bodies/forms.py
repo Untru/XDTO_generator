@@ -135,17 +135,19 @@ def _addition_lines(kind, name, first_id, item, item_type, context_menu,
     return lines, first_id + 3
 
 
-def _model_rank(order, element_kind, tag, after_data_path):
+def _model_rank(order, element_kind, tag, serialization):
     rank = order.get(tag, 10 ** 6)
-    if element_kind == "Button":
-        ranks = {"CommandName": 900000, "Parameter": 900000.5,
-                 "DataPath": 900001}
-        if tag in ranks:
-            return ranks[tag]
-        if tag in after_data_path:
-            return 900002 + rank
-    elif element_kind == "Table" and tag in ("TitleHeight", "TitleLocation"):
-        return order.get("DataPath", 10 ** 6) - 0.5
+    rules = (serialization.get("order") or {}).get(element_kind) or {}
+    fixed = rules.get("fixed") or {}
+    if tag in fixed:
+        return fixed[tag]
+    for rule in rules.get("anchored") or []:
+        if tag not in rule.get("tags", []):
+            continue
+        anchor = rule["anchor"]
+        anchor_rank = fixed.get(anchor, order.get(anchor, 10 ** 6))
+        extra = rank if rule.get("add_order_rank") else 0
+        return anchor_rank + rule.get("offset", 0) + extra
     return rank
 
 
@@ -160,55 +162,58 @@ def _model_value_line(prop, value_xml):
     return "\t\t\t<%s>%s\n\t\t\t</%s>" % (prop, body, prop)
 
 
-def _model_hyperlink_lines(element_kind, prop, value_xml, add):
-    if not element_kind.endswith("Field"):
-        return
-    variant = "\t\t\t<CellHyperlinkDisplayVariant>Always</CellHyperlinkDisplayVariant>"
-    if prop == "CellHyperlink" and value_xml == "true":
-        add("CellHyperlinkRepresentation",
-            "\t\t\t<CellHyperlinkRepresentation>Show"
-            "</CellHyperlinkRepresentation>")
-        add("CellHyperlinkDisplayVariant", variant)
-    elif (prop == "CellHyperlinkRepresentation"
-          and value_xml not in ("", "Auto")):
-        if value_xml == "Show":
-            add("CellHyperlink", "\t\t\t<CellHyperlink>true</CellHyperlink>")
-        add("CellHyperlinkDisplayVariant", variant)
+def _rule_matches(rule, element_kind, prop, value_xml, props, data_path):
+    if "element" in rule and rule["element"] != element_kind:
+        return False
+    if ("element_suffix" in rule
+            and not element_kind.endswith(rule["element_suffix"])):
+        return False
+    if "unless_prop" in rule and prop == rule["unless_prop"]:
+        return False
+    if "prop" in rule and prop != rule["prop"]:
+        return False
+    if "value" in rule and value_xml != rule["value"]:
+        return False
+    if "value_not" in rule and value_xml in rule["value_not"]:
+        return False
+    if "has_property" in rule and rule["has_property"] not in props:
+        return False
+    if rule.get("require_data_path") and not data_path:
+        return False
+    for condition in rule.get("not_when") or []:
+        if (prop == condition.get("prop")
+                and value_xml == condition.get("value")):
+            return False
+    current = versioning.current()
+    if "before" in rule and versioning.at_least(current, rule["before"]):
+        return False
+    if "since" in rule and not versioning.at_least(current, rule["since"]):
+        return False
+    return True
 
 
 def _model_property_lines(element_kind, props, order, prop, value_xml,
                           data_path, serialization):
-    after = set(serialization["button_after_data_path"])
     regular = []
 
     def add(tag, line):
-        rank = _model_rank(order, element_kind, tag, after)
+        rank = _model_rank(order, element_kind, tag, serialization)
         regular.append((rank, len(regular), line))
 
-    if element_kind == "Button":
-        if prop != "Type":
-            add("Type", "\t\t\t<Type>UsualButton</Type>")
-        add("CommandName", "\t\t\t<CommandName>0</CommandName>")
-        if not versioning.at_least(versioning.current(), "2.1"):
-            add("Parameter", "\t\t\t<Parameter xsi:nil=\"true\"/>")
-    if "DataPath" in props and data_path:
-        add("DataPath", "\t\t\t<DataPath>%s</DataPath>" % data_path)
-    if element_kind == "Button" and prop == "ButtonImportance" and value_xml == "Main":
-        add("DefaultButton", "\t\t\t<DefaultButton>true</DefaultButton>")
-    if (element_kind == "CheckBoxField" and prop != "CheckBoxType"
-            and not versioning.at_least(versioning.current(), "2.21")
-            and not (prop == "ThreeState" and value_xml == "true")):
-        add("CheckBoxType", "\t\t\t<CheckBoxType>Auto</CheckBoxType>")
-    if element_kind == "RadioButtonField" and prop != "RadioButtonType":
-        add("RadioButtonType", "\t\t\t<RadioButtonType>Auto</RadioButtonType>")
-    if versioning.at_least(versioning.current(), "2.21"):
-        _model_hyperlink_lines(element_kind, prop, value_xml, add)
+    for rule in serialization.get("property_rules") or []:
+        if not _rule_matches(rule, element_kind, prop, value_xml,
+                             props, data_path):
+            continue
+        for item in rule.get("add") or []:
+            xml = item["xml"].replace("{data_path}", data_path)
+            add(item["tag"], "\t\t\t" + xml)
     if prop and value_xml != "":
         line = _model_value_line(prop, value_xml)
-        repeat = (element_kind.endswith("Field")
-                  and prop == "OnMainServerUnavalableBehavior"
-                  and versioning.at_least(versioning.current(), "2.21"))
-        for _ in range(3 if repeat else 1):
+        count = next((rule.get("count", 1)
+                      for rule in serialization.get("property_repeat") or []
+                      if _rule_matches(rule, element_kind, prop, value_xml,
+                                       props, data_path)), 1)
+        for _ in range(count):
             add(prop, line)
     regular.sort()
     return [line for _, _, line in regular]
@@ -238,13 +243,13 @@ def _model_child_lines(element_kind, name, first, next_id, serialization):
 
     if element_kind in serialization["no_children"]:
         return lines, next_id
-    if element_kind == "Button" or element_kind in serialization["tooltip_only"]:
+    if element_kind in serialization["tooltip_only"]:
         tooltip()
         return lines, next_id
     lines.append(_child_line("ContextMenu", name + "КонтекстноеМеню",
                              next_id))
     next_id += 1
-    if element_kind == "Table":
+    if element_kind in serialization.get("auto_command_bar", []):
         lines.append(_child_line("AutoCommandBar", name + "КоманднаяПанель",
                                  next_id))
         next_id += 1
@@ -270,13 +275,17 @@ def _insert_child_before_closing(text, tag, fragment):
         raise FormError("в форме нет %s" % anchor)
     line_start = text.rfind("\n", 0, index) + 1
     prefix = text[line_start:index]
-    desired = (prefix if not prefix.strip() else "") + "\t"
+    if prefix.strip():
+        insert_at, closing_prefix, indent = index, "", ""
+    else:
+        insert_at, closing_prefix, indent = line_start, prefix, prefix
+    desired = indent + "\t"
     base = re.match(r"[ \t]*", fragment).group(0)
     if base != desired:
         fragment = "".join(
             (desired + line[len(base):] if line.startswith(base) else line)
             for line in fragment.splitlines(keepends=True))
-    return text[:index] + fragment + text[index:]
+    return text[:insert_at] + fragment + closing_prefix + text[index:]
 
 
 def _insert_model_fragment(text, fragment):

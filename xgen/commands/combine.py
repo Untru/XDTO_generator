@@ -94,7 +94,7 @@ def build(dst, *, version: str | None = None,
     blocked_helper_refs = set()
     generated_texts = []
     with versioning.use(xml_version), versioning.use_model(model):
-        if with_forms:
+        if with_forms or bodies:
             form_model.require_complete()
         excluded_helper_kinds = helpers.excluded_kinds(selected)
         blocked_helper_refs = helpers.references_of_kinds(
@@ -194,6 +194,7 @@ def build(dst, *, version: str | None = None,
         "form_limit": form_limit,
         "kinds": selected,
         "form_model_fallback": getattr(model, "form_model_error", None),
+        "form_model_state": getattr(model, "form_model_state", None),
     }
     (root / "_manifest.json").write_text(
         json.dumps(document, ensure_ascii=False, indent=2) + "\n",

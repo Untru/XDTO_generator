@@ -239,6 +239,10 @@ def matrix(model, kind: str, base_name: str, limit: int | None = None,
                              "reason": "нет шаблона вида"})
         return []
     with versioning.use(xml_version), versioning.use_model(model):
+        if bodies:
+            from . import form_model
+
+            form_model.require_complete()
         return _matrix(model, kind, base_name, limit, rules, bodies,
                        config_name=config_name)
 

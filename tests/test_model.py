@@ -101,6 +101,20 @@ class ResFormat(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             for name in xdto.PLATFORM_MODELS:
                 Path(directory, name + ".res").write_bytes(b"x")
+            with mock.patch.object(xdto, "ResBundle", FakeBundle), \
+                    mock.patch.object(
+                        form_model, "from_platform_bin",
+                        side_effect=form_model.FormModelError("partial")):
+                model = xdto.XDToModel.from_platform_bin(directory)
+            self.assertIsNone(model.form_model)
+            self.assertEqual(model.form_model_error, "partial")
+            self.assertEqual(model.form_model_state, "incomplete")
+            self.assertIn("Document", model.kinds)
+            from xgen import versioning
+
+            with versioning.use_model(model):
+                with self.assertRaises(form_model.FormModelError):
+                    form_model.require_complete()
             for error in (res.ResFormatError("bad res"),
                           NotImplementedError("pool")):
                 with mock.patch.object(xdto, "ResBundle", FakeBundle), \
@@ -110,12 +124,7 @@ class ResFormat(unittest.TestCase):
                     model = xdto.XDToModel.from_platform_bin(directory)
                 self.assertIsNone(model.form_model)
                 self.assertEqual(model.form_model_error, str(error))
-            with mock.patch.object(xdto, "ResBundle", FakeBundle), \
-                    mock.patch.object(
-                        form_model, "from_platform_bin",
-                        side_effect=form_model.FormModelError("partial")):
-                with self.assertRaises(form_model.FormModelError):
-                    xdto.XDToModel.from_platform_bin(directory)
+                self.assertEqual(model.form_model_state, "fallback")
 
 
 @unittest.skipUnless(platform.candidates(), "платформа 1С не установлена")

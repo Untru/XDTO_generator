@@ -8,6 +8,7 @@ XSD `v8.1c.ru-8.3-xcf-logform.xsd` задаёт 36 видов элементов
 from __future__ import annotations
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from functools import lru_cache
 from pathlib import Path
@@ -74,6 +75,7 @@ def _local_type(qualified: str | None) -> str:
 
 _LOGFORM_NS = "http://v8.1c.ru/8.3/xcf/logform"
 _XDTO = "{http://v8.1c.ru/8.1/xdto}"
+_VERSION_PART = re.compile(r"^\d+(?:\.\d+){2,}$")
 
 
 def _read_form_xdto(bin_dir):
@@ -195,13 +197,41 @@ def _build_form_model(path, types, all_enums, predefined, rules):
             "predefined_children": predefined, "enums": all_enums}
 
 
+def _platform_version(bin_dir):
+    """Версия платформы из пути каталога bin (если она в пути есть)."""
+    for part in reversed(Path(bin_dir).parts):
+        if _VERSION_PART.match(part):
+            return part
+    return None
+
+
+def _expected_kinds(platform_version):
+    """Какие виды статической модели обязательны для версии платформы."""
+    introduced = profile().get("model", {}).get("kinds_since") or {}
+    result = []
+    for item in document()["kinds"]:
+        name = item["element"]
+        since = introduced.get(name)
+        if (since and platform_version
+                and not versioning.at_least(platform_version, since)):
+            continue
+        result.append(name)
+    return result
+
+
 def require_complete(model_doc=None):
-    """Проверить, что модель форм содержит все ожидаемые виды элементов."""
+    """Проверить, что модель форм содержит ожидаемые виды элементов."""
+    current = versioning.current_model()
+    if model_doc is None and getattr(current, "form_model_state", None) == "incomplete":
+        raise FormModelError(
+            getattr(current, "form_model_error", None)
+            or "неполная модель элементов формы")
     model_doc = model_doc if model_doc is not None else active_document()
+    platform_version = model_doc.get("platform_version")
     by_name = {item.get("element"): item
                for item in model_doc.get("kinds") or []}
-    missing = [item["element"] for item in document()["kinds"]
-               if not (by_name.get(item["element"]) or {}).get("properties")]
+    missing = [name for name in _expected_kinds(platform_version)
+               if not (by_name.get(name) or {}).get("properties")]
     if not model_doc.get("kinds") or missing:
         raise FormModelError(
             "неполная модель элементов формы: нет видов %s"
@@ -219,6 +249,7 @@ def from_platform_bin(bin_dir, enums_in: dict | None = None) -> dict:
     for key, value in (enums_in or {}).items():
         all_enums.setdefault(key, value)
     result = _build_form_model(path, types, all_enums, predefined, profile())
+    result["platform_version"] = _platform_version(bin_dir)
     return require_complete(result)
 
 

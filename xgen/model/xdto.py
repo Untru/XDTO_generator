@@ -133,6 +133,7 @@ class XDToModel:
         self.package_properties = package_properties or {}
         self.form_model = None
         self.form_model_error = None
+        self.form_model_state = None
 
     @classmethod
     def from_files(cls, paths):
@@ -167,12 +168,16 @@ class XDToModel:
         try:
             model.form_model = form_model.from_platform_bin(
                 bin_dir, model.enums)
-        except form_model.FormModelError:
-            raise
+            model.form_model_state = "platform"
+        except form_model.FormModelError as error:
+            model.form_model = None
+            model.form_model_error = str(error)
+            model.form_model_state = "incomplete"
         except (OSError, ValueError, ET.ParseError,
                 ResFormatError, NotImplementedError) as error:
             model.form_model = None
             model.form_model_error = str(error)
+            model.form_model_state = "fallback"
         return model
 
     @classmethod

@@ -8,6 +8,26 @@ from xgen.cases import form_fields
 from xgen.model import platform
 
 
+def _platform_837():
+    try:
+        return platform.find("8.3.7.1993")
+    except platform.PlatformError:
+        return None
+
+
+class CatalogModel:
+    def properties(self, kind):
+        from xgen.model.xdto import Property
+
+        if kind == "Catalog":
+            return [Property("Hierarchical", "boolean", "d4p1",
+                             False, False, None, 1)]
+        return []
+
+    def enum_values(self, name):
+        return []
+
+
 class Model(unittest.TestCase):
     def test_kinds_from_platform_model(self):
         self.assertGreaterEqual(len(form_model.kinds()), 30)
@@ -99,6 +119,28 @@ class Profile(unittest.TestCase):
             document["model"], ["SelectedItemsActionsPanel"])
         self.assertIn("DisplayImportance", base["*"])
         self.assertIn("Representation", extra["UsualGroup"])
+        serialization = document["serialization"]
+        self.assertTrue(serialization.get("property_rules"))
+        self.assertTrue(serialization.get("order"))
+        self.assertIn("PDFDocumentField",
+                      document["model"].get("kinds_since", {}))
+
+    def test_required_kinds_depend_on_platform_version(self):
+        import copy
+
+        doc = copy.deepcopy(form_model.document())
+        doc["kinds"] = [item for item in doc["kinds"]
+                        if item["element"] != "PDFDocumentField"]
+        form_model.require_complete(dict(doc, platform_version="8.3.7.1993"))
+        form_model.require_complete(dict(doc, platform_version="8.3.20.1590"))
+        with self.assertRaises(form_model.FormModelError):
+            form_model.require_complete(dict(doc,
+                                             platform_version="8.3.21.1622"))
+        with self.assertRaises(form_model.FormModelError):
+            form_model.require_complete(dict(doc,
+                                             platform_version="8.3.27.2170"))
+        with self.assertRaises(form_model.FormModelError):
+            form_model.require_complete(doc)
 
     def test_incomplete_platform_form_model_fails_closed(self):
         from pathlib import Path
@@ -127,9 +169,35 @@ class Profile(unittest.TestCase):
             form_model = {"kinds": [
                 {"element": "LabelField", "properties": []}]}
 
+        class Incomplete:
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
         with versioning.use_model(Partial()):
             with self.assertRaises(form_model.FormModelError):
                 form_fields.specs()
+        with versioning.use_model(Incomplete()):
+            with self.assertRaises(form_model.FormModelError) as caught:
+                form_fields.specs()
+        self.assertIn("Table", str(caught.exception))
+
+
+class Platform837(unittest.TestCase):
+    @unittest.skipUnless(_platform_837(), "платформа 8.3.7.1993 не установлена")
+    def test_logform_resource_loads_for_version(self):
+        from xgen import versioning
+        from xgen.model import xdto
+
+        model = xdto.XDToModel.from_platform_bin(_platform_837())
+        self.assertEqual(model.form_model_state, "platform")
+        self.assertIsNone(model.form_model_error)
+        kinds = {item["element"] for item in model.form_model["kinds"]}
+        self.assertNotIn("PDFDocumentField", kinds)
+        self.assertIn("Table", kinds)
+        with versioning.use_model(model):
+            form_model.require_complete()
+            self.assertTrue(form_fields.specs("Button"))
 
 
 class Cases(unittest.TestCase):
@@ -153,6 +221,14 @@ class Cases(unittest.TestCase):
         self.assertTrue(root.tag.endswith("Form"))
         self.assertIn("<Visible>", text)
         self.assertIn("Элемент1", text)
+        lines = text.splitlines()
+        self.assertTrue(any(
+            line.startswith('\t\t<InputField name="Элемент1"')
+            for line in lines))
+        self.assertIn("\t</ChildItems>", lines)
+        self.assertFalse(any(
+            line.startswith('\t\t\t<InputField name="Элемент1"')
+            for line in lines))
 
     def test_render_empty_form_without_child_items(self):
         case = next(item for item in form_fields.specs("InputField", limit=2)
@@ -163,6 +239,58 @@ class Cases(unittest.TestCase):
         self.assertTrue(root.tag.endswith("Form"))
         self.assertIn("<ChildItems>", text)
         self.assertIn("<Visible>", text)
+        lines = text.splitlines()
+        self.assertIn("\t<ChildItems>", lines)
+        self.assertIn("\t</ChildItems>", lines)
+        self.assertTrue(any(
+            line.startswith('\t\t<InputField name="Элемент1"')
+            for line in lines))
+
+    def test_combine_form_body_keeps_indentation(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from xgen.commands import combine
+
+        case = next(item for item in form_fields.specs("InputField", limit=2)
+                    if item["property"] == "Visible")
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(form_fields, "specs",
+                                   return_value=[case]):
+                combine.build(Path(directory), model=CatalogModel(),
+                              kinds=["Catalog"], limit=1, form_limit=1)
+            forms = sorted(Path(directory).glob(
+                "Catalogs/*/Forms/Форма1/Ext/Form.xml"))
+            self.assertTrue(forms)
+            lines = forms[0].read_text(encoding="utf-8").splitlines()
+        self.assertIn("\t</ChildItems>", lines)
+        self.assertTrue(any(
+            line.startswith('\t\t<') and 'name="Элемент1"' in line
+            for line in lines))
+        self.assertFalse(any(
+            line.startswith('\t\t\t<') and 'name="Элемент1"' in line
+            for line in lines))
+
+    def test_combine_metadata_without_forms_skips_incomplete_model(self):
+        import tempfile
+        from pathlib import Path
+        from xgen.commands import combine
+
+        class Incomplete(CatalogModel):
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
+        with tempfile.TemporaryDirectory() as directory:
+            document = combine.build(
+                Path(directory), model=Incomplete(), kinds=["Catalog"],
+                limit=1, with_forms=False, bodies=False)
+            self.assertEqual(document["forms"], 0)
+            self.assertEqual(document["form_model_state"], "incomplete")
+            with self.assertRaises(form_model.FormModelError):
+                combine.build(
+                    Path(directory), model=Incomplete(), kinds=["Catalog"],
+                    limit=1, with_forms=True, bodies=False)
 
 
 if __name__ == "__main__":
