@@ -66,9 +66,36 @@ def help_files(lang: str = "ru") -> dict[str, str]:
     }
 
 
+def _add_implicit_rights(data: dict, rights: list[str]) -> list[str]:
+    """Дописать права, которые платформа формата < 2.20 восстанавливает сама.
+
+    В XML 2.19 платформа считает отсутствующие права из `implicitRights`
+    значениями по умолчанию `true` и возвращает их при выгрузке. Порядок
+    прав — как в `defaultRights`.
+    """
+    implicit = data.get("implicitRights") or {}
+    if not implicit or versioning.at_least(versioning.current(),
+                                           implicit["before"]):
+        return rights
+    order = {name: index
+             for index, name in enumerate(data.get("defaultRights") or [])}
+    for name in implicit["names"]:
+        if name in rights:
+            continue
+        rank = order.get(name, len(order))
+        at = len(rights)
+        for index, existing in enumerate(rights):
+            if order.get(existing, len(order)) > rank:
+                at = index
+                break
+        rights.insert(at, name)
+    return rights
+
+
 def rights_xml(config_name: str, rights: list[str] | None = None) -> str:
     data = settings()
-    rights = list(rights or data["defaultRights"])
+    rights = _add_implicit_rights(
+        data, list(rights or data["defaultRights"]))
     blocks = "".join(data["templates"]["right"].format(name=name)
                      for name in rights)
     return data["templates"]["rights"].format(config=config_name,

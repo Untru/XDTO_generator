@@ -50,6 +50,30 @@ class Files(unittest.TestCase):
         self.assertIn("Configuration.МояКонфигурация", text)
         self.assertIn("<name>ThinClient</name>", text)
 
+    def test_rights_adds_implicit_before_2_20(self):
+        from xgen import versioning
+        from xgen.bodies import files as body_files
+
+        with versioning.use("2.19"):
+            minimal = body_files.rights_xml(
+                "Конфигурация", ["ThinClient"])
+            varied = body_files.rights_xml(
+                "Конфигурация", ["ThinClient", "Output"])
+        self.assertIn("<name>MainWindowModeNormal</name>", minimal)
+        self.assertIn("<name>AnalyticsSystemClient</name>", minimal)
+        self.assertLess(minimal.index("MainWindowModeKiosk"),
+                        minimal.index("AnalyticsSystemClient"))
+        self.assertLess(varied.index("ThinClient"),
+                        varied.index("MainWindowModeNormal"))
+        self.assertLess(varied.index("MainWindowModeKiosk"),
+                        varied.index("AnalyticsSystemClient"))
+        self.assertLess(varied.index("AnalyticsSystemClient"),
+                        varied.index("Output"))
+        current = body_files.rights_xml(
+            "Конфигурация", ["ThinClient", "Output"])
+        self.assertNotIn("MainWindowModeNormal", current)
+        self.assertNotIn("AnalyticsSystemClient", current)
+
     def test_wsdefinition(self):
         root, written = build(["WSDefinition"])
         self.assertEqual(written, ["Ext/WSDefinition.xml"])

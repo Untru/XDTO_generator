@@ -21,6 +21,17 @@
     "SaveUserData",
     "Output"
   ],
+  "implicitRights": {
+    "before": "2.20",
+    "names": [
+      "MainWindowModeNormal",
+      "MainWindowModeWorkplace",
+      "MainWindowModeEmbeddedWorkplace",
+      "MainWindowModeFullscreenWorkplace",
+      "MainWindowModeKiosk",
+      "AnalyticsSystemClient"
+    ]
+  },
   "templates": {
     "help": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Help xmlns=\"http://v8.1c.ru/8.3/xcf/extrnprops\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.20\">\n\t<Page>{lang}</Page>\n</Help>\n",
     "rights": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Rights xmlns=\"http://v8.1c.ru/8.2/roles\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"Rights\" version=\"2.20\">\n\t<setForNewObjects>false</setForNewObjects>\n\t<setForAttributesByDefault>true</setForAttributesByDefault>\n\t<independentRightsOfChildObjects>false</independentRightsOfChildObjects>\n\t<object>\n\t\t<name>Configuration.{config}</name>\n{rights}\t</object>\n</Rights>\n",
