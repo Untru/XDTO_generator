@@ -71,6 +71,11 @@
         "ProcessingPortionSize": "1000",
         "AutoProcessing": "true"
       }
+    },
+    "PaletteColor": {
+      "properties": {
+        "Color": "#000000"
+      }
     }
   }
 }

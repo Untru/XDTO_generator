@@ -186,6 +186,11 @@ def _boolean(model, prop, ctx):
     return [text("true"), text("false")]
 
 
+def _color(model, prop, ctx):
+    """XDTO `Color`: absolute RGB and `auto` (common union members)."""
+    return [text("#000000"), text("#FFFFFF"), text("auto")]
+
+
 def _number(model, prop, ctx):
     default = (getattr(ctx, "defaults", {}) or {}).get(camel(prop.name))
     base = int(default) if default is not None and str(default).lstrip("-").isdigit() else 0
@@ -607,6 +612,7 @@ DOMAINS = {
     "string": _string,
     "anyType": _string,
     "LocalStringType": _localized,
+    "Color": _color,
     "MDObjectRef": _reference,
     "MDListType": _reference_list,
     "FieldList": _fields,
