@@ -156,6 +156,139 @@ def command_interface_xml(commands: list[str] | None = None) -> str:
     return text.replace("__COMMANDS__", blocks)
 
 
+CLIENT_INTERFACE_FILES = {
+    "minimal": "client_application_interface_minimal.xml",
+    "filled": "client_application_interface_filled.xml",
+}
+
+
+def client_application_interface_xml(state: str = "filled") -> str:
+    """`Ext/ClientApplicationInterface.xml`: раскладка панелей клиента."""
+    name = CLIENT_INTERFACE_FILES.get(state, CLIENT_INTERFACE_FILES["filled"])
+    text = (BODY_ROOT / name).read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+    if state == "varied":
+        text = text.replace("<height>1</height>", "<height>2</height>", 1)
+    return text
+
+
+def home_page_work_area_xml(state: str = "filled") -> str:
+    """`Ext/HomePageWorkArea.xml`: стартовая страница с колонками."""
+    head = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<HomePageWorkArea'
+        ' xmlns="http://v8.1c.ru/8.3/xcf/extrnprops"'
+        ' xmlns:xr="http://v8.1c.ru/8.3/xcf/readable"'
+        ' xmlns:xs="http://www.w3.org/2001/XMLSchema"'
+        ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+        ' version="2.20">',
+    ]
+    if state == "minimal":
+        body = [
+            "\t<WorkingAreaTemplate>OneColumn</WorkingAreaTemplate>",
+            "\t<Column/>",
+        ]
+    elif state == "varied":
+        body = [
+            "\t<WorkingAreaTemplate>TwoColumnsEqualWidth</WorkingAreaTemplate>",
+            "\t<LeftColumn>",
+            _home_page_item("ОбщаяФорма2_UpdateDBCfg", 7, True),
+            "\t</LeftColumn>",
+            "\t<RightColumn/>",
+        ]
+    else:
+        body = [
+            "\t<WorkingAreaTemplate>OneColumn</WorkingAreaTemplate>",
+            "\t<Column>",
+            _home_page_item("ОбщаяФорма_UpdateDBCfg", 10, True),
+            "\t</Column>",
+        ]
+    return "\n".join(head + body + ["</HomePageWorkArea>"])
+
+
+def _home_page_item(form: str, height: int, common: bool) -> str:
+    return (
+        "\t\t<Item>\n"
+        "\t\t\t<Form>CommonForm.%s</Form>\n"
+        "\t\t\t<Height>%d</Height>\n"
+        "\t\t\t<Visibility>\n"
+        "\t\t\t\t<xr:Common>%s</xr:Common>\n"
+        "\t\t\t</Visibility>\n"
+        "\t\t</Item>"
+        % (form, height, "true" if common else "false"))
+
+
+def home_page_work_area_files(state: str = "filled") -> dict[str, str]:
+    """Файлы стартовой страницы (алиас StartPageWorkingArea — тот же путь)."""
+    return {"Ext/HomePageWorkArea.xml": home_page_work_area_xml(state)}
+
+
+def main_section_command_interface_xml(state: str = "filled") -> str:
+    """`Ext/MainSectionCommandInterface.xml`: команды основного раздела."""
+    sets = (settings()["external"].get("mainSectionCommandSets") or {})
+    commands = sets.get(state) or settings()["external"][
+        "commandInterfaceCommands"]
+    return command_interface_xml(commands)
+
+
+CONFIG_PICTURE_STATES = {
+    "minimal": (0, 0, 0, 0),
+    "filled": (255, 0, 0, 255),
+    "varied": (0, 128, 255, 255),
+}
+
+
+def config_picture_files(property_name: str, state: str = "filled") \
+        -> dict[str, str | bytes]:
+    """Корневая картинка: `Ext/<Имя>.xml` и `Ext/<Имя>/Picture.png`."""
+    color = CONFIG_PICTURE_STATES.get(
+        state, CONFIG_PICTURE_STATES["filled"])
+    text = (BODY_ROOT / "picture.xml").read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+    text = text.replace("<xr:Abs>Picture.zip</xr:Abs>",
+                        "<xr:Abs>Picture.png</xr:Abs>")
+    return {
+        "Ext/%s.xml" % property_name: text,
+        "Ext/%s/Picture.png" % property_name: _png_bytes(color),
+    }
+
+
+PARENT_CONFIGURATIONS_REMOVED = b"\xef\xbb\xbf{6,0,0,0,1,0}"
+MOBILE_SIGNATURE_TEXT = ('{2,"","",\n{\n{0},\n{0},\n{0},\n{0}\n},0}')
+
+
+def parent_configurations_bytes() -> bytes:
+    """`Ext/ParentConfigurations.bin`: валидный маркер снятой поддержки."""
+    return PARENT_CONFIGURATIONS_REMOVED
+
+
+def mobile_signature_bytes(state: str = "minimal") -> bytes:
+    """`Ext/MobileClientSignature.bin`: пустая подпись v2 (44 байта)."""
+    text = MOBILE_SIGNATURE_TEXT
+    if state == "varied":
+        text = text.replace("},0}", "},1}")
+    elif state == "filled":
+        text = text.replace('"",""', '"key","digest"')
+    return b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode("utf-8")
+
+
+def mobile_signature_files(state: str = "minimal") -> dict[str, bytes]:
+    """Файлы подписи мобильного клиента (алиас — тот же путь)."""
+    return {"Ext/MobileClientSignature.bin": mobile_signature_bytes(state)}
+
+
+INTERFACE_BODIES = {
+    "minimal": b"Interface minimal\r\n",
+    "filled": b"Interface filled\r\n",
+    "varied": b"Interface varied\r\n",
+}
+
+
+def interface_bytes(state: str = "filled") -> bytes:
+    """`Interfaces/<Имя>/Ext/Interface.bin`: непрозрачное тело интерфейса."""
+    return INTERFACE_BODIES.get(state, INTERFACE_BODIES["filled"])
+
+
 def package_xml(namespace: str | None = None,
                 items: list[dict] | None = None) -> str:
     """Тело XDTO-пакета; платформа хранит его в `Ext/Package.bin` как XML."""
@@ -274,6 +407,17 @@ PRODUCERS = {
     "Package": "package",
     "Aggregates": "aggregates",
     "Flowchart": "flowchart",
+    "ParentConfigurations": "parent_configurations",
+    "MobileClientSignature": "mobile_signature",
+    "MobileClientSign": "mobile_signature",
+    "HomePageWorkArea": "home_page_work_area",
+    "StartPageWorkingArea": "home_page_work_area",
+    "MainSectionCommandInterface": "main_section_command_interface",
+    "MainSectionPicture": "config_picture",
+    "ClientApplicationInterface": "client_application_interface",
+    "Logo": "config_picture",
+    "Splash": "config_picture",
+    "Interface": "interface",
 }
 MODULE_SUFFIX = "Module"
 
@@ -601,6 +745,34 @@ def build(model, kind: str, name: str, dst: Path, *,
         elif producer == "flowchart":
             written.append(_write(dst / "Ext" / "Flowchart.xml",
                                   flowchart_xml(name)))
+        elif producer == "client_application_interface":
+            written.append(_write(
+                dst / "Ext" / "ClientApplicationInterface.xml",
+                client_application_interface_xml()))
+        elif producer == "home_page_work_area":
+            for relative, text in home_page_work_area_files().items():
+                written.append(_write(dst / relative, text))
+        elif producer == "main_section_command_interface":
+            written.append(_write(
+                dst / "Ext" / "MainSectionCommandInterface.xml",
+                main_section_command_interface_xml()))
+        elif producer == "config_picture":
+            for relative, data in config_picture_files(property_name).items():
+                written.append(
+                    _write_bytes(dst / relative, data)
+                    if isinstance(data, bytes)
+                    else _write(dst / relative, data))
+        elif producer == "parent_configurations":
+            written.append(_write_bytes(
+                dst / "Ext" / "ParentConfigurations.bin",
+                parent_configurations_bytes()))
+        elif producer == "mobile_signature":
+            written.append(_write_bytes(
+                dst / "Ext" / "MobileClientSignature.bin",
+                mobile_signature_bytes()))
+        elif producer == "interface":
+            written.append(_write_bytes(
+                dst / "Ext" / "Interface.bin", interface_bytes()))
         else:
             if property_name in settings().get("optional", []):
                 continue

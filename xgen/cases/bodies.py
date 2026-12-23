@@ -27,7 +27,10 @@ class BodyCaseError(XgenError):
 EXTRA_BODIES = frozenset({
     "Style", "CommandInterface", "Package", "Aggregates", "Flowchart",
     "Rights", "Picture", "Template", "Schedule", "Content", "WSDefinition",
-    "Form",
+    "Form", "ParentConfigurations", "MobileClientSignature",
+    "MobileClientSign", "HomePageWorkArea", "StartPageWorkingArea",
+    "MainSectionCommandInterface", "MainSectionPicture",
+    "ClientApplicationInterface", "Logo", "Splash", "Interface",
 })
 
 
@@ -149,6 +152,23 @@ def content(model, kind: str, name: str, prop: str,
         asset, body = body_files.form_asset(form_type, kind)
         suffix = ".bin" if asset.endswith(".bin") else ".xml"
         return {"Ext/Form" + suffix: body}
+    if prop == "ParentConfigurations":
+        return {"Ext/ParentConfigurations.bin":
+                body_files.parent_configurations_bytes()}
+    if prop in ("MobileClientSignature", "MobileClientSign"):
+        return body_files.mobile_signature_files(state)
+    if prop in ("HomePageWorkArea", "StartPageWorkingArea"):
+        return body_files.home_page_work_area_files(state)
+    if prop == "MainSectionCommandInterface":
+        return {"Ext/MainSectionCommandInterface.xml":
+                body_files.main_section_command_interface_xml(state)}
+    if prop in ("MainSectionPicture", "Logo", "Splash"):
+        return body_files.config_picture_files(prop, state)
+    if prop == "ClientApplicationInterface":
+        return {"Ext/ClientApplicationInterface.xml":
+                body_files.client_application_interface_xml(state)}
+    if prop == "Interface":
+        return {"Ext/Interface.bin": body_files.interface_bytes(state)}
     if prop.endswith("Module"):
         templates = (data.get("content") or {}).get("module") or {}
         if state not in templates:

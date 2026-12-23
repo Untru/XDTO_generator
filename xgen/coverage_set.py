@@ -44,6 +44,18 @@ PROPERTY_FILES = {
     "Package": ("Ext/Package.bin",),
     "Aggregates": ("Ext/Aggregates.xml",),
     "Flowchart": ("Ext/Flowchart.xml",),
+    "ParentConfigurations": ("Ext/ParentConfigurations.bin",),
+    "MobileClientSignature": ("Ext/MobileClientSignature.bin",),
+    "MobileClientSign": ("Ext/MobileClientSignature.bin",),
+    "HomePageWorkArea": ("Ext/HomePageWorkArea.xml",),
+    "StartPageWorkingArea": ("Ext/HomePageWorkArea.xml",),
+    "MainSectionCommandInterface": ("Ext/MainSectionCommandInterface.xml",),
+    "MainSectionPicture": ("Ext/MainSectionPicture.xml",
+                           "Ext/MainSectionPicture/Picture.png"),
+    "ClientApplicationInterface": ("Ext/ClientApplicationInterface.xml",),
+    "Logo": ("Ext/Logo.xml", "Ext/Logo/Picture.png"),
+    "Splash": ("Ext/Splash.xml", "Ext/Splash/Picture.png"),
+    "Interface": ("Ext/Interface.bin",),
 }
 
 

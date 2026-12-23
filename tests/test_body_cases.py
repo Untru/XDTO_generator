@@ -202,6 +202,49 @@ class NewBodies(unittest.TestCase):
                                     case["right_files"].get(relative))
 
 
+class RootBodies(unittest.TestCase):
+    NAMES = ["ClientApplicationInterface", "HomePageWorkArea",
+             "StartPageWorkingArea", "MainSectionCommandInterface",
+             "MainSectionPicture", "Splash", "Logo", "Interface",
+             "ParentConfigurations", "MobileClientSignature",
+             "MobileClientSign"]
+
+    def test_root_body_states_and_files(self):
+        specs = body_cases.matrix_specs(Model(self.NAMES), "Configuration")
+        by_property = {}
+        for spec in specs:
+            by_property.setdefault(spec["body"]["property"], {})[
+                spec["body"]["state"]] = spec.get("extra_files") or {}
+        standard = {"absent", "minimal", "filled", "varied"}
+        for prop in ("ClientApplicationInterface", "HomePageWorkArea",
+                     "StartPageWorkingArea", "MainSectionCommandInterface",
+                     "MainSectionPicture", "Splash", "Logo", "Interface"):
+            self.assertEqual(set(by_property[prop]), standard)
+        for prop in ("ParentConfigurations", "MobileClientSignature",
+                     "MobileClientSign"):
+            self.assertEqual(set(by_property[prop]), {"absent", "minimal"})
+        self.assertIn("Ext/HomePageWorkArea.xml",
+                      by_property["StartPageWorkingArea"]["filled"])
+        self.assertIn("Ext/MobileClientSignature.bin",
+                      by_property["MobileClientSign"]["minimal"])
+        self.assertIn("Ext/Interface.bin",
+                      by_property["Interface"]["varied"])
+        self.assertIn("Ext/Logo/Picture.png",
+                      by_property["Logo"]["varied"])
+        self.assertEqual(len({
+            by_property["Logo"][state]["Ext/Logo/Picture.png"]
+            for state in ("minimal", "filled", "varied")}), 3)
+
+    def test_root_body_transitions_change_files(self):
+        cases = body_cases.pair_cases(Model(self.NAMES), "Configuration")
+        for case in cases:
+            self.assertEqual(case["expected"], "changed")
+            files = set(case["left_files"]) | set(case["right_files"])
+            self.assertTrue(any(case["left_files"].get(relative)
+                                != case["right_files"].get(relative)
+                                for relative in files), case["body"])
+
+
 class StageOneBodies(unittest.TestCase):
     def model(self):
         return Model(["Rights", "Picture", "Template", "Schedule",

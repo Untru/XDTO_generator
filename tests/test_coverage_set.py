@@ -77,8 +77,8 @@ class SetReport(unittest.TestCase):
         self.assertEqual(row["external"]["Rights"]["status"], "producer")
         self.assertEqual(row["external"]["Aggregates"]["status"], "producer")
         self.assertEqual(row["external"]["HomePageWorkArea"]["status"],
-                         "optional")
-        self.assertEqual(row["external"]["Logo"]["status"], "unknown")
+                         "producer")
+        self.assertEqual(row["external"]["Logo"]["status"], "producer")
         self.assertNotIn("Name", row["external"])
         self.assertTrue(document["proven"])
 
