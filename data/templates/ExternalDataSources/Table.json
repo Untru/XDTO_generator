@@ -37,5 +37,8 @@
     ]
   ],
   "tabularSectionPrefixes": [],
-  "unsupportedChildren": []
+  "unsupportedChildren": [],
+  "roleSince": {
+    "Record": "2.9"
+  }
 }

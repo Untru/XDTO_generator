@@ -16,7 +16,7 @@ import json
 import re
 from functools import lru_cache
 
-from .. import defaults, generate, identity, paths, values
+from .. import defaults, generate, identity, paths, values, versioning
 
 RULES_FILE = "matrix_rules.json"
 
@@ -240,7 +240,10 @@ def _standard_attributes(kind: str, prop_name: str, described: str,
     added = [defaults.standard_attribute({"name": item["name"]})
              for item in additions
              if item.get("property") == prop_name
-             and described not in (item.get("absent") or [])]
+             and described not in (item.get("absent") or [])
+             and (not item.get("since")
+                  or versioning.at_least(versioning.current(),
+                                         item["since"]))]
     if added:
         present = {item["name"] for item in added}
         items = added + [item for item in items if item["name"] not in present]

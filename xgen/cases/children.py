@@ -7,8 +7,9 @@
 
 from __future__ import annotations
 
-from .. import children, generate, identity, paths, values
+from .. import children, generate, identity, paths, values, versioning
 from ..cases import variants
+from ..modelfilter import parent_property_allowed
 from ..render import template_set
 
 # Имена детей по видам: короткие, валидные, читаемые.
@@ -72,8 +73,15 @@ def specs(model, parent_kind: str, child_kind: str,
         generate.child_template(parent_kind, child_kind)]
     excluded = set((rules.get("excludedChildByKind") or {})
                    .get(parent_kind, {}).get(child_kind, []))
+    version_rules = ((rules.get("excludedChildByXmlVersion") or {})
+                     .get(versioning.current()) or {})
+    excluded.update((version_rules.get(parent_kind) or {})
+                    .get(child_kind, []))
     for prop in values.testable(model, child_kind, rules):
         if prop.name in excluded:
+            continue
+        if not parent_property_allowed(model, parent_kind, child_kind,
+                                       prop.name):
             continue
         if not _in_template(template, prop):
             continue  # свойства нет в шаблоне ребёнка этого вида
@@ -106,6 +114,19 @@ def specs(model, parent_kind: str, child_kind: str,
             described = values.describe(value)
             case = identity.variant(child_kind, prop.name, described,
                                     role="child")
+            # Парные свойства родителя (например, для `UseInTotals`
+            # измерения накопления нужен оборотный регистр).
+            pair = variants.expand_companions(parent_kind, prop.name,
+                                              described, rules)
+            parent_overrides = [
+                (key, variants.companion_value(model, parent_kind, key, raw))
+                for key, raw in pair.items()
+            ]
+            standard_attributes = (
+                variants._standard_attributes(parent_kind, prop.name,
+                                              described, pair, rules)
+                if pair else None
+            )
             result.append({
                 "parent_kind": parent_kind,
                 "child_kind": child_kind,
@@ -116,6 +137,8 @@ def specs(model, parent_kind: str, child_kind: str,
                 "property": prop.name,
                 "value": value,
                 "overrides": [(prop.name, value)],
+                "parent_overrides": parent_overrides,
+                "standard_attributes": standard_attributes,
             })
     return result
 
@@ -127,11 +150,15 @@ def render(parent_kind: str, parent_name: str, spec: dict,
                                parent_name)
     data["uuid"] = spec["uuid"]
     mapping = children.children_map(spec["child_kind"], data)
+    if spec.get("standard_attributes") is not None:
+        mapping["standardAttributes"] = spec["standard_attributes"]
     for key, entries in (extra or {}).items():
         if key not in mapping:
             mapping[key] = entries
     text = generate.render_object(
         parent_kind, parent_name, children=mapping)
+    for prop, value in spec.get("parent_overrides") or []:
+        text = values.write_in_properties(text, prop, value)
     for prop, value in spec["overrides"]:
         text = values.write_in_child(
             text, [{"tag": spec["tag"], "name": spec["name"]}], prop, value)

@@ -31,7 +31,11 @@ def run(exe, work, ib, *args, timeout: int = 900) -> str:
     done = subprocess.run(command, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=timeout,
                           env=env)
-    text = log.read_text(encoding="utf-8-sig", errors="replace") if log.exists() else ""
+    raw = log.read_bytes() if log.exists() else b""
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1251", errors="replace")
     if done.returncode != 0:
         raise DesignerError("DESIGNER rc=%d: %s"
                             % (done.returncode, (text or done.stdout)[:300]))

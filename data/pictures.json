@@ -19,5 +19,12 @@
     "StdPicture.Change",
     "StdPicture.OpenFile",
     "StdPicture.CreateInitialImage"
-  ]
+  ],
+  "since": {
+    "StdPicture.Information": "2.10",
+    "StdPicture.DialogInformation": "2.9",
+    "StdPicture.DialogQuestion": "2.9",
+    "StdPicture.DialogStop": "2.9",
+    "StdPicture.InputFieldSelect": "2.10"
+  }
 }

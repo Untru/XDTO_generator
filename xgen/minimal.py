@@ -88,13 +88,11 @@ def _write_root(root: Path, objects, model, xml_version: str,
         name=name, child_objects=declarations,
         compatibility_mode=compat,
         extension_compatibility_mode=extension, model=model)
-    data["v21"] = versioning.at_least(xml_version, "2.21")
-    data["v22"] = versioning.at_least(xml_version, "2.22")
     data["hasExtensionProperties"] = False
     config_text = generate.filter_model(generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
             "Configuration_template.xml", {"configuration": data}),
-        xml_version), model)
+        xml_version), model, kind="Configuration")
     config_path = root / "Configuration.xml"
     textio.write_xml(config_path, config_text)
 

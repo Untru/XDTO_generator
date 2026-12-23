@@ -10,8 +10,6 @@
 			{{/each}}
 		</Synonym>
 		<Comment/>
-		{{#if enumEnumValue.v21}}
 		<Color>{{enumEnumValue.color}}</Color>
-		{{/if}}
 	</Properties>
 </EnumValue>

@@ -2,7 +2,7 @@
 
 import unittest
 
-from xgen import values
+from xgen import values, versioning
 from xgen.cases import variants
 from xgen.model.xdto import Property
 
@@ -81,6 +81,23 @@ class Sets(unittest.TestCase):
         self.assertIn("StdPicture.Refresh", values.picture_names())
         domain = self.domain("Picture", "Picture")
         self.assertGreaterEqual(len(domain), 5)
+
+    def test_picture_names_filtered_for_old_formats(self):
+        with versioning.use("2.8"):
+            old = values.picture_names()
+        self.assertNotIn("StdPicture.Information", old)
+        self.assertNotIn("StdPicture.DialogInformation", old)
+        self.assertNotIn("StdPicture.InputFieldSelect", old)
+        self.assertIn("StdPicture.Refresh", old)
+        with versioning.use("2.9.1"):
+            mid = values.picture_names()
+        self.assertIn("StdPicture.DialogInformation", mid)
+        self.assertNotIn("StdPicture.Information", mid)
+        self.assertNotIn("StdPicture.InputFieldSelect", mid)
+        with versioning.use("2.10"):
+            new = values.picture_names()
+        self.assertIn("StdPicture.Information", new)
+        self.assertIn("StdPicture.InputFieldSelect", new)
 
     def test_choice_parameters_forms(self):
         domain = self.domain("ChoiceParameters", "ChoiceParameters")

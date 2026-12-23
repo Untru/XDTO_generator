@@ -40,13 +40,11 @@ def _configuration(root: Path, objects, model=None,
                                   compatibility_mode=compatibility,
                                   extension_compatibility_mode=extension,
                                   model=model)
-    data["v21"] = versioning.at_least(xml_version, "2.21")
-    data["v22"] = versioning.at_least(xml_version, "2.22")
     data["hasExtensionProperties"] = False
     text = generate.filter_model(generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
             "Configuration_template.xml", {"configuration": data}),
-        xml_version), model)
+        xml_version), model, kind="Configuration")
     _write(root / "Configuration.xml", text)
     language = generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
@@ -80,20 +78,40 @@ def build(dst, *, version: str | None = None,
         listed = [name for name in kinds if name != "all"]
     else:
         listed = generate._child_order(xml_version, model)
+    available = set(generate._child_order(xml_version, model))
     selected = []
     for kind in listed:
-        if kind not in EDS and generate.has_template(kind):
+        if kind not in available:
+            excluded.append({"kind": kind, "property": None,
+                             "reason": "нет в ConfigurationChildObjects"})
+        elif kind not in EDS and generate.has_template(kind):
             selected.append(kind)
         elif kind not in EDS:
             excluded.append({"kind": kind, "property": None,
                              "reason": "нет шаблона вида"})
+    excluded_helper_kinds = set()
+    blocked_helper_refs = set()
+    generated_texts = []
     with versioning.use(xml_version), versioning.use_model(model):
+        excluded_helper_kinds = helpers.excluded_kinds(selected)
+        blocked_helper_refs = helpers.references_of_kinds(
+            excluded_helper_kinds)
         for kind in selected:
             for spec, text in generate.matrix(
                     model, kind, kind + "_Base", rules=rules, limit=limit,
                     bodies=bodies, xml_version=xml_version):
+                blocked = next((ref for ref in sorted(blocked_helper_refs)
+                                if ref in text), None)
+                if blocked:
+                    excluded.append({
+                        "kind": kind, "name": spec["name"],
+                        "property": spec.get("property"),
+                        "reason": "ссылка на исключённый helper: %s" % blocked,
+                    })
+                    continue
                 _write(root / generate.collection_of(kind)
                        / (spec["name"] + ".xml"), text)
+                generated_texts.append(text)
                 objects.append((kind, spec["name"]))
                 # Спецификация нужна помощникам: по overrides видно WriteMode.
                 helper_objects.append(spec)
@@ -123,19 +141,28 @@ def build(dst, *, version: str | None = None,
                     children={"forms": [{"name": form_name}]})
                 _write(root / generate.collection_of(form_parent)
                        / (parent + ".xml"), text)
+                generated_texts.append(text)
                 data = children.child_data("Form", form_name, form_parent,
                                            parent)
+                form_text = generate.render_child(form_parent, "Form", data)
                 _write(root / generate.collection_of(form_parent) / parent
-                       / "Forms" / (form_name + ".xml"),
-                       generate.render_child(form_parent, "Form", data))
+                       / "Forms" / (form_name + ".xml"), form_text)
+                generated_texts.append(form_text)
+                body_text = form_fields.render(form_parent, parent, case)
                 _write(root / generate.collection_of(form_parent) / parent
-                       / "Forms" / form_name / "Ext" / "Form.xml",
-                       form_fields.render(form_parent, parent, case))
+                       / "Forms" / form_name / "Ext" / "Form.xml", body_text)
+                generated_texts.append(body_text)
                 objects.append((form_parent, parent))
                 helper_objects.append({"kind": form_parent, "name": parent})
                 form_count += 1
 
-        specs = helpers.specs(helper_objects)
+        only = None
+        if (versioning.key(versioning.current())[:2] == (2, 5)
+                and "ExternalDataSource" in selected):
+            only = helpers.referenced_names(generated_texts)
+        specs = helpers.specs(
+            helper_objects, excluded=excluded_helper_kinds,
+            only=only)
         for spec in specs:
             generate.build_object(
                 spec["kind"], spec["name"], root, model=model,

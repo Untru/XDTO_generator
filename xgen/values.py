@@ -300,11 +300,27 @@ def _type_description(model, prop, ctx):
 
 
 @lru_cache(maxsize=None)
-def picture_names() -> tuple[str, ...]:
+def _pictures_document() -> dict:
     path = paths.DATA / "pictures.json"
     if not path.is_file():
-        return ("StdPicture.Information",)
-    return tuple(json.loads(path.read_text(encoding="utf-8"))["pictures"])
+        return {"pictures": ["StdPicture.Information"], "since": {}}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def picture_names(xml_version: str | None = None) -> tuple[str, ...]:
+    """Имена StdPicture, известные формату выгрузки.
+
+    Часть имён появилась позже (например, `Information` и
+    `InputFieldSelect` — с 2.10); старые платформы заменяют неизвестную
+    ссылку на `0`, поэтому их нельзя предлагать для таких форматов.
+    """
+    document = _pictures_document()
+    since = document.get("since") or {}
+    version = xml_version or versioning.current()
+    return tuple(
+        name for name in document["pictures"]
+        if versioning.at_least(version, since.get(name, "2.0"))
+    )
 
 
 def _picture(model, prop, ctx):
@@ -355,9 +371,48 @@ def _command_categories(model, prop, ctx):
     return [text(ref) for ref in ctx.ref_pool.get("CommandGroup", [])]
 
 
+def _filter_characteristic_fields(xml: str, model, type_name: str,
+                                  wrapper: str) -> str:
+    """Оставить в узле типа только свойства, известные XDTO-модели версии."""
+    if model is None:
+        return xml
+    getter = getattr(model, "type_properties", None)
+    if getter is not None:
+        props = getter(type_name)
+    else:
+        props = model.properties(type_name)
+    allowed = {item.name for item in props}
+    if not allowed or "<%s" % wrapper not in xml:
+        return xml
+    pattern = re.compile(
+        r"(<%s\b[^>]*>)(.*?)(</%s>)" % (re.escape(wrapper),
+                                         re.escape(wrapper)), re.S)
+    match = pattern.search(xml)
+    if match is None:
+        return xml
+
+    def keep_field(field):
+        name = field.group(1)
+        return field.group(0) if name in allowed else ""
+
+    body = re.sub(r"<xr:([A-Za-z0-9_]+)\b[^>]*?(?:/>|>.*?</xr:\1>)",
+                  keep_field, match.group(2), flags=re.S)
+    return xml[:match.start()] + match.group(1) + body + match.group(3) \
+        + xml[match.end():]
+
+
 def _characteristics(model, prop, ctx):
+    # XDTO 2.3 и 2.4 одинаковы, но 2.3 нормализует характеристику из одних
+    # умолчаний (`-1`) в пустой список; 2.4 сохраняет её как есть.
+    if not versioning.at_least(versioning.current(), "2.4"):
+        return [{"attrs": {}, "inner": ""}]
+    inner = fragment("characteristic")
+    inner = _filter_characteristic_fields(
+        inner, model, "CharacteristicTypes", "xr:CharacteristicTypes")
+    inner = _filter_characteristic_fields(
+        inner, model, "CharacteristicValues", "xr:CharacteristicValues")
     return [{"attrs": {}, "inner": ""},
-            {"attrs": {}, "inner": fragment("characteristic")}]
+            {"attrs": {}, "inner": inner}]
 
 
 def _common_attribute(model, prop, ctx):
@@ -522,7 +577,11 @@ def _style_item_value(model, prop, ctx):
         if name == "Absolute":
             attrs = {"xsi:type": "v8ui:Font", "faceName": "Arial", "height": "10",
                      "bold": "false", "italic": "false", "underline": "false",
-                     "strikeout": "false", "kind": "Absolute", "scale": "100"}
+                     "strikeout": "false", "kind": "Absolute"}
+            if versioning.at_least(versioning.current(), "2.1"):
+                attrs["scale"] = "100"
+            if versioning.at_least(versioning.current(), "2.21"):
+                attrs["lineHeight"] = "0"
         elif name == "WindowsFont":
             attrs = {"xsi:type": "v8ui:Font", "ref": "sys:DefaultGUIFont",
                      "kind": "WindowsFont"}
@@ -603,6 +662,15 @@ PROPERTY_DOMAINS = {
              "Dimension.Измерение_UpdateDBCfg")],
     ("*", "BinaryDataStorageLocationUseField"): lambda m, p, c: (
         [{"attrs": {}, "inner": ""}, text(c.refs[0])] if c.refs else []),
+    # Признак учёта — дочерний объект плана счетов, а не сам план.
+    ("*", "AccountingFlag"): lambda m, p, c: [
+        {"attrs": {}, "inner": ""},
+        text("ChartOfAccounts.ПланСчетов_UpdateDBCfg."
+             "AccountingFlag.ПризнакУчета1")],
+    ("*", "ExtDimensionAccountingFlag"): lambda m, p, c: [
+        {"attrs": {}, "inner": ""},
+        text("ChartOfAccounts.ПланСчетов_UpdateDBCfg."
+             "ExtDimensionAccountingFlag.ПризнакУчетаСубконто1")],
 }
 
 

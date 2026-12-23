@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from xgen import defaults, lint, paths
+from xgen.modelfilter import filter_model
 from xgen.render import template_set
 
 GOLDEN = Path(__file__).parent / "fixtures" / "configuration_golden.xml"
@@ -53,8 +54,20 @@ class ConfigurationTemplate(unittest.TestCase):
         self.assertEqual(row["guids"], 0)
 
     def test_matches_golden_except_object_ids(self):
+        # Шаблон содержит свойства всех форматов; лишние для 2.20 удаляет
+        # фильтр по XDTO-модели, как при реальной сборке.
+        class Model:
+            def properties(self, kind):
+                if kind != "Configuration":
+                    return []
+                names = ["Name", "Synonym", "Comment"] + [
+                    item["name"] for item in
+                    defaults.object_defaults("Configuration")]
+                return [type("Prop", (), {"name": name})() for name in names]
+
+        text = filter_model(self.text, Model(), kind="Configuration")
         expected = normalize(GOLDEN.read_text(encoding="utf-8"))
-        self.assertEqual(normalize(self.text), expected)
+        self.assertEqual(normalize(text), expected)
 
     def test_contained_objects_are_generated(self):
         self.assertEqual(self.text.count("<xr:ContainedObject>"), 7)

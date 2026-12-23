@@ -24,15 +24,11 @@
 			<DefaultForm>{{report.defaultForm}}</DefaultForm>
 			<AuxiliaryForm>{{report.auxiliaryForm}}</AuxiliaryForm>
 			<MainDataCompositionSchema>{{report.mainDataCompositionSchema}}</MainDataCompositionSchema>
-			{{#if report.v22}}
 			<MainAnalyticsSystemSchema>{{report.mainAnalyticsSystemSchema}}</MainAnalyticsSystemSchema>
-			{{/if}}
 			<DefaultSettingsForm>{{report.defaultSettingsForm}}</DefaultSettingsForm>
 			<AuxiliarySettingsForm>{{report.auxiliarySettingsForm}}</AuxiliarySettingsForm>
 			<DefaultVariantForm>{{report.defaultVariantForm}}</DefaultVariantForm>
-			{{#if report.v21}}
 			<AuxiliaryVariantForm>{{report.auxiliaryVariantForm}}</AuxiliaryVariantForm>
-			{{/if}}
 			<VariantsStorage>{{report.variantsStorage}}</VariantsStorage>
 			<SettingsStorage>{{report.settingsStorage}}</SettingsStorage>
 			<IncludeHelpInContents>false</IncludeHelpInContents>

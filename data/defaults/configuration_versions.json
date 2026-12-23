@@ -1,0 +1,975 @@
+{
+  "schema_version": 1,
+  "source": "platform export probes (Catalog corpus): mobile defaults by XML format",
+  "functions": {
+    "2.17": [
+      "Biometrics",
+      "Location",
+      "BackgroundLocation",
+      "BluetoothPrinters",
+      "WiFiPrinters",
+      "Contacts",
+      "Calendars",
+      "PushNotifications",
+      "LocalNotifications",
+      "InAppPurchases",
+      "PersonalComputerFileExchange",
+      "Ads",
+      "NumberDialing",
+      "CallProcessing",
+      "CallLog",
+      "AutoSendSMS",
+      "ReceiveSMS",
+      "SMSLog",
+      "Camera",
+      "Microphone",
+      "MusicLibrary",
+      "PictureAndVideoLibraries",
+      "AudioPlaybackAndVibration",
+      "BackgroundAudioPlaybackAndVibration",
+      "InstallPackages",
+      "OSBackup",
+      "ApplicationUsageStatistics",
+      "BarcodeScanning",
+      "BackgroundAudioRecording",
+      "AllFilesAccess",
+      "Videoconferences",
+      "NFC",
+      "DocumentScanning",
+      "SpeechToText",
+      "Geofences",
+      "IncomingShareRequests",
+      "AllIncomingShareRequestsTypesProcessing"
+    ],
+    "2.18": [
+      "Biometrics",
+      "Location",
+      "BackgroundLocation",
+      "BluetoothPrinters",
+      "WiFiPrinters",
+      "Contacts",
+      "Calendars",
+      "PushNotifications",
+      "LocalNotifications",
+      "InAppPurchases",
+      "PersonalComputerFileExchange",
+      "Ads",
+      "NumberDialing",
+      "CallProcessing",
+      "CallLog",
+      "AutoSendSMS",
+      "ReceiveSMS",
+      "SMSLog",
+      "Camera",
+      "Microphone",
+      "MusicLibrary",
+      "PictureAndVideoLibraries",
+      "AudioPlaybackAndVibration",
+      "BackgroundAudioPlaybackAndVibration",
+      "InstallPackages",
+      "OSBackup",
+      "ApplicationUsageStatistics",
+      "BarcodeScanning",
+      "BackgroundAudioRecording",
+      "AllFilesAccess",
+      "Videoconferences",
+      "NFC",
+      "DocumentScanning",
+      "SpeechToText",
+      "Geofences",
+      "IncomingShareRequests",
+      "AllIncomingShareRequestsTypesProcessing",
+      "TextToSpeech"
+    ],
+    "2.19": [
+      "Biometrics",
+      "Location",
+      "BackgroundLocation",
+      "BluetoothPrinters",
+      "WiFiPrinters",
+      "Contacts",
+      "Calendars",
+      "PushNotifications",
+      "LocalNotifications",
+      "InAppPurchases",
+      "PersonalComputerFileExchange",
+      "Ads",
+      "NumberDialing",
+      "CallProcessing",
+      "CallLog",
+      "AutoSendSMS",
+      "ReceiveSMS",
+      "SMSLog",
+      "Camera",
+      "Microphone",
+      "MusicLibrary",
+      "PictureAndVideoLibraries",
+      "AudioPlaybackAndVibration",
+      "BackgroundAudioPlaybackAndVibration",
+      "InstallPackages",
+      "OSBackup",
+      "ApplicationUsageStatistics",
+      "BarcodeScanning",
+      "BackgroundAudioRecording",
+      "AllFilesAccess",
+      "Videoconferences",
+      "NFC",
+      "DocumentScanning",
+      "SpeechToText",
+      "Geofences",
+      "IncomingShareRequests",
+      "AllIncomingShareRequestsTypesProcessing",
+      "TextToSpeech"
+    ],
+    "2.20": [
+      "Biometrics",
+      "Location",
+      "BackgroundLocation",
+      "BluetoothPrinters",
+      "WiFiPrinters",
+      "Contacts",
+      "Calendars",
+      "PushNotifications",
+      "LocalNotifications",
+      "InAppPurchases",
+      "PersonalComputerFileExchange",
+      "Ads",
+      "NumberDialing",
+      "CallProcessing",
+      "CallLog",
+      "AutoSendSMS",
+      "ReceiveSMS",
+      "SMSLog",
+      "Camera",
+      "Microphone",
+      "MusicLibrary",
+      "PictureAndVideoLibraries",
+      "AudioPlaybackAndVibration",
+      "BackgroundAudioPlaybackAndVibration",
+      "InstallPackages",
+      "OSBackup",
+      "ApplicationUsageStatistics",
+      "BarcodeScanning",
+      "BackgroundAudioRecording",
+      "AllFilesAccess",
+      "Videoconferences",
+      "NFC",
+      "DocumentScanning",
+      "SpeechToText",
+      "Geofences",
+      "IncomingShareRequests",
+      "AllIncomingShareRequestsTypesProcessing",
+      "TextToSpeech"
+    ],
+    "2.21": [
+      "Biometrics",
+      "Location",
+      "BackgroundLocation",
+      "BluetoothPrinters",
+      "WiFiPrinters",
+      "Contacts",
+      "Calendars",
+      "PushNotifications",
+      "LocalNotifications",
+      "InAppPurchases",
+      "PersonalComputerFileExchange",
+      "Ads",
+      "NumberDialing",
+      "CallProcessing",
+      "CallLog",
+      "AutoSendSMS",
+      "ReceiveSMS",
+      "SMSLog",
+      "Camera",
+      "Microphone",
+      "MusicLibrary",
+      "PictureAndVideoLibraries",
+      "AudioPlaybackAndVibration",
+      "BackgroundAudioPlaybackAndVibration",
+      "InstallPackages",
+      "OSBackup",
+      "ApplicationUsageStatistics",
+      "BarcodeScanning",
+      "BackgroundAudioRecording",
+      "AllFilesAccess",
+      "Videoconferences",
+      "NFC",
+      "DocumentScanning",
+      "SpeechToText",
+      "Geofences",
+      "IncomingShareRequests",
+      "AllIncomingShareRequestsTypesProcessing",
+      "TextToSpeech"
+    ],
+    "2.22": [
+      "Biometrics",
+      "Location",
+      "BackgroundLocation",
+      "BluetoothPrinters",
+      "WiFiPrinters",
+      "Contacts",
+      "Calendars",
+      "PushNotifications",
+      "LocalNotifications",
+      "InAppPurchases",
+      "PersonalComputerFileExchange",
+      "Ads",
+      "NumberDialing",
+      "CallProcessing",
+      "CallLog",
+      "AutoSendSMS",
+      "ReceiveSMS",
+      "SMSLog",
+      "Camera",
+      "Microphone",
+      "MusicLibrary",
+      "PictureAndVideoLibraries",
+      "AudioPlaybackAndVibration",
+      "BackgroundAudioPlaybackAndVibration",
+      "InstallPackages",
+      "OSBackup",
+      "ApplicationUsageStatistics",
+      "BarcodeScanning",
+      "BackgroundAudioRecording",
+      "AllFilesAccess",
+      "Videoconferences",
+      "NFC",
+      "DocumentScanning",
+      "SpeechToText",
+      "Geofences",
+      "IncomingShareRequests",
+      "AllIncomingShareRequestsTypesProcessing",
+      "TextToSpeech"
+    ]
+  },
+  "requiredPermissions": {
+    "2.0": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        }
+      ]
+    },
+    "2.1": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        }
+      ]
+    },
+    "2.2": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        }
+      ]
+    },
+    "2.3": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        }
+      ]
+    },
+    "2.4": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        }
+      ]
+    },
+    "2.5": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        }
+      ]
+    },
+    "2.6": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        }
+      ]
+    },
+    "2.8": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        }
+      ]
+    },
+    "2.9": {
+      "style": "permission",
+      "items": [
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        },
+        {
+          "name": "CallPhone",
+          "use": "false"
+        },
+        {
+          "name": "CallLog",
+          "use": "false"
+        },
+        {
+          "name": "HandlePhoneCalls",
+          "use": "false"
+        },
+        {
+          "name": "SendSMS",
+          "use": "false"
+        },
+        {
+          "name": "ReceiveSMS",
+          "use": "false"
+        },
+        {
+          "name": "SMSLog",
+          "use": "false"
+        },
+        {
+          "name": "Camera",
+          "use": "false"
+        },
+        {
+          "name": "Microphone",
+          "use": "false"
+        },
+        {
+          "name": "MusicLibrary",
+          "use": "false"
+        },
+        {
+          "name": "PicturesAndVideoLibraries",
+          "use": "false"
+        },
+        {
+          "name": "AudioAndVibrationPlayback",
+          "use": "false"
+        }
+      ]
+    },
+    "2.9.1": {
+      "style": "permission",
+      "items": [
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        },
+        {
+          "name": "CallPhone",
+          "use": "false"
+        },
+        {
+          "name": "CallLog",
+          "use": "false"
+        },
+        {
+          "name": "HandlePhoneCalls",
+          "use": "false"
+        },
+        {
+          "name": "SendSMS",
+          "use": "false"
+        },
+        {
+          "name": "ReceiveSMS",
+          "use": "false"
+        },
+        {
+          "name": "SMSLog",
+          "use": "false"
+        },
+        {
+          "name": "Camera",
+          "use": "false"
+        },
+        {
+          "name": "Microphone",
+          "use": "false"
+        },
+        {
+          "name": "MusicLibrary",
+          "use": "false"
+        },
+        {
+          "name": "PicturesAndVideoLibraries",
+          "use": "false"
+        },
+        {
+          "name": "AudioAndVibrationPlayback",
+          "use": "false"
+        },
+        {
+          "name": "InstallPackages",
+          "use": "false"
+        },
+        {
+          "name": "AllowOSBackup",
+          "use": "true"
+        }
+      ]
+    },
+    "2.10": {
+      "style": "permission",
+      "items": [
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        },
+        {
+          "name": "CallPhone",
+          "use": "false"
+        },
+        {
+          "name": "CallLog",
+          "use": "false"
+        },
+        {
+          "name": "HandlePhoneCalls",
+          "use": "false"
+        },
+        {
+          "name": "SendSMS",
+          "use": "false"
+        },
+        {
+          "name": "ReceiveSMS",
+          "use": "false"
+        },
+        {
+          "name": "SMSLog",
+          "use": "false"
+        },
+        {
+          "name": "Camera",
+          "use": "false"
+        },
+        {
+          "name": "Microphone",
+          "use": "false"
+        },
+        {
+          "name": "MusicLibrary",
+          "use": "false"
+        },
+        {
+          "name": "PicturesAndVideoLibraries",
+          "use": "false"
+        },
+        {
+          "name": "AudioAndVibrationPlayback",
+          "use": "false"
+        },
+        {
+          "name": "InstallPackages",
+          "use": "false"
+        },
+        {
+          "name": "AllowOSBackup",
+          "use": "true"
+        }
+      ]
+    },
+    "2.7": {
+      "style": "pair",
+      "items": [
+        {
+          "name": "Multimedia",
+          "use": "false"
+        },
+        {
+          "name": "Location",
+          "use": "false"
+        },
+        {
+          "name": "Contacts",
+          "use": "false"
+        },
+        {
+          "name": "Calendars",
+          "use": "false"
+        },
+        {
+          "name": "Telephony",
+          "use": "false"
+        },
+        {
+          "name": "PushNotification",
+          "use": "false"
+        },
+        {
+          "name": "LocalNotification",
+          "use": "false"
+        },
+        {
+          "name": "Print",
+          "use": "false"
+        },
+        {
+          "name": "InAppPurchases",
+          "use": "false"
+        },
+        {
+          "name": "Ads",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundLocation",
+          "use": "false"
+        },
+        {
+          "name": "BackgroundAudioPlayback",
+          "use": "false"
+        },
+        {
+          "name": "FileExchangeWithPersonalComputer",
+          "use": "false"
+        }
+      ]
+    }
+  }
+}

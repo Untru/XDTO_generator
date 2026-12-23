@@ -25,6 +25,9 @@ MODEL = b"""<?xml version="1.0" encoding="UTF-8"?>
   <package targetNamespace="http://example.com/xr">
     <objectType name="MDListType"/>
   </package>
+  <package targetNamespace="http://example.com/ext">
+    <property name="StandaloneContent" type="xr:MDListType"/>
+  </package>
 </package>
 """
 
@@ -59,6 +62,13 @@ class ParseModel(unittest.TestCase):
 
     def test_foreign_namespace_is_not_a_kind(self):
         self.assertNotIn("MDListType", self.model.kinds)
+
+    def test_package_property_is_available(self):
+        self.assertTrue(self.model.has_package_property(
+            "StandaloneContent", "http://example.com/ext"))
+        self.assertFalse(self.model.has_package_property(
+            "StandaloneContent", "http://example.com/xr"))
+        self.assertIsNone(self.model.package_property("Absent"))
 
     def test_broken_xml_raises_model_error(self):
         with self.assertRaises(xdto.ModelError):

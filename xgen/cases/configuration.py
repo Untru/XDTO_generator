@@ -11,9 +11,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .. import identity, paths, textio, values, versioning
+from .. import defaults, identity, paths, textio, values, versioning
 from ..errors import XgenError
+from ..modelfilter import filter_model
 from . import variants
+
+EXTERNAL_PROPERTIES_NS = "http://v8.1c.ru/8.3/xcf/extrnprops"
 
 # Свойства-ссылки на объекты в минимальной конфигурации не удовлетворить:
 # в наборе только Configuration и Language. Для них создаётся пустое
@@ -49,11 +52,13 @@ ALL_HELPERS = tuple(dict.fromkeys(
 
 EXPECTED = {
     "Content": "stored_external",
-    "RequiredMobileApplicationPermissions": "input_only",
     "DatabaseTablespacesUseMode": "dropped",
     "DefaultConstantsForm": "stored_in_section_header",
     "DefaultConstantForm": "stored_in_section_header",
 }
+# Платформа не сохраняет значение (input_only): не делаем вид, что
+# проверяем вариант, — такие свойства в матрицу не попадают.
+UNSTORED_PROPERTIES = frozenset({"RequiredMobileApplicationPermissions"})
 EXTENSION_ONLY = frozenset({
     "ConfigurationExtensionPurpose",
     "KeepMappingToExtendedConfigurationObjectsByIDs",
@@ -99,16 +104,22 @@ def _form_states(model, prop, rules: dict) -> list[dict]:
     return result or [{"value": _markup(""), "described": "empty"}]
 
 
-def _content_states(limit: int | None = None) -> list[dict]:
-    """Состав автономной конфигурации — внешнее тело, не XML-тег."""
+def _content_states(limit: int | None = None, model=None) -> list[dict]:
+    """Состав автономной конфигурации — внешнее тело, не XML-тег.
+
+    Файл `StandaloneConfigurationContent.bin` пишется только если модель
+    знает глобальное свойство `StandaloneContent` (с формата 2.9.1).
+    """
     from ..bodies import files as body_files
 
+    supported = (model is None or model.has_package_property(
+        "StandaloneContent", EXTERNAL_PROPERTIES_NS))
     states = []
     for state in ("empty", "minimal", "filled", "varied"):
         files = {}
-        if state != "empty":
+        if state != "empty" and supported:
             files["Ext/StandaloneConfigurationContent.bin"] = (
-                body_files.standalone_content_bytes(state))
+                body_files.standalone_content_bytes(state, model=model))
         states.append({"value": _markup(""), "described": state,
                        "root_files": files})
     if limit is not None:
@@ -116,7 +127,61 @@ def _content_states(limit: int | None = None) -> list[dict]:
     return states
 
 
-def _special_states(prop) -> list[dict] | None:
+SKIP_OVERRIDE_PROPERTIES = EXTENSION_ONLY | {
+    "DatabaseTablespacesUseMode",
+    "ConfigurationExtensionCompatibilityMode",
+}
+SKIP_OVERRIDE_VALUES = {
+    "CompatibilityMode": {"DontUse"},
+}
+OMIT_PROPERTY_VALUES = {
+    "BinaryDataStorageMode": {"DontUse"},
+    "BinaryDataBlockStorageUseMode": {"DontUse"},
+}
+# DESIGNER запрещает старое время совместимости 8.1 с управляемым
+# приложением (ошибка загрузки, хотя ibcmd принимает).
+COMPATIBILITY_RUN_MODE = {
+    "Version8_1": "OrdinaryApplication",
+}
+
+
+def _functionalities_markup(model, selected) -> dict:
+    selected = set(selected)
+    base = defaults.configuration(name="Конфигурация", model=model)
+    inner = []
+    for item in base.get("mobileFunctionalities", []):
+        use = str(item.get("use", "false")).lower() == "true"
+        if item["name"] in selected:
+            use = True
+        inner.append(
+            "<app:functionality>"
+            "<app:functionality>%s</app:functionality>"
+            "<app:use>%s</app:use>"
+            "</app:functionality>"
+            % (item["name"], "true" if use else "false"))
+    return _markup("".join(inner))
+
+
+def _functionality_states(model) -> list[dict]:
+    """Различные состояния функциональностей: база, +1 и +2 не по умолчанию."""
+    base = defaults.configuration(name="Конфигурация", model=model)
+    disabled = [item["name"] for item in base.get("mobileFunctionalities", [])
+                if str(item.get("use", "false")).lower() != "true"]
+    # BackgroundLocation платформа включает только вместе с Geofences и
+    # сама меняет соседний флаг при выгрузке.
+    enabled_choices = [name for name in disabled
+                       if name != "BackgroundLocation"]
+    result, seen = [], set()
+    for selected in ((), tuple(enabled_choices[:1]),
+                     tuple(enabled_choices[:2])):
+        markup = _functionalities_markup(model, selected)
+        if markup["inner"] not in seen:
+            seen.add(markup["inner"])
+            result.append(markup)
+    return result
+
+
+def _special_states(prop, model=None) -> list[dict] | None:
     """Значения списков, которые можно заполнить без дочерних объектов."""
     empty = _markup("")
     if prop.name == "DefaultLanguage":
@@ -187,32 +252,8 @@ def _special_states(prop) -> list[dict] | None:
               "<app:isCustom>true</app:isCustom>"
               "</v8:Value>")
         return [empty, one, two]
-    if prop.name == "RequiredMobileApplicationPermissions":
-        one = _markup(
-            "<app:permission>"
-            "<app:permission>Camera</app:permission>"
-            "<app:use>true</app:use>"
-            "</app:permission>")
-        two = _markup(
-            one["inner"]
-            + "<app:permission>"
-              "<app:permission>Location</app:permission>"
-              "<app:use>true</app:use>"
-              "</app:permission>")
-        return [empty, one, two]
     if prop.name == "UsedMobileApplicationFunctionalities":
-        one = _markup(
-            "<app:functionality>"
-            "<app:functionality>Biometrics</app:functionality>"
-            "<app:use>true</app:use>"
-            "</app:functionality>")
-        two = _markup(
-            one["inner"]
-            + "<app:functionality>"
-              "<app:functionality>Location</app:functionality>"
-              "<app:use>true</app:use>"
-              "</app:functionality>")
-        return [empty, one, two]
+        return _functionality_states(model)
     return None
 
 
@@ -239,9 +280,11 @@ def specs(model, *, limit: int | None = 2, rules: dict | None = None) -> list[di
     for prop in values.testable(model, "Configuration", rules):
         if not variants.present("Configuration", prop):
             continue
-        special = _special_states(prop)
+        if prop.name in UNSTORED_PROPERTIES:
+            continue
+        special = _special_states(prop, model)
         if prop.name == "Content":
-            states = _content_states(limit)
+            states = _content_states(limit, model)
         elif special is not None:
             values_for_prop = list(special)
             if limit is not None:
@@ -307,24 +350,40 @@ def _build_matrix(dst, model, *, version: str | None = None,
             import shutil
             shutil.rmtree(case_dir)
         objects = list(item.get("helpers") or [])
-        options = {(kind, name): {"modules": False, "help": False,
-                                  "external": kind == "Role"}
+        options = {(kind, name): {"modules": False, "help": False}
                    for kind, name in objects}
         generate.build_configuration(
             case_dir, objects, name="Конфигурация", model=model,
             version=version, xml_version=xml_version,
             compatibility_mode=compatibility,
             object_options=options)
-        if item["overrides"] and not (
-                item["property"] in EXTENSION_ONLY
-            and not versioning.at_least(xml_version, "2.21")):
+        prop_name = item["property"]
+        described = item.get("described")
+        skip_override = (
+            prop_name in SKIP_OVERRIDE_PROPERTIES
+            or described in SKIP_OVERRIDE_VALUES.get(prop_name, ()))
+        if item["overrides"] and not skip_override:
             path = case_dir / "Configuration.xml"
             text = path.read_text(encoding="utf-8-sig")
+            overrides = list(item["overrides"])
+            if prop_name == "CompatibilityMode":
+                run_mode = COMPATIBILITY_RUN_MODE.get(described)
+                if run_mode:
+                    overrides.append({"property": "DefaultRunMode",
+                                      "value": _markup(run_mode)})
             try:
-                text = values.apply_overrides(text, item["overrides"])
+                text = values.apply_overrides(text, overrides)
             except values.ValuesError as error:
                 raise ConfigurationCaseError(
                     "%s: %s" % (item["property"], error)) from error
+            text = filter_model(text, model, kind="Configuration")
+            if described in OMIT_PROPERTY_VALUES.get(prop_name, ()):
+                import re
+
+                text = re.sub(
+                    r"\r?\n[ \t]*<%s\b[^>]*>[^<]*</%s>"
+                    % (re.escape(prop_name), re.escape(prop_name)),
+                    "", text, count=1)
             textio.write_xml(path, text)
         for relative, data in (item.get("root_files") or {}).items():
             textio.write_binary(case_dir / relative, data)
