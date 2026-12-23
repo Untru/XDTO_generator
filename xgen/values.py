@@ -187,8 +187,17 @@ def _boolean(model, prop, ctx):
 
 
 def _color(model, prop, ctx):
-    """XDTO `Color`: absolute RGB and `auto` (common union members)."""
-    return [text("#000000"), text("#FFFFFF"), text("auto")]
+    """XDTO `Color`: absolute RGB, `auto`, style reference and named colors.
+
+    Объединение `Color` включает `AbsoluteColor`, `AutoColor` и `QName`:
+    `style:FormBackColor` — ссылка на цвет элемента стиля, `web:`/`win:` —
+    именованные палитры. `#@...` (CustomColor/SurrogatePalId) не берём:
+    суррогат платформа переписывает в `pal:<имя>` и побайтовое сравнение
+    ломается.
+    """
+    return [text("#000000"), text("#FFFFFF"), text("auto"),
+            text("style:FormBackColor"), text("web:AliceBlue"),
+            text("win:ButtonFace")]
 
 
 def _number(model, prop, ctx):
@@ -643,9 +652,39 @@ DOMAINS = {
 }
 DOMAINS.update({name: _number for name in NUMERIC})
 
+def _recalculation_owner(ctx) -> str:
+    """Имя регистра расчёта для ссылок измерения перерасчёта."""
+    for item in ctx.objects or []:
+        if item.get("kind") == "CalculationRegister" and item.get("name"):
+            return str(item["name"])
+    refs = ctx.ref_pool.get("CalculationRegister") or []
+    if refs and "." in str(refs[0]):
+        return str(refs[0]).split(".", 1)[1]
+    return "РегистрРасчета_UpdateDBCfg"
+
+
+def _register_dimension_ref(model, prop, ctx):
+    """`Recalculation.Dimension.RegisterDimension`: измерение регистра."""
+    owner = _recalculation_owner(ctx)
+    return [text("CalculationRegister.%s.Dimension.Dimension1" % owner)]
+
+
+def _leading_register_data(model, prop, ctx):
+    """`Recalculation.Dimension.LeadingRegisterData`: список ведущих данных."""
+    owner = _recalculation_owner(ctx)
+    refs = ["CalculationRegister.%s.%s" % (owner, suffix)
+            for suffix in ("Dimension.Dimension1", "Resource.Resource1")]
+    return [{"attrs": {}, "inner": ""},
+            _list_value([refs[0]]),
+            _list_value([refs[1]]),
+            _list_value(refs)]
+
+
 # Особые случаи по (вид, свойство): приоритетнее типа.
 PROPERTY_DOMAINS = {
     ("StyleItem", "Value"): _style_item_value,
+    ("Dimension", "RegisterDimension"): _register_dimension_ref,
+    ("Dimension", "LeadingRegisterData"): _leading_register_data,
     ("*", "UnfilledParentValue"): lambda m, p, c: [nil(), text("A")],
     # Ссылка на измерение/ресурс регистра сведений, а не на сам объект.
     ("*", "ScheduleLink"): lambda m, p, c: [

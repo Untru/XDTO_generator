@@ -396,6 +396,12 @@ def _child_matrix(model, kind: str, base_name: str, rules, limit):
     result.extend(_nested_chain_matrix(model, kind, rules, limit))
     result.extend(_eds_matrix(model, kind, rules, limit))
     result.extend(_self_path_matrix(model, kind, rules))
+    if kind == "CalculationRegister":
+        from .cases import recalculations
+
+        for spec in recalculations.specs(model, kind, rules, limit):
+            text = spec.pop("parent_text")
+            result.append((spec, text))
     return result
 
 

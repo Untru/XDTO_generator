@@ -235,6 +235,10 @@ def children(spec: dict) -> dict:
             if child_kind:
                 result[key] = [expand.child_data(child_kind, item, kind, name)
                                for item in value]
+            else:
+                # Список ссылок (например, BaseCalculationTypes): шаблон
+                # сам оборачивает элементы в xr:Item.
+                result[key] = list(value)
         elif isinstance(value, str) and value.startswith(
                 ("<v8:Type>", "cfg:", "ChartOf")):
             result[key] = value

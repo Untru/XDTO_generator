@@ -59,10 +59,12 @@ class Domains(unittest.TestCase):
         result = values.domains(self.model(), prop("QuickChoice", "boolean"), context())
         self.assertEqual([item["inner"] for item in result], ["true", "false"])
 
-    def test_color_has_absolute_and_auto(self):
+    def test_color_has_union_members(self):
         result = values.domains(self.model(), prop("Color", "Color"), context())
         self.assertEqual([item["inner"] for item in result],
-                         ["#000000", "#FFFFFF", "auto"])
+                         ["#000000", "#FFFFFF", "auto",
+                          "style:FormBackColor", "web:AliceBlue",
+                          "win:ButtonFace"])
 
     def test_enum_comes_from_model(self):
         result = values.domains(self.model(), prop("ChoiceMode", "ChoiceMode"), context())
