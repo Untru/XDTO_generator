@@ -159,6 +159,38 @@ class Version221(unittest.TestCase):
         self.assertIn("<CellHyperlinkDisplayVariant>Always", hide)
 
 
+class ModelElements(unittest.TestCase):
+    BASE = "<Form><ChildItems>\n\t</ChildItems>\n</Form>"
+
+    def test_in_empty_form_without_child_items(self):
+        import xml.etree.ElementTree as ET
+
+        text = forms.add_model_element(
+            forms.base("Document", "Д", "empty"), "InputField", "Поле")
+        ET.fromstring(text.encode("utf-8"))
+        self.assertIn("<ChildItems>", text)
+        self.assertIn("<InputField", text)
+
+    def test_unindented_closing_tags(self):
+        import xml.etree.ElementTree as ET
+
+        source = "<Form>\n<ChildItems>\n</ChildItems>\n</Form>"
+        text = forms.add_model_element(source, "InputField", "Поле")
+        ET.fromstring(text.encode("utf-8"))
+        self.assertIn("\n\t<InputField ", text)
+
+    def test_usual_group_picture_is_not_rewritten(self):
+        from xgen import versioning
+
+        with versioning.use("2.21"):
+            text = forms.add_model_element(
+                self.BASE, "UsualGroup", "Элемент1",
+                "ControlRepresentation", "Picture")
+        self.assertIn(
+            "<ControlRepresentation>Picture</ControlRepresentation>", text)
+        self.assertNotIn("<ControlRepresentation>Button", text)
+
+
 class VersionLegacy(unittest.TestCase):
     BASE = "<Form><ChildItems>\n\t</ChildItems>\n</Form>"
 

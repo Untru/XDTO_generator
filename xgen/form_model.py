@@ -13,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import paths, versioning
+from .errors import XgenError
 
 # Сложные/структурные свойства: у них нет скалярного домена.
 SKIP_FORMS = {"path", "color", "font", "picture"}
@@ -22,9 +23,19 @@ SKIP_FORMS = {"path", "color", "font", "picture"}
 SKIP_NAMES = {"CommandName"}
 
 
+class FormModelError(XgenError):
+    """Модель элементов формы из ресурса платформы неполная."""
+
+
 @lru_cache(maxsize=None)
 def document() -> dict:
     return json.loads((paths.DATA / "forms_model.json").read_text(
+        encoding="utf-8"))
+
+
+@lru_cache(maxsize=None)
+def profile() -> dict:
+    return json.loads((paths.DATA / "forms_profile.json").read_text(
         encoding="utf-8"))
 
 
@@ -61,32 +72,24 @@ def _local_type(qualified: str | None) -> str:
     return (qualified or "").split(":")[-1]
 
 
-_SIMPLE_FORMS = {
-    "boolean": "boolean",
-    "decimal": "number",
-    "string": "string",
-    "LFEDataPath": "path",
-    "LocalStringType": "localized",
-    "Color": "color",
-    "Font": "font",
-    "Picture": "picture",
-}
 _LOGFORM_NS = "http://v8.1c.ru/8.3/xcf/logform"
 _XDTO = "{http://v8.1c.ru/8.1/xdto}"
 
 
-def from_platform_bin(bin_dir, enums_in: dict | None = None) -> dict:
-    """Модель элементов формы из `mngbase_root.res` выбранной платформы."""
+def _read_form_xdto(bin_dir):
+    """Байты `model.xdto` из `mngbase_root.res` каталога платформы."""
     from .model.res import ResBundle
 
     path = Path(bin_dir) / "mngbase_root.res"
     data = ResBundle(path.read_bytes(), str(path)).find_binary("model.xdto")
     if data is None:
         raise ValueError("в %s нет model.xdto" % path)
-    root = ET.fromstring(data)
-    types = {}
-    local_enums = {}
-    predefined = []
+    return path, data
+
+
+def _parse_form_xdto(root):
+    """Разобрать package logform в типы, перечисления и предопределённых детей."""
+    types, local_enums, predefined = {}, {}, []
     for package in root.findall(_XDTO + "package"):
         if package.get("targetNamespace") != _LOGFORM_NS:
             continue
@@ -111,87 +114,112 @@ def from_platform_bin(bin_dir, enums_in: dict | None = None) -> dict:
                 if prop.get("form") != "Attribute"
             ]
             types[name] = {"base": base, "props": props}
-    all_enums = dict(local_enums)
-    if enums_in:
-        for key, value in enums_in.items():
-            all_enums.setdefault(key, value)
+    return types, local_enums, predefined
 
-    def classify(type_name: str | None) -> str | None:
-        if type_name in _SIMPLE_FORMS:
-            return _SIMPLE_FORMS[type_name]
-        if type_name in all_enums:
-            return "enum"
-        return None
 
-    def flatten(name: str, seen=None) -> list[dict]:
-        seen = set(seen or ())
-        info = types.get(name)
-        if not info:
-            return []
-        seen.add(name)
-        result = []
-        base = info["base"]
-        if base and base in types and base not in seen:
-            result.extend(flatten(base, seen))
-        known = {item["name"] for item in result}
-        for prop_name, prop_type, default in info["props"]:
-            if prop_name in ("id", "name") or prop_name in known:
-                continue
-            form = classify(prop_type)
-            if form is None:
-                continue
-            if default is None and form == "enum" and prop_type in all_enums:
-                default = all_enums[prop_type][0]
-            result.append({"name": prop_name, "type": prop_type or "",
-                           "form": form, "default": default})
-            known.add(prop_name)
-        return result
+def _form_of_type(type_name, all_enums):
+    """Форма значения свойства по XSD-типу."""
+    simple = profile()["model"].get("simple_types") or {}
+    if type_name in simple:
+        return simple[type_name]
+    if type_name in all_enums:
+        return "enum"
+    return None
 
-    ignored = {
-        "*": {"DisplayImportance", "DisplayImportance1"},
-        "Button": {"HorizontalStretch", "VerticalStretch",
-                   "OnlyInAllActions"},
-        "PlannerField": {"MaxWidth", "MaxHeight", "MinWidth",
-                         "AutoMaxHeight", "AutoMaxWidth"},
-        "Table": {"FixedLeft", "FixedRight", "AutoMaxRowsCount",
-                  "TreeSpecialSearch", "UserSettingsGroup"},
-        "PDFDocumentField": {"CurrentPageNumber", "Orientation", "Scale",
-                             "ViewStatusLocation"},
-        "SpreadSheetDocumentField": {"ShowCellNames",
-                                    "ShowRowAndColumnNames"},
-    }
-    if "SelectedItemsActionsPanel" in predefined:
-        ignored["*"] = ignored["*"] | {
-            "AutoWidthInTable", "CellMark", "FixInCard", "ShowInCard",
-            "AutoEditMode"}
-        ignored.setdefault("Button", set()).add("CommandUniqueness")
-        ignored.setdefault("Table", set()).update({
-            "HierarchyPanelLocation", "HorizontalLines", "VerticalLines",
-            "UseAlternationRowColor", "IconSaveColorsKey",
-            "ShapeSaveColorsKey", "SaveColors", "RowSelectionMode",
-            "ShowCommandBar"})
-        ignored.setdefault("UsualGroup", set()).add("Representation")
-        ignored.setdefault("RadioButtonField", set()).update({
-            "Orientation", "HorizontalStretch"})
-        ignored.setdefault("CheckBoxField", set()).add("HorizontalStretch")
-        ignored.setdefault("AutoCommandBar", set()).add("AppearanceMode")
-    static_order = [item["element"] for item in document()["kinds"]]
+
+def _flatten_props(types, all_enums, name, seen=None):
+    """Свойства типа с наследованием; порядок — базовый тип, затем свои."""
+    seen = set(seen or ())
+    info = types.get(name)
+    if not info:
+        return []
+    seen.add(name)
+    result = []
+    base = info["base"]
+    if base and base in types and base not in seen:
+        result.extend(_flatten_props(types, all_enums, base, seen))
+    known = {item["name"] for item in result}
+    for prop_name, prop_type, default in info["props"]:
+        if prop_name in ("id", "name") or prop_name in known:
+            continue
+        form = _form_of_type(prop_type, all_enums)
+        if form is None:
+            continue
+        if default is None and form == "enum" and prop_type in all_enums:
+            default = all_enums[prop_type][0]
+        result.append({"name": prop_name, "type": prop_type or "",
+                       "form": form, "default": default})
+        known.add(prop_name)
+    return result
+
+
+def _ignored_props(rules, predefined):
+    """Свойства, которые платформа не пишет в выгрузке формы."""
+    ignored = {key: set(values)
+               for key, values in rules.get("ignored", {}).items()}
+    for marker, extra in rules.get("ignored_when", {}).items():
+        if marker not in predefined:
+            continue
+        for key, values in extra.items():
+            ignored.setdefault(key, set()).update(values)
+    return ignored
+
+
+def _apply_removed_enums(all_enums, removed):
+    """Убрать значения перечислений, которые платформа не принимает."""
+    result = dict(all_enums)
+    for name, values in removed.items():
+        if name in result:
+            drop = set(values)
+            result[name] = [value for value in result[name]
+                            if value not in drop]
+    return result
+
+
+def _build_form_model(path, types, all_enums, predefined, rules):
+    """Собрать итоговую модель из разобранных типов и профиля данных."""
+    model_rules = rules.get("model", {})
+    ignored = _ignored_props(model_rules, predefined)
     kinds_list = []
-    for kind_name in static_order:
+    for kind_name in [item["element"] for item in document()["kinds"]]:
         if kind_name not in types:
             continue
         skip = ignored.get("*", set()) | ignored.get(kind_name, set())
-        props = [prop for prop in flatten(kind_name)
+        props = [prop for prop in _flatten_props(types, all_enums, kind_name)
                  if prop["name"] not in skip]
         kinds_list.append({"element": kind_name, "type": kind_name,
                            "properties": props})
-    if "TableFieldEditMode" in all_enums:
-        all_enums = dict(all_enums)
-        all_enums["TableFieldEditMode"] = [
-            value for value in all_enums["TableFieldEditMode"]
-            if value != "Enter"]
+    removed = model_rules.get("removed_enum_values") or {}
+    all_enums = _apply_removed_enums(all_enums, removed)
     return {"schema_version": 1, "source": str(path), "kinds": kinds_list,
             "predefined_children": predefined, "enums": all_enums}
+
+
+def require_complete(model_doc=None):
+    """Проверить, что модель форм содержит все ожидаемые виды элементов."""
+    model_doc = model_doc if model_doc is not None else active_document()
+    by_name = {item.get("element"): item
+               for item in model_doc.get("kinds") or []}
+    missing = [item["element"] for item in document()["kinds"]
+               if not (by_name.get(item["element"]) or {}).get("properties")]
+    if not model_doc.get("kinds") or missing:
+        raise FormModelError(
+            "неполная модель элементов формы: нет видов %s"
+            % (", ".join(missing) or "нет данных"))
+    return model_doc
+
+
+def from_platform_bin(bin_dir, enums_in: dict | None = None) -> dict:
+    """Модель элементов формы из `mngbase_root.res` выбранной платформы."""
+    path, data = _read_form_xdto(bin_dir)
+    types, local_enums, predefined = _parse_form_xdto(ET.fromstring(data))
+    if not types and not local_enums:
+        raise FormModelError("в %s нет пакета форм %s" % (path, _LOGFORM_NS))
+    all_enums = dict(local_enums)
+    for key, value in (enums_in or {}).items():
+        all_enums.setdefault(key, value)
+    result = _build_form_model(path, types, all_enums, predefined, profile())
+    return require_complete(result)
 
 
 def domain(prop: dict, limit: int = 4) -> list[dict]:

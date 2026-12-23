@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "source": "проба платформы: XDTO mngbase_root.res (8.3.27, 8.5.1, 8.5.4) и импорт/экспорт управляемых форм",
+  "provenance": {
+    "model_ignored": "XDTO-свойства, которых нет в выгрузке формы; проба по всем видам элементов",
+    "model_ignored_when": "дополнительные исключения XDTO платформ с SelectedItemsActionsPanel",
+    "model_removed_enum_values": "значения перечислений, которые платформа не принимает в модели форм",
+    "model_simple_types": "простые XSD-типы logform → форма значения (XSD v8.1c.ru-8.3-xcf-logform.xsd)",
+    "serialization_tooltip_only": "виды элементов без ContextMenu: платформа пишет только ExtendedTooltip",
+    "serialization_no_children": "виды элементов без обязательных дочерних ContextMenu/ExtendedTooltip",
+    "serialization_button_after_data_path": "порядок свойств Button после DataPath по выгрузке платформы",
+    "serialization_additions": "обязательные дочерние элементы-дополнения Table/PDFDocumentField (проба платформы)",
+    "cases_absent_values": "снято с импорта/экспорта 2.21: значение нормализуется к отсутствию свойства или другому значению и не переживает импорт",
+    "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке"
+  },
+  "model": {
+    "simple_types": {
+      "boolean": "boolean",
+      "decimal": "number",
+      "string": "string",
+      "LFEDataPath": "path",
+      "LocalStringType": "localized",
+      "Color": "color",
+      "Font": "font",
+      "Picture": "picture"
+    },
+    "ignored": {
+      "*": [
+        "DisplayImportance",
+        "DisplayImportance1"
+      ],
+      "Button": [
+        "HorizontalStretch",
+        "VerticalStretch",
+        "OnlyInAllActions"
+      ],
+      "PlannerField": [
+        "MaxWidth",
+        "MaxHeight",
+        "MinWidth",
+        "AutoMaxHeight",
+        "AutoMaxWidth"
+      ],
+      "Table": [
+        "FixedLeft",
+        "FixedRight",
+        "AutoMaxRowsCount",
+        "TreeSpecialSearch",
+        "UserSettingsGroup"
+      ],
+      "PDFDocumentField": [
+        "CurrentPageNumber",
+        "Orientation",
+        "Scale",
+        "ViewStatusLocation"
+      ],
+      "SpreadSheetDocumentField": [
+        "ShowCellNames",
+        "ShowRowAndColumnNames"
+      ]
+    },
+    "ignored_when": {
+      "SelectedItemsActionsPanel": {
+        "*": [
+          "AutoWidthInTable",
+          "CellMark",
+          "FixInCard",
+          "ShowInCard",
+          "AutoEditMode"
+        ],
+        "Button": [
+          "CommandUniqueness"
+        ],
+        "Table": [
+          "HierarchyPanelLocation",
+          "HorizontalLines",
+          "VerticalLines",
+          "UseAlternationRowColor",
+          "IconSaveColorsKey",
+          "ShapeSaveColorsKey",
+          "SaveColors",
+          "RowSelectionMode",
+          "ShowCommandBar"
+        ],
+        "UsualGroup": [
+          "Representation"
+        ],
+        "RadioButtonField": [
+          "Orientation",
+          "HorizontalStretch"
+        ],
+        "CheckBoxField": [
+          "HorizontalStretch"
+        ],
+        "AutoCommandBar": [
+          "AppearanceMode"
+        ]
+      }
+    },
+    "removed_enum_values": {
+      "TableFieldEditMode": [
+        "Enter"
+      ]
+    }
+  },
+  "serialization": {
+    "tooltip_only": [
+      "ButtonGroup",
+      "ColumnGroup",
+      "CommandBar",
+      "Page",
+      "Pages",
+      "Popup",
+      "UsualGroup"
+    ],
+    "no_children": [
+      "AutoCommandBar",
+      "ContextMenu"
+    ],
+    "button_after_data_path": [
+      "Title",
+      "ToolTipRepresentation",
+      "RepresentationInContextMenu",
+      "Shape",
+      "ShapeRepresentation",
+      "PictureLocation",
+      "LocationInCommandBar",
+      "CommandUniqueness",
+      "OnMainServerUnavalableBehavior",
+      "ButtonImportance",
+      "BackPictureEffect",
+      "CardPictureAndTitleAlign",
+      "PictureHeight",
+      "ShowAsCard"
+    ],
+    "additions": {
+      "Table": [
+        {
+          "kind": "SearchStringAddition",
+          "suffix": "СтрокаПоиска",
+          "item": "SearchStringRepresentation",
+          "index": 0
+        },
+        {
+          "kind": "ViewStatusAddition",
+          "suffix": "СостояниеПросмотра",
+          "item": "ViewStatusRepresentation",
+          "index": 1
+        },
+        {
+          "kind": "SearchControlAddition",
+          "suffix": "УправлениеПоиском",
+          "item": "SearchControl",
+          "index": 2
+        }
+      ],
+      "PDFDocumentField": [
+        {
+          "kind": "ViewStatusAddition",
+          "suffix": "СостояниеПросмотра",
+          "item": "ViewStatusRepresentation",
+          "index": 0
+        }
+      ]
+    }
+  },
+  "cases": {
+    "absent_values": [
+      {
+        "kind": "*",
+        "property": "CurrentRowUse",
+        "value": "Auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "ViewStatusAddition",
+        "property": "HorizontalLocation",
+        "value": "Auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "SpreadSheetDocumentField",
+        "property": "DrawingSelectionShowMode",
+        "value": "Auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "InputField",
+        "property": "ChoiceFoldersAndItems",
+        "value": "Auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "InputField",
+        "property": "AutoChoiceIncomplete",
+        "value": "auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "InputField",
+        "property": "QuickChoice",
+        "value": "auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "InputField",
+        "property": "MultipleValuePictureShape",
+        "value": "Square",
+        "since": "2.21"
+      },
+      {
+        "kind": "Table",
+        "property": "RowActionsShowType",
+        "value": "ShowAlways",
+        "since": "2.21"
+      },
+      {
+        "kind": "*",
+        "property": "EditMode",
+        "value": "Auto",
+        "since": "2.21"
+      },
+      {
+        "kind": "UsualGroup",
+        "property": "ControlRepresentation",
+        "value": "Picture",
+        "since": "2.21",
+        "reason": "платформа нормализует Picture к Button"
+      }
+    ],
+    "absent_props_legacy": [
+      {
+        "kind": "Table",
+        "property": "RefreshRequest",
+        "since": "2.6"
+      },
+      {
+        "kind": "FormattedDocumentField",
+        "property": "AutoMaxHeight",
+        "since": "2.2"
+      },
+      {
+        "kind": "Table",
+        "property": "HeightControlVariant",
+        "since": "2.4"
+      }
+    ]
+  }
+}

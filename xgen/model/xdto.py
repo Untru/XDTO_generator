@@ -28,7 +28,7 @@ import pathlib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from .res import ResBundle
+from .res import ResBundle, ResFormatError
 
 XDTO = "{http://v8.1c.ru/8.1/xdto}"
 MDCLASSES = "http://v8.1c.ru/8.3/MDClasses"
@@ -132,6 +132,7 @@ class XDToModel:
         # `StandaloneContent` в пакете xcf/extrnprops.
         self.package_properties = package_properties or {}
         self.form_model = None
+        self.form_model_error = None
 
     @classmethod
     def from_files(cls, paths):
@@ -161,13 +162,17 @@ class XDToModel:
             documents.append((str(path), data))
             sources.append("%s!%s" % (path, MODEL_RESOURCE))
         model = cls._parse(documents, sources)
-        try:
-            from .. import form_model
+        from .. import form_model
 
+        try:
             model.form_model = form_model.from_platform_bin(
                 bin_dir, model.enums)
-        except (OSError, ValueError, ET.ParseError):
+        except form_model.FormModelError:
+            raise
+        except (OSError, ValueError, ET.ParseError,
+                ResFormatError, NotImplementedError) as error:
             model.form_model = None
+            model.form_model_error = str(error)
         return model
 
     @classmethod

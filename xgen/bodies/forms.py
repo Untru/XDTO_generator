@@ -12,7 +12,7 @@ import json
 import re
 from functools import lru_cache
 
-from .. import paths, versioning
+from .. import form_model, paths, versioning
 from ..errors import XgenError
 
 MAX_ID = re.compile(r'id="(-?\d+)"')
@@ -105,189 +105,203 @@ def add_element(text: str, element: str, name: str, data_path: str = "",
     return _insert_before(text, "</ChildItems>", fragment)
 
 
-_TOOLTIP_ONLY = frozenset({
-    "ButtonGroup", "ColumnGroup", "CommandBar", "Page", "Pages", "Popup",
-    "UsualGroup",
-})
-_NO_CHILDREN = frozenset({"AutoCommandBar", "ContextMenu"})
-_BUTTON_AFTER_DATA_PATH = frozenset({
-    "Title", "ToolTipRepresentation", "RepresentationInContextMenu",
-    "Shape", "ShapeRepresentation", "PictureLocation",
-    "LocationInCommandBar", "CommandUniqueness",
-    "OnMainServerUnavalableBehavior", "ButtonImportance",
-    "BackPictureEffect", "CardPictureAndTitleAlign", "PictureHeight",
-    "ShowAsCard",
-})
+def _child_line(tag, full_name, element_id, indent="\t\t\t"):
+    """Строка дочернего элемента формы без содержимого."""
+    return '%s<%s name="%s" id="%d"/>' % (indent, tag, full_name, element_id)
 
 
-def _addition_lines(kind: str, name: str, first_id: int,
-                    nested: list[tuple[str, str, str, str]],
-                    parent_id: int = 0, addition_index: int = 0) -> tuple[list[str], int]:
+def _addition_lines(kind, name, first_id, item, item_type, context_menu,
+                    tooltip, parent_id=0, addition_index=0):
     lines = ["\t\t\t<%s name=\"%s\" id=\"%d\">" % (kind, name, first_id)]
-    if not versioning.at_least(versioning.current(), "2.1"):
-        lines.append("\t\t\t\t<Source>")
-        lines.append("\t\t\t\t\t<lf:elementId>%d</lf:elementId>" % parent_id)
-        lines.append("\t\t\t\t\t<lf:additionId>%d</lf:additionId>"
-                     % addition_index)
-        lines.append("\t\t\t\t</Source>")
+    if versioning.at_least(versioning.current(), "2.1"):
+        lines.extend([
+            "\t\t\t\t<AdditionSource>",
+            "\t\t\t\t\t<Item>%s</Item>" % item,
+            "\t\t\t\t\t<Type>%s</Type>" % item_type,
+            "\t\t\t\t</AdditionSource>",
+        ])
     else:
-        lines.append("\t\t\t\t<AdditionSource>")
-        lines.append("\t\t\t\t\t<Item>%s</Item>" % nested[0][0])
-        lines.append("\t\t\t\t\t<Type>%s</Type>" % nested[0][1])
-        lines.append("\t\t\t\t</AdditionSource>")
-    lines.append("\t\t\t\t<ContextMenu name=\"%s\" id=\"%d\"/>" % (nested[0][2], first_id + 1))
-    lines.append("\t\t\t\t<ExtendedTooltip name=\"%s\" id=\"%d\"/>" % (nested[0][3], first_id + 2))
+        lines.extend([
+            "\t\t\t\t<Source>",
+            "\t\t\t\t\t<lf:elementId>%d</lf:elementId>" % parent_id,
+            "\t\t\t\t\t<lf:additionId>%d</lf:additionId>" % addition_index,
+            "\t\t\t\t</Source>",
+        ])
+    lines.append(_child_line("ContextMenu", context_menu, first_id + 1,
+                             "\t\t\t\t"))
+    lines.append(_child_line("ExtendedTooltip", tooltip, first_id + 2,
+                             "\t\t\t\t"))
     lines.append("\t\t\t</%s>" % kind)
     return lines, first_id + 3
+
+
+def _model_rank(order, element_kind, tag, after_data_path):
+    rank = order.get(tag, 10 ** 6)
+    if element_kind == "Button":
+        ranks = {"CommandName": 900000, "Parameter": 900000.5,
+                 "DataPath": 900001}
+        if tag in ranks:
+            return ranks[tag]
+        if tag in after_data_path:
+            return 900002 + rank
+    elif element_kind == "Table" and tag in ("TitleHeight", "TitleLocation"):
+        return order.get("DataPath", 10 ** 6) - 0.5
+    return rank
+
+
+def _model_value_line(prop, value_xml):
+    if value_xml is None:
+        return "\t\t\t<%s/>" % prop
+    if "<" not in value_xml:
+        return "\t\t\t<%s>%s</%s>" % (prop, value_xml, prop)
+    from ..xmlwrite import inner_lines
+
+    body = "".join("\n\t\t\t\t" + part for part in inner_lines(value_xml))
+    return "\t\t\t<%s>%s\n\t\t\t</%s>" % (prop, body, prop)
+
+
+def _model_hyperlink_lines(element_kind, prop, value_xml, add):
+    if not element_kind.endswith("Field"):
+        return
+    variant = "\t\t\t<CellHyperlinkDisplayVariant>Always</CellHyperlinkDisplayVariant>"
+    if prop == "CellHyperlink" and value_xml == "true":
+        add("CellHyperlinkRepresentation",
+            "\t\t\t<CellHyperlinkRepresentation>Show"
+            "</CellHyperlinkRepresentation>")
+        add("CellHyperlinkDisplayVariant", variant)
+    elif (prop == "CellHyperlinkRepresentation"
+          and value_xml not in ("", "Auto")):
+        if value_xml == "Show":
+            add("CellHyperlink", "\t\t\t<CellHyperlink>true</CellHyperlink>")
+        add("CellHyperlinkDisplayVariant", variant)
+
+
+def _model_property_lines(element_kind, props, order, prop, value_xml,
+                          data_path, serialization):
+    after = set(serialization["button_after_data_path"])
+    regular = []
+
+    def add(tag, line):
+        rank = _model_rank(order, element_kind, tag, after)
+        regular.append((rank, len(regular), line))
+
+    if element_kind == "Button":
+        if prop != "Type":
+            add("Type", "\t\t\t<Type>UsualButton</Type>")
+        add("CommandName", "\t\t\t<CommandName>0</CommandName>")
+        if not versioning.at_least(versioning.current(), "2.1"):
+            add("Parameter", "\t\t\t<Parameter xsi:nil=\"true\"/>")
+    if "DataPath" in props and data_path:
+        add("DataPath", "\t\t\t<DataPath>%s</DataPath>" % data_path)
+    if element_kind == "Button" and prop == "ButtonImportance" and value_xml == "Main":
+        add("DefaultButton", "\t\t\t<DefaultButton>true</DefaultButton>")
+    if (element_kind == "CheckBoxField" and prop != "CheckBoxType"
+            and not versioning.at_least(versioning.current(), "2.21")
+            and not (prop == "ThreeState" and value_xml == "true")):
+        add("CheckBoxType", "\t\t\t<CheckBoxType>Auto</CheckBoxType>")
+    if element_kind == "RadioButtonField" and prop != "RadioButtonType":
+        add("RadioButtonType", "\t\t\t<RadioButtonType>Auto</RadioButtonType>")
+    if versioning.at_least(versioning.current(), "2.21"):
+        _model_hyperlink_lines(element_kind, prop, value_xml, add)
+    if prop and value_xml != "":
+        line = _model_value_line(prop, value_xml)
+        repeat = (element_kind.endswith("Field")
+                  and prop == "OnMainServerUnavalableBehavior"
+                  and versioning.at_least(versioning.current(), "2.21"))
+        for _ in range(3 if repeat else 1):
+            add(prop, line)
+    regular.sort()
+    return [line for _, _, line in regular]
+
+
+def _model_addition_children(element_kind, name, first, next_id, additions):
+    lines = []
+    for spec in additions.get(element_kind, []):
+        suffix = spec["suffix"]
+        block, next_id = _addition_lines(
+            spec["kind"], name + suffix, next_id, name, spec["item"],
+            name + suffix + "КонтекстноеМеню",
+            name + suffix + "РасширеннаяПодсказка",
+            parent_id=first, addition_index=spec["index"])
+        lines.extend(block)
+    return lines, next_id
+
+
+def _model_child_lines(element_kind, name, first, next_id, serialization):
+    lines = []
+
+    def tooltip():
+        nonlocal next_id
+        lines.append(_child_line("ExtendedTooltip",
+                                 name + "РасширеннаяПодсказка", next_id))
+        next_id += 1
+
+    if element_kind in serialization["no_children"]:
+        return lines, next_id
+    if element_kind == "Button" or element_kind in serialization["tooltip_only"]:
+        tooltip()
+        return lines, next_id
+    lines.append(_child_line("ContextMenu", name + "КонтекстноеМеню",
+                             next_id))
+    next_id += 1
+    if element_kind == "Table":
+        lines.append(_child_line("AutoCommandBar", name + "КоманднаяПанель",
+                                 next_id))
+        next_id += 1
+    tooltip()
+    additions, next_id = _model_addition_children(
+        element_kind, name, first, next_id, serialization.get("additions") or {})
+    lines.extend(additions)
+    return lines, next_id
+
+
+def _model_fragment(element_kind, name, first, lines):
+    head = "\t\t<%(kind)s name=\"%(name)s\" id=\"%(id)d\"" % {
+        "kind": element_kind, "name": name, "id": first}
+    if lines:
+        return head + ">\n%s\n\t\t</%s>\n" % ("\n".join(lines), element_kind)
+    return head + "/>\n"
+
+
+def _insert_child_before_closing(text, tag, fragment):
+    anchor = "</%s>" % tag
+    index = text.find(anchor)
+    if index < 0:
+        raise FormError("в форме нет %s" % anchor)
+    line_start = text.rfind("\n", 0, index) + 1
+    prefix = text[line_start:index]
+    desired = (prefix if not prefix.strip() else "") + "\t"
+    base = re.match(r"[ \t]*", fragment).group(0)
+    if base != desired:
+        fragment = "".join(
+            (desired + line[len(base):] if line.startswith(base) else line)
+            for line in fragment.splitlines(keepends=True))
+    return text[:index] + fragment + text[index:]
+
+
+def _insert_model_fragment(text, fragment):
+    if "<ChildItems>" not in text:
+        text = _insert_child_before_closing(
+            text, "Form", "\t<ChildItems>\n\t</ChildItems>\n")
+    return _insert_child_before_closing(text, "ChildItems", fragment)
 
 
 def add_model_element(text: str, element_kind: str, name: str,
                       prop: str | None = None, value_xml: str = "",
                       data_path: str = "Объект") -> str:
     """Элемент любого вида из XSD-модели, с одним явным свойством."""
-    from .. import form_model
-
     first = max_id(text) + 1
     model_props = form_model.properties(element_kind)
     props = {item["name"] for item in model_props}
-    order = {item["name"]: index
-             for index, item in enumerate(model_props)}
-    regular = []
-
-    def add_line(tag: str, line: str) -> None:
-        rank = order.get(tag, 10 ** 6)
-        if element_kind == "Button":
-            if tag == "CommandName":
-                rank = 900000
-            elif tag == "Parameter":
-                rank = 900000.5
-            elif tag == "DataPath":
-                rank = 900001
-            elif tag in _BUTTON_AFTER_DATA_PATH:
-                rank = 900002 + rank
-        elif element_kind == "Table" and tag in ("TitleHeight",
-                                                 "TitleLocation"):
-            rank = order.get("DataPath", 10 ** 6) - 0.5
-        regular.append((rank, len(regular), line))
-
-    if element_kind == "Button" and prop != "Type":
-        add_line("Type", "\t\t\t<Type>UsualButton</Type>")
-    if element_kind == "Button":
-        add_line("CommandName", "\t\t\t<CommandName>0</CommandName>")
-        if not versioning.at_least(versioning.current(), "2.1"):
-            add_line("Parameter", "\t\t\t<Parameter xsi:nil=\"true\"/>")
-    if "DataPath" in props and data_path:
-        add_line("DataPath", "\t\t\t<DataPath>%s</DataPath>" % data_path)
-    if (element_kind == "Button" and prop == "ButtonImportance"
-            and value_xml == "Main"):
-        add_line("DefaultButton", "\t\t\t<DefaultButton>true</DefaultButton>")
-    if (element_kind == "CheckBoxField" and prop != "CheckBoxType"
-            and not versioning.at_least(versioning.current(), "2.21")
-            and not (prop == "ThreeState" and value_xml == "true")):
-        add_line("CheckBoxType", "\t\t\t<CheckBoxType>Auto</CheckBoxType>")
-    if element_kind == "RadioButtonField" and prop != "RadioButtonType":
-        add_line("RadioButtonType", "\t\t\t<RadioButtonType>Auto</RadioButtonType>")
-    if versioning.at_least(versioning.current(), "2.21"):
-        if element_kind == "UsualGroup" and prop == "ControlRepresentation":
-            if value_xml == "Picture":
-                value_xml = "Button"
-        if (element_kind.endswith("Field")
-                and prop == "CellHyperlink" and value_xml == "true"):
-            add_line("CellHyperlinkRepresentation",
-                     "\t\t\t<CellHyperlinkRepresentation>Show"
-                     "</CellHyperlinkRepresentation>")
-            add_line("CellHyperlinkDisplayVariant",
-                     "\t\t\t<CellHyperlinkDisplayVariant>Always"
-                     "</CellHyperlinkDisplayVariant>")
-        elif (element_kind.endswith("Field")
-              and prop == "CellHyperlinkRepresentation"
-              and value_xml not in ("", "Auto")):
-            if value_xml == "Show":
-                add_line("CellHyperlink", "\t\t\t<CellHyperlink>true</CellHyperlink>")
-            add_line("CellHyperlinkDisplayVariant",
-                     "\t\t\t<CellHyperlinkDisplayVariant>Always"
-                     "</CellHyperlinkDisplayVariant>")
-    if prop and value_xml != "":
-        if value_xml is None:
-            line = "\t\t\t<%s/>" % prop
-        elif "<" in value_xml:
-            from ..xmlwrite import inner_lines
-
-            body = "".join("\n\t\t\t\t" + part
-                           for part in inner_lines(value_xml))
-            line = "\t\t\t<%s>%s\n\t\t\t</%s>" % (prop, body, prop)
-        else:
-            line = "\t\t\t<%s>%s</%s>" % (prop, value_xml, prop)
-        if (element_kind.endswith("Field")
-                and prop == "OnMainServerUnavalableBehavior"
-                and versioning.at_least(versioning.current(), "2.21")):
-            for _ in range(3):
-                add_line(prop, line)
-        else:
-            add_line(prop, line)
-    regular.sort()
-    lines = [line for _, _, line in regular]
-
-    next_id = first + 1
-
-    def tooltip() -> None:
-        nonlocal next_id
-        lines.append("\t\t\t<ExtendedTooltip name=\"%sРасширеннаяПодсказка\" id=\"%d\"/>" % (name, next_id))
-        next_id += 1
-
-    if element_kind not in _NO_CHILDREN:
-        if element_kind in ("Button",) or element_kind in _TOOLTIP_ONLY:
-            tooltip()
-        else:
-            lines.append("\t\t\t<ContextMenu name=\"%sКонтекстноеМеню\" id=\"%d\"/>" % (name, next_id))
-            next_id += 1
-            if element_kind == "Table":
-                lines.append("\t\t\t<AutoCommandBar name=\"%sКоманднаяПанель\" id=\"%d\"/>" % (name, next_id))
-                next_id += 1
-            tooltip()
-            if element_kind == "Table":
-                search, next_id = _addition_lines(
-                    "SearchStringAddition", name + "СтрокаПоиска", next_id,
-                    [(name, "SearchStringRepresentation",
-                      name + "СтрокаПоискаКонтекстноеМеню",
-                      name + "СтрокаПоискаРасширеннаяПодсказка")],
-                    parent_id=first, addition_index=0)
-                lines.extend(search)
-                view, next_id = _addition_lines(
-                    "ViewStatusAddition", name + "СостояниеПросмотра", next_id,
-                    [(name, "ViewStatusRepresentation",
-                      name + "СостояниеПросмотраКонтекстноеМеню",
-                      name + "СостояниеПросмотраРасширеннаяПодсказка")],
-                    parent_id=first, addition_index=1)
-                lines.extend(view)
-                control, next_id = _addition_lines(
-                    "SearchControlAddition", name + "УправлениеПоиском", next_id,
-                    [(name, "SearchControl",
-                      name + "УправлениеПоискомКонтекстноеМеню",
-                      name + "УправлениеПоискомРасширеннаяПодсказка")],
-                    parent_id=first, addition_index=2)
-                lines.extend(control)
-            elif element_kind == "PDFDocumentField":
-                view, next_id = _addition_lines(
-                    "ViewStatusAddition", name + "СостояниеПросмотра", next_id,
-                    [(name, "ViewStatusRepresentation",
-                      name + "СостояниеПросмотраКонтекстноеМеню",
-                      name + "СостояниеПросмотраРасширеннаяПодсказка")],
-                    parent_id=first, addition_index=0)
-                lines.extend(view)
-
-    if lines:
-        fragment = ("\t\t<%(kind)s name=\"%(name)s\" id=\"%(id)d\">\n%(body)s\n"
-                    "\t\t</%(kind)s>\n" % {
-                        "kind": element_kind, "name": name, "id": first,
-                        "body": "\n".join(lines)})
-    else:
-        fragment = ("\t\t<%(kind)s name=\"%(name)s\" id=\"%(id)d\"/>\n"
-                    % {"kind": element_kind, "name": name, "id": first})
-    if "<ChildItems>" not in text:
-        text = _insert_before(text, "\t</Form>",
-                              "\t<ChildItems>\n\t</ChildItems>\n")
-    return _insert_before(text, "\t</ChildItems>", fragment)
+    order = {item["name"]: index for index, item in enumerate(model_props)}
+    serialization = form_model.profile()["serialization"]
+    lines = _model_property_lines(
+        element_kind, props, order, prop, value_xml, data_path, serialization)
+    children, _ = _model_child_lines(element_kind, name, first, first + 1,
+                                     serialization)
+    lines.extend(children)
+    fragment = _model_fragment(element_kind, name, first, lines)
+    return _insert_model_fragment(text, fragment)
 
 
 def build(kind: str, name: str, *, attributes=(), commands=(), parameters=(),

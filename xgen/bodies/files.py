@@ -15,7 +15,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .. import paths, textio, versioning
+from .. import paths, textio, values, versioning
 from ..errors import XgenError
 
 BODY_ROOT = paths.BODIES
@@ -133,10 +133,7 @@ def style_xml(state: str = "filled") -> str:
         found = re.search(
             r'<Item name="ActivityColor">\s*<Color>([^<]+)</Color>', text)
         if found:
-            first = (
-                '\t<Item name="FirstBrand">\n'
-                "\t\t<Color>%s</Color>\n"
-                "\t</Item>\n" % found.group(1))
+            first = values.fragment("style_first_brand", color=found.group(1))
             text = text.replace("</Style>", first + "</Style>")
     return text
 

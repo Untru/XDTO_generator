@@ -17,7 +17,8 @@ import os
 import sys
 from pathlib import Path
 
-from .. import children, defaults, generate, paths, textio, versioning
+from .. import (children, defaults, form_model, generate, paths, textio,
+                versioning)
 from ..cases import form_fields, helpers, variants
 from ..model import xdto
 from ..render import det_uuid, template_set
@@ -93,6 +94,8 @@ def build(dst, *, version: str | None = None,
     blocked_helper_refs = set()
     generated_texts = []
     with versioning.use(xml_version), versioning.use_model(model):
+        if with_forms:
+            form_model.require_complete()
         excluded_helper_kinds = helpers.excluded_kinds(selected)
         blocked_helper_refs = helpers.references_of_kinds(
             excluded_helper_kinds)
@@ -190,6 +193,7 @@ def build(dst, *, version: str | None = None,
         "excluded": excluded,
         "form_limit": form_limit,
         "kinds": selected,
+        "form_model_fallback": getattr(model, "form_model_error", None),
     }
     (root / "_manifest.json").write_text(
         json.dumps(document, ensure_ascii=False, indent=2) + "\n",

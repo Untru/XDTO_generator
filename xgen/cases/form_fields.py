@@ -12,44 +12,26 @@ from xml.sax.saxutils import escape
 from .. import form_model, identity, versioning
 from ..bodies import forms
 
-# В 2.21 платформа нормализует эти значения к отсутствию свойства (или к
-# другому значению), поэтому отдельный кейс с таким XML не переживает
-# импорт/экспорт: (вид элемента, свойство, значение).
-_ABSENT_VALUES_221 = {
-    ("*", "CurrentRowUse", "Auto"),
-    ("ViewStatusAddition", "HorizontalLocation", "Auto"),
-    ("SpreadSheetDocumentField", "DrawingSelectionShowMode", "Auto"),
-    ("InputField", "ChoiceFoldersAndItems", "Auto"),
-    ("InputField", "AutoChoiceIncomplete", "auto"),
-    ("InputField", "QuickChoice", "auto"),
-    ("InputField", "MultipleValuePictureShape", "Square"),
-    ("Table", "RowActionsShowType", "ShowAlways"),
-    ("*", "EditMode", "Auto"),
-}
-
-
-_ABSENT_PROPS_LEGACY = (
-    ("Table", "RefreshRequest", "2.6"),
-    ("FormattedDocumentField", "AutoMaxHeight", "2.2"),
-    ("Table", "HeightControlVariant", "2.4"),
-)
-
-
 def _skipped_value(kind: str, prop: str, value: str) -> bool:
     current = versioning.current()
-    if not versioning.at_least(current, "2.6"):
-        for item_kind, item_prop, since in _ABSENT_PROPS_LEGACY:
-            if (kind, prop) == (item_kind, item_prop) and not (
-                    versioning.at_least(current, since)):
-                return True
-    if not versioning.at_least(current, "2.21"):
-        return False
-    return ((kind, prop, value) in _ABSENT_VALUES_221
-            or ("*", prop, value) in _ABSENT_VALUES_221)
+    rules = form_model.profile().get("cases") or {}
+    for item in rules.get("absent_values") or []:
+        if not versioning.at_least(current, item.get("since")):
+            continue
+        if item.get("property") != prop or str(item.get("value")) != value:
+            continue
+        if item.get("kind") in ("*", kind):
+            return True
+    for item in rules.get("absent_props_legacy") or []:
+        if ((kind, prop) == (item.get("kind"), item.get("property"))
+                and not versioning.at_least(current, item.get("since"))):
+            return True
+    return False
 
 
 def specs(element: str | None = None, limit: int | None = None,
           include_default: bool = False) -> list[dict]:
+    form_model.require_complete()
     kinds = [element] if element else list(form_model.kinds())
     result = []
     for kind_name in kinds:

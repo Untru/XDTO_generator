@@ -1,5 +1,6 @@
 """Кейсы внешних тел: состояния, пары, отсутствие тел по умолчанию."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -66,6 +67,43 @@ class FormBodies(unittest.TestCase):
         self.assertEqual(
             [item["value"]["inner"]
              for item in by_state["managed"]["overrides"]], ["Managed"])
+
+    def test_common_form_markers_are_recognized_in_xml(self):
+        from xgen import coverage_set, generate
+
+        specs = body_cases.matrix_specs(Model(["Form"]), "CommonForm")
+        by_state = {spec["body"]["state"]: spec for spec in specs}
+        for state, expected_file in (("managed", "Ext/Form.xml"),
+                                     ("ordinary", "Ext/Form.bin")):
+            spec = by_state[state]
+            marker = json.loads(spec["marker"])
+            self.assertEqual(marker["role"], "body")
+            self.assertEqual(marker["property"], "Body.Form")
+            self.assertEqual(marker["value"], state)
+            text = generate.render_object(
+                "CommonForm", spec["name"], uuid=spec["uuid"],
+                synonym=[{"lang": "ru", "content": spec["marker"]}],
+                marker=spec["marker"], children=spec.get("children"))
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                collection = root / "CommonForms"
+                collection.mkdir()
+                (collection / (spec["name"] + ".xml")).write_text(
+                    text, encoding="utf-8")
+                for relative, body in (
+                        spec.get("extra_files") or {}).items():
+                    target = collection / spec["name"] / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    if isinstance(body, bytes):
+                        target.write_bytes(body)
+                    else:
+                        target.write_text(body, encoding="utf-8")
+                self.assertTrue(
+                    (collection / spec["name"] / expected_file).is_file())
+                facts = coverage_set.scan(root)
+            self.assertIn(state,
+                          facts["cases"][("CommonForm", "Form")])
+            self.assertIn(("CommonForm", "Form"), facts["files"])
 
 
 class MatrixChildren(unittest.TestCase):

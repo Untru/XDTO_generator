@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 
 from xgen import form_model
 from xgen.cases import form_fields
+from xgen.model import platform
 
 
 class Model(unittest.TestCase):
@@ -13,8 +14,9 @@ class Model(unittest.TestCase):
         self.assertIn("InputField", form_model.kinds())
         self.assertIn("Table", form_model.kinds())
 
+    @unittest.skipUnless(platform.candidates(), "платформа 1С не установлена")
     def test_dynamic_platform_form_model_has_enums(self):
-        from xgen.model import platform, xdto
+        from xgen.model import xdto
 
         binary = platform.find()
         model = xdto.XDToModel.from_platform_bin(binary)
@@ -47,9 +49,13 @@ class Version221(unittest.TestCase):
                 "ViewStatusAddition", "HorizontalLocation", "Auto"))
             self.assertFalse(form_fields._skipped_value(
                 "CommandBar", "HorizontalLocation", "Auto"))
+            self.assertTrue(form_fields._skipped_value(
+                "UsualGroup", "ControlRepresentation", "Picture"))
         with versioning.use("2.20"):
             self.assertFalse(form_fields._skipped_value(
                 "Table", "RowActionsShowType", "ShowAlways"))
+            self.assertFalse(form_fields._skipped_value(
+                "UsualGroup", "ControlRepresentation", "Picture"))
         with versioning.use("2.5"):
             self.assertTrue(form_fields._skipped_value(
                 "Table", "RefreshRequest", "PullFromTop"))
@@ -68,6 +74,62 @@ class Version221(unittest.TestCase):
         with versioning.use("2.4"):
             self.assertFalse(form_fields._skipped_value(
                 "Table", "HeightControlVariant", "UseHeightInFormRows"))
+
+    def test_usual_group_picture_excluded_before_marker(self):
+        from xgen import versioning
+
+        def values():
+            return [item["value"]["described"]
+                    for item in form_fields.specs("UsualGroup")
+                    if item.get("property") == "ControlRepresentation"]
+
+        with versioning.use("2.21"):
+            self.assertNotIn("Picture", values())
+        with versioning.use("2.20"):
+            self.assertIn("Picture", values())
+
+
+class Profile(unittest.TestCase):
+    def test_rules_come_from_data_with_provenance(self):
+        document = form_model.profile()
+        self.assertTrue(document.get("source"))
+        self.assertTrue(document.get("provenance"))
+        base = form_model._ignored_props(document["model"], [])
+        extra = form_model._ignored_props(
+            document["model"], ["SelectedItemsActionsPanel"])
+        self.assertIn("DisplayImportance", base["*"])
+        self.assertIn("Representation", extra["UsualGroup"])
+
+    def test_incomplete_platform_form_model_fails_closed(self):
+        from pathlib import Path
+        from unittest import mock
+
+        ns = "http://v8.1c.ru/8.1/xdto"
+        logform = "http://v8.1c.ru/8.3/xcf/logform"
+        payloads = (
+            ('<package xmlns="%s"/>' % ns).encode("utf-8"),
+            ('<package xmlns="%s"><package targetNamespace="%s">'
+             '<objectType name="LabelField"><property name="Width" '
+             'type="xs:decimal"/></objectType></package></package>'
+             % (ns, logform)).encode("utf-8"),
+        )
+        for payload in payloads:
+            with mock.patch.object(
+                    form_model, "_read_form_xdto",
+                    return_value=(Path("mngbase_root.res"), payload)):
+                with self.assertRaises(form_model.FormModelError):
+                    form_model.from_platform_bin("bin")
+
+    def test_specs_reject_incomplete_active_model(self):
+        from xgen import versioning
+
+        class Partial:
+            form_model = {"kinds": [
+                {"element": "LabelField", "properties": []}]}
+
+        with versioning.use_model(Partial()):
+            with self.assertRaises(form_model.FormModelError):
+                form_fields.specs()
 
 
 class Cases(unittest.TestCase):
@@ -91,6 +153,16 @@ class Cases(unittest.TestCase):
         self.assertTrue(root.tag.endswith("Form"))
         self.assertIn("<Visible>", text)
         self.assertIn("Элемент1", text)
+
+    def test_render_empty_form_without_child_items(self):
+        case = next(item for item in form_fields.specs("InputField", limit=2)
+                    if item["property"] == "Visible")
+        text = form_fields.render("Catalog", "Catalog_1", case,
+                                  form_kind="empty")
+        root = ET.fromstring(text.encode("utf-8"))
+        self.assertTrue(root.tag.endswith("Form"))
+        self.assertIn("<ChildItems>", text)
+        self.assertIn("<Visible>", text)
 
 
 if __name__ == "__main__":
