@@ -94,11 +94,13 @@ def build(dst, *, version: str | None = None,
     blocked_helper_refs = set()
     generated_texts = []
     with versioning.use(xml_version), versioning.use_model(model):
-        if with_forms or bodies:
+        needs_form_model = with_forms or bodies
+        if needs_form_model:
             form_model.require_complete()
         excluded_helper_kinds = helpers.excluded_kinds(selected)
         blocked_helper_refs = helpers.references_of_kinds(
             excluded_helper_kinds)
+        pending = []
         for kind in selected:
             for spec, text in generate.matrix(
                     model, kind, kind + "_Base", rules=rules, limit=limit,
@@ -113,26 +115,51 @@ def build(dst, *, version: str | None = None,
                         "reason": "ссылка на исключённый helper: %s" % blocked,
                     })
                     continue
-                _write(root / generate.collection_of(kind)
-                       / (spec["name"] + ".xml"), text)
-                generated_texts.append(text)
-                objects.append((kind, spec["name"]))
-                # Спецификация нужна помощникам: по overrides видно WriteMode.
-                helper_objects.append(spec)
-                if spec.get("property"):
-                    entries.append({"kind": kind, "name": spec["name"],
-                                    "property": spec["property"],
-                                    "value": spec.get("synonym", {}).get(
-                                        "value")})
-                metadata += 1
-                for relative, body in (spec.get("extra_files") or {}).items():
-                    target = root / generate.collection_of(kind) \
-                        / spec["name"] / relative
-                    if isinstance(body, bytes):
-                        textio.write_binary(target, body)
-                    else:
-                        _write(target, body)
-                    extras += 1
+                pending.append((kind, spec, text))
+                if generate.spec_writes_form_or_body(spec):
+                    needs_form_model = True
+        helper_specs = None
+        if not needs_form_model:
+            only = None
+            if (versioning.key(versioning.current())[:2] == (2, 5)
+                    and "ExternalDataSource" in selected):
+                only = helpers.referenced_names(
+                    [text for _, _, text in pending])
+            preview = helpers.specs(
+                [spec for _, spec, _ in pending],
+                excluded=excluded_helper_kinds, only=only)
+            for spec in preview:
+                if generate.object_writes_bodies(
+                        model, spec["kind"],
+                        external=spec["kind"] != "CommonForm",
+                        children=helpers.children(spec)):
+                    needs_form_model = True
+                    break
+            if not needs_form_model:
+                helper_specs = preview
+        if needs_form_model and not (with_forms or bodies):
+            form_model.require_complete()
+        for kind, spec, text in pending:
+            _write(root / generate.collection_of(kind)
+                   / (spec["name"] + ".xml"), text)
+            generated_texts.append(text)
+            objects.append((kind, spec["name"]))
+            # Спецификация нужна помощникам: по overrides видно WriteMode.
+            helper_objects.append(spec)
+            if spec.get("property"):
+                entries.append({"kind": kind, "name": spec["name"],
+                                "property": spec["property"],
+                                "value": spec.get("synonym", {}).get(
+                                    "value")})
+            metadata += 1
+            for relative, body in (spec.get("extra_files") or {}).items():
+                target = root / generate.collection_of(kind) \
+                    / spec["name"] / relative
+                if isinstance(body, bytes):
+                    textio.write_binary(target, body)
+                else:
+                    _write(target, body)
+                extras += 1
 
         form_count = 0
         if with_forms:
@@ -164,17 +191,24 @@ def build(dst, *, version: str | None = None,
         if (versioning.key(versioning.current())[:2] == (2, 5)
                 and "ExternalDataSource" in selected):
             only = helpers.referenced_names(generated_texts)
-        specs = helpers.specs(
-            helper_objects, excluded=excluded_helper_kinds,
-            only=only)
-        for spec in specs:
+        if helper_specs is None:
+            helper_specs = helpers.specs(
+                helper_objects, excluded=excluded_helper_kinds,
+                only=only)
+        for spec in helper_specs:
+            children_data = helpers.children(spec)
+            external = spec["kind"] != "CommonForm"
+            if external and not generate.object_writes_bodies(
+                    model, spec["kind"], external=True,
+                    children=children_data):
+                external = False
             generate.build_object(
                 spec["kind"], spec["name"], root, model=model,
                 synonym=[{"lang": "ru",
                           "content": spec.get("marker") or spec["name"]}],
-                children=helpers.children(spec),
+                children=children_data,
                 modules=spec.get("modules", False), help=False,
-                external=spec["kind"] != "CommonForm", indexes=False,
+                external=external, indexes=False,
                 xml_version=xml_version)
             objects.append((spec["kind"], spec["name"]))
 
@@ -185,7 +219,7 @@ def build(dst, *, version: str | None = None,
         "metadata": metadata,
         "variants": len(entries),
         "forms": form_count,
-        "helpers": len(specs),
+        "helpers": len(helper_specs),
         "entries": entries,
         "extra_files": extras,
         "version": version or "latest",

@@ -28,6 +28,17 @@ class CatalogModel:
         return []
 
 
+class FormVariantModel(CatalogModel):
+    def properties(self, kind):
+        from xgen.model.xdto import Property
+
+        rows = super().properties(kind)
+        if kind == "Catalog":
+            rows.append(Property("DefaultObjectForm", "MDObjectRef", "cfg",
+                                 False, False, None, 1))
+        return rows
+
+
 class Model(unittest.TestCase):
     def test_kinds_from_platform_model(self):
         self.assertGreaterEqual(len(form_model.kinds()), 30)
@@ -271,9 +282,10 @@ class Cases(unittest.TestCase):
             line.startswith('\t\t\t<') and 'name="Элемент1"' in line
             for line in lines))
 
-    def test_combine_metadata_without_forms_skips_incomplete_model(self):
+    def test_combine_metadata_without_forms_for_incomplete_model(self):
         import tempfile
         from pathlib import Path
+        from xgen import generate
         from xgen.commands import combine
 
         class Incomplete(CatalogModel):
@@ -282,15 +294,80 @@ class Cases(unittest.TestCase):
             form_model_error = "неполная модель: нет вида Table"
 
         with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
             document = combine.build(
-                Path(directory), model=Incomplete(), kinds=["Catalog"],
+                root, model=Incomplete(), kinds=["Role"],
                 limit=1, with_forms=False, bodies=False)
             self.assertEqual(document["forms"], 0)
             self.assertEqual(document["form_model_state"], "incomplete")
+            files = [path for path in root.rglob("*") if path.is_file()]
+            self.assertTrue(files)
+            self.assertFalse(any("/Ext/" in path.as_posix()
+                                 for path in files))
+        self.assertTrue(generate.matrix(Incomplete(), "Role", "Cov",
+                                        limit=1))
+
+    def test_form_variant_blocks_incomplete_model_before_writes(self):
+        import tempfile
+        from pathlib import Path
+        from xgen import form_model, generate
+        from xgen.commands import combine
+
+        class Incomplete(FormVariantModel):
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
             with self.assertRaises(form_model.FormModelError):
                 combine.build(
-                    Path(directory), model=Incomplete(), kinds=["Catalog"],
-                    limit=1, with_forms=True, bodies=False)
+                    root, model=Incomplete(), kinds=["Catalog"],
+                    limit=1, with_forms=False, bodies=False)
+            self.assertEqual(list(root.rglob("*")), [])
+        with self.assertRaises(form_model.FormModelError):
+            generate.matrix(Incomplete(), "Catalog", "Cov", limit=1,
+                            bodies=False)
+
+    def test_build_object_bodies_block_incomplete_model_before_writes(self):
+        import tempfile
+        from pathlib import Path
+        from xgen import form_model, generate
+        from xgen.model.xdto import Property
+
+        class BodyModel(CatalogModel):
+            def properties(self, kind):
+                rows = super().properties(kind)
+                if kind == "Catalog":
+                    rows.append(Property("ObjectModule", "ExternalProperty",
+                                         "cfg", False, False, None, 1))
+                return rows
+
+        class Incomplete(BodyModel):
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
+        class IncompletePlain(CatalogModel):
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with self.assertRaises(form_model.FormModelError):
+                generate.build_object("Catalog", "Catalog_1", root,
+                                      model=Incomplete(), external=True)
+            with self.assertRaises(form_model.FormModelError):
+                generate.build_object("Catalog", "Catalog_2", root,
+                                      model=IncompletePlain(), external=True)
+            self.assertEqual(list(root.rglob("*")), [])
+            written = generate.build_object("Catalog", "Catalog_1", root,
+                                            model=Incomplete())
+            self.assertTrue(written)
+            self.assertTrue((root / "Catalogs" / "Catalog_1.xml").is_file())
+            self.assertFalse(
+                (root / "Catalogs" / "Catalog_1" / "Ext").exists())
 
 
 if __name__ == "__main__":

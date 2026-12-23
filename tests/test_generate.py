@@ -172,7 +172,7 @@ class Matrix(unittest.TestCase):
             form_model_state = "incomplete"
             form_model_error = "неполная модель: нет вида Table"
 
-        pairs = generate.matrix(Incomplete(), "Catalog", "Cov", limit=1)
+        pairs = generate.matrix(Incomplete(), "Role", "Cov", limit=1)
         self.assertTrue(pairs)
         with self.assertRaises(form_model.FormModelError):
             generate.matrix(Incomplete(), "Catalog", "Cov", limit=1,
