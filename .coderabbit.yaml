@@ -1,0 +1,36 @@
+# Конфигурация CodeRabbit для ревью pull request'ов.
+language: "ru-RU"
+early_access: false
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: false
+  abort_on_close: true
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_filters:
+    - "!VendorMerge.7z"
+    - "!out/**"
+    - "!scratch/**"
+    - "!**/__pycache__/**"
+  path_instructions:
+    - path: "xgen/**/*.py"
+      instructions: |
+        Сверяй изменения с ARCHITECTURE.md, RULES.md и TEMPLATES.md.
+        Предпочитай проверки по XDTO-модели версионным хардкодам, если формат
+        можно определить по метаданным платформы.
+        Не предлагай обходы, нарушающие детерминированность выгрузки.
+    - path: "tests/**/*.py"
+      instructions: |
+        Проверяй, что тесты проверяют поведение и граничные случаи, а не
+        повторяют реализацию. Учитывай, что часть тестов требует установленной
+        платформы 1С и без неё пропускается.
+
+chat:
+  auto_reply: true
