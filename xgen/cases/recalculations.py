@@ -58,7 +58,7 @@ def _recalc_data(parent_name: str) -> dict:
     }
 
 
-def _register_ref(raw) -> str:
+def _scalar(raw) -> str:
     if isinstance(raw, dict):
         return str(raw.get("inner") or "")
     return str(raw or "")
@@ -70,13 +70,11 @@ def _leading_refs(raw) -> list[str]:
     return ITEM_RE.findall(str(raw.get("inner") or ""))
 
 
-def _dimension(parent_name: str, prop_name: str | None,
-               raw) -> dict:
+def _dimension(parent_name: str, prop_name: str | None, raw) -> dict:
     register_dim = "CalculationRegister.%s.Dimension.Dimension1" % parent_name
     leading = []
     if prop_name == "RegisterDimension":
-        register_dim = _register_ref(raw).replace(values.OWNER_TOKEN,
-                                                parent_name)
+        register_dim = _scalar(raw).replace(values.OWNER_TOKEN, parent_name)
     elif prop_name == "LeadingRegisterData":
         leading = [item.replace(values.OWNER_TOKEN, parent_name)
                    for item in _leading_refs(raw)]
@@ -99,31 +97,93 @@ def render_parent(parent_name: str, rules: dict | None = None,
 
 def render_case(parent_name: str, prop_name: str | None, raw,
                 rules: dict | None = None,
-                uuid: str | None = None) -> tuple[str, str]:
+                uuid: str | None = None,
+                recalc_prop: str | None = None) -> tuple[str, str]:
     """Текст родителя и файла перерасчёта для базового случая/варианта."""
     data = _recalc_data(parent_name)
-    data["dimensions"] = [_dimension(parent_name, prop_name, raw)]
+    if recalc_prop:
+        data[values.camel(recalc_prop)] = _scalar(raw)
+        dim_prop, dim_value = None, None
+    else:
+        dim_prop, dim_value = prop_name, raw
+    data["dimensions"] = [_dimension(parent_name, dim_prop, dim_value)]
     recalc_text = generate.render_child("CalculationRegister",
                                         "Recalculation", data)
     return render_parent(parent_name, rules, uuid=uuid), recalc_text
 
 
-def _slotted(model, rules: dict) -> list:
-    text = template_set(paths.TEMPLATES).partials[DIM_TEMPLATE]
-    return [prop for prop in values.testable(model, "Dimension", rules)
+def _slotted(model, rules: dict, kind: str, template: str) -> list:
+    text = template_set(paths.TEMPLATES).partials[template]
+    return [prop for prop in values.testable(model, kind, rules)
             if _present(text, prop)]
 
 
-def _domain(model, prop, rules: dict) -> list:
-    objects = [{"kind": "CalculationRegister",
-                "name": values.OWNER_TOKEN}]
-    return variants._domain(model, "Dimension", DIM_NAME, prop, rules,
-                            objects=objects)
+def _domain(model, prop, rules: dict, kind: str) -> list:
+    name = DIM_NAME if kind == "Dimension" else RECALC_NAME
+    objects = ([{"kind": "CalculationRegister",
+                 "name": values.OWNER_TOKEN}]
+               if kind == "Dimension" else None)
+    return variants._domain(model, kind, name, prop, rules, objects=objects)
+
+
+def _case_spec(kind: str, case: dict, parent_text: str, recalc_text: str,
+               property_name: str, raw, described: str,
+               owner: list[dict]) -> dict:
+    return {
+        "kind": kind, "name": case["name"], "uuid": case["uuid"],
+        "marker": case["marker"], "parent_name": case["name"],
+        "property": property_name, "value": raw,
+        "overrides": [{"owner": owner,
+                       "property": property_name.rsplit(".", 1)[-1],
+                       "value": raw}],
+        "extra_files": {RECALC_PATH: recalc_text},
+        "synonym": {"kind": kind, "property": property_name,
+                    "value": described, "role": "child"},
+        "parent_text": parent_text,
+    }
+
+
+def _variant_specs(model, kind: str, rules: dict,
+                   limit: int | None) -> list[dict]:
+    result = []
+    for prop in _slotted(model, rules, "Recalculation", RECALC_TEMPLATE):
+        domain = _domain(model, prop, rules, "Recalculation")
+        cap = int(limit if limit is not None
+                  else variants.limit_for("Recalculation", prop, rules))
+        property_name = "Recalculation.%s" % prop.name
+        for raw in domain[:cap]:
+            described = values.describe(raw)
+            case = identity.variant(kind, property_name, described,
+                                    role="child")
+            parent_text, recalc_text = render_case(
+                case["name"], None, raw, rules, uuid=case["uuid"],
+                recalc_prop=prop.name)
+            spec = _case_spec(
+                kind, case, parent_text, recalc_text, property_name, raw,
+                described, [{"tag": "Recalculation", "name": RECALC_NAME}])
+            result.append(spec)
+    for prop in _slotted(model, rules, "Dimension", DIM_TEMPLATE):
+        domain = _domain(model, prop, rules, "Dimension")
+        cap = int(limit if limit is not None
+                  else variants.limit_for("Dimension", prop, rules))
+        property_name = "Recalculation.Dimension.%s" % prop.name
+        owner = [{"tag": "Recalculation", "name": RECALC_NAME},
+                 {"tag": "Dimension", "name": DIM_NAME}]
+        for raw in domain[:cap]:
+            described = values.describe(raw)
+            case = identity.variant(kind, property_name, described,
+                                    role="child")
+            parent_text, recalc_text = render_case(
+                case["name"], prop.name, raw, rules, uuid=case["uuid"])
+            spec = _case_spec(kind, case, parent_text, recalc_text,
+                              property_name, raw, described, owner)
+            result.append(spec)
+    return result
 
 
 def specs(model, kind: str, rules: dict,
           limit: int | None = None) -> list[dict]:
-    """Базовый перерасчёт и варианты свойств его измерения."""
+    """Базовый перерасчёт и варианты свойств перерасчёта и его измерения."""
     if kind != "CalculationRegister":
         return []
     base = identity.variant(kind, "Recalculation", None,
@@ -139,32 +199,5 @@ def specs(model, kind: str, rules: dict,
                     "value": "default", "role": "child"},
         "parent_text": parent_text,
     }]
-    for prop in _slotted(model, rules):
-        domain = _domain(model, prop, rules)
-        cap = int(limit if limit is not None
-                  else variants.limit_for("Dimension", prop, rules))
-        property_name = "Recalculation.Dimension.%s" % prop.name
-        for raw in domain[:cap]:
-            described = values.describe(raw)
-            case = identity.variant(kind, property_name, described,
-                                    role="child")
-            parent_text, recalc_text = render_case(
-                case["name"], prop.name, raw, rules, uuid=case["uuid"])
-            result.append({
-                "kind": kind, "name": case["name"], "uuid": case["uuid"],
-                "marker": case["marker"], "parent_name": case["name"],
-                "property": property_name, "value": raw,
-                "overrides": [{
-                    "owner": [
-                        {"tag": "Recalculation", "name": RECALC_NAME},
-                        {"tag": "Dimension", "name": DIM_NAME},
-                    ],
-                    "property": prop.name,
-                    "value": raw,
-                }],
-                "extra_files": {RECALC_PATH: recalc_text},
-                "synonym": {"kind": kind, "property": property_name,
-                            "value": described, "role": "child"},
-                "parent_text": parent_text,
-            })
+    result.extend(_variant_specs(model, kind, rules, limit))
     return result

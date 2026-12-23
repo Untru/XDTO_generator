@@ -18,15 +18,31 @@ class Recalculation(unittest.TestCase):
             return recalculations.specs(
                 self.model, "CalculationRegister", self.rules, limit=limit)
 
-    def test_specs_cover_dimension_properties(self):
+    def test_specs_cover_recalculation_and_dimension_properties(self):
         specs = self.specs()
         properties = {item["property"] for item in specs if item["property"]}
+        self.assertIn("Recalculation.DataLockControlMode", properties)
         self.assertIn("Recalculation.Dimension.RegisterDimension", properties)
         self.assertIn("Recalculation.Dimension.LeadingRegisterData",
                       properties)
         self.assertIsNone(specs[0]["property"])
         self.assertTrue(all(recalculations.RECALC_PATH in item["extra_files"]
                             for item in specs))
+
+    def test_recalculation_lock_mode_variants(self):
+        specs = self.specs()
+        lock_modes = [item for item in specs
+                      if item["property"] == "Recalculation.DataLockControlMode"]
+        values_ = {item["synonym"]["value"] for item in lock_modes}
+        self.assertEqual(values_, {"Automatic", "Managed",
+                                   "AutomaticAndManaged"})
+        for item in lock_modes:
+            text = item["extra_files"][recalculations.RECALC_PATH]
+            self.assertIn("<DataLockControlMode>%s</DataLockControlMode>"
+                          % item["synonym"]["value"], text)
+            self.assertIn("<RegisterDimension>CalculationRegister.%s."
+                          "Dimension.Dimension1</RegisterDimension>"
+                          % item["name"], text)
 
     def test_base_recalculation_file(self):
         spec = self.specs()[0]
