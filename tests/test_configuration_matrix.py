@@ -62,7 +62,10 @@ class ConfigurationMatrix(unittest.TestCase):
                       properties)
         self.assertIn("SynchronousExtensionAndAddInCallUseMode", properties)
         self.assertIn("DefaultConstantForm", properties)
-        self.assertEqual(len(properties) - 1, 57)
+        self.assertIn("Logo", properties)
+        self.assertIn("HomePageWorkArea", properties)
+        self.assertIn("ParentConfigurations", properties)
+        self.assertEqual(len(properties) - 1, 74)
         self.assertEqual(
             sum(1 for item in specs
                 if item["property"] == "MobileApplicationURLs"), 3)
@@ -137,6 +140,119 @@ class ConfigurationMatrix(unittest.TestCase):
                             and item["described"] != "empty")
                 objects = list((root / case["name"] / collection).glob("*.xml"))
                 self.assertTrue(objects, "%s: нет %s" % (prop, collection))
+
+    def test_root_body_files_are_written(self):
+        specs = configuration.specs(
+            self.model, limit=4, bodies=True, body="Logo")
+        self.assertTrue(all(item["property"] in (None, "Logo")
+                            for item in specs))
+        case = next(item for item in specs
+                    if item.get("body", {}).get("state") == "filled")
+        with tempfile.TemporaryDirectory() as directory:
+            configuration.build_matrix(
+                directory, self.model, limit=4, bodies=True, body="Logo")
+            root = Path(directory) / case["name"]
+            self.assertTrue((root / "Ext" / "Logo.xml").is_file())
+            self.assertTrue((root / "Ext" / "Logo" / "Picture.png").is_file())
+
+    def test_unknown_root_body_is_error(self):
+        from xgen.pair import configuration as pair_configuration
+
+        with self.assertRaises(configuration.ConfigurationCaseError):
+            configuration.specs(
+                self.model, limit=1, bodies=True, body="NoSuchBody")
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(configuration.ConfigurationCaseError):
+                pair_configuration.build(
+                    directory, self.model, bodies=True,
+                    properties=["NoSuchBody"])
+
+    def test_pair_root_body_files_differ(self):
+        from xgen.pair import configuration as pair_configuration
+
+        with tempfile.TemporaryDirectory() as directory:
+            document = pair_configuration.build(
+                directory, self.model, limit=1, properties=["Logo"])
+            self.assertTrue(document["cases"])
+            for item in document["cases"]:
+                self.assertEqual(item["property"], "Body.Logo")
+                self.assertTrue(item["files"])
+                for relative in item["files"]:
+                    left = Path(directory) / item["left"] / relative
+                    right = Path(directory) / item["right"] / relative
+                    left_bytes = (left.read_bytes()
+                                  if left.is_file() else None)
+                    right_bytes = (right.read_bytes()
+                                   if right.is_file() else None)
+                    self.assertNotEqual(left_bytes, right_bytes)
+
+    def test_cli_forwards_configuration_body_flags(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.cases import configuration as configuration_cases
+        from xgen.commands import gen
+        from xgen.pair import configuration as pair_configuration
+
+        def args(what, **options):
+            data = {
+                "what": what, "kind": "Configuration", "name": None,
+                "dst": Path("unused"), "version": "8.3.27.2170",
+                "xml_version": "2.20", "limit": 1, "compatibility": None,
+                "bodies": False, "body": None, "property": None,
+                "left": None, "right": None, "ram": False,
+                "verify": False, "edge_values": False, "out": None,
+            }
+            data.update(options)
+            return SimpleNamespace(**data)
+
+        output = io.StringIO()
+        with mock.patch.object(gen, "_model", return_value=self.model), \
+                mock.patch.object(
+                    configuration_cases, "build_matrix",
+                    return_value={"objects": 1}) as matrix_build:
+            with contextlib.redirect_stdout(output):
+                code = gen.run(args(
+                    "matrix", bodies=True, body="Logo"))
+        self.assertEqual(code, 0)
+        self.assertTrue(matrix_build.call_args.kwargs["bodies"])
+        self.assertEqual(matrix_build.call_args.kwargs["body"], "Logo")
+
+        with mock.patch.object(gen, "_model", return_value=self.model), \
+                mock.patch.object(
+                    pair_configuration, "build",
+                    return_value={"objects": 1}) as pair_build:
+            with contextlib.redirect_stdout(output):
+                code = gen.run(args("pair", bodies=True, body="Logo"))
+        self.assertEqual(code, 0)
+        self.assertEqual(pair_build.call_args.kwargs["properties"], ["Logo"])
+        self.assertTrue(pair_build.call_args.kwargs["bodies"])
+
+    def test_cli_unknown_configuration_body_fails(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.commands import gen
+
+        output = io.StringIO()
+        for what in ("matrix", "pair"):
+            args = SimpleNamespace(
+                what=what, kind="Configuration", name=None,
+                dst=Path("unused"), version="8.3.27.2170",
+                xml_version="2.20", limit=1, compatibility=None,
+                bodies=False, body="NoSuchBody", property=None,
+                left=None, right=None, ram=False, verify=False,
+                edge_values=False, out=None)
+            with mock.patch.object(gen, "_model", return_value=self.model):
+                with contextlib.redirect_stdout(output), \
+                        contextlib.redirect_stderr(output):
+                    code = gen.run(args)
+            self.assertEqual(code, 2, what)
+            self.assertIn("NoSuchBody", output.getvalue())
 
 
 if __name__ == "__main__":

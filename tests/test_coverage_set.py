@@ -54,11 +54,21 @@ class SetReport(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("x", encoding="utf-8")
 
-    def prove(self, status="platform_proven"):
+    def prove(self, status="platform_proven", files=None):
+        if files is None:
+            import hashlib
+
+            files = [
+                {"path": path.relative_to(self.root).as_posix(),
+                 "size": path.stat().st_size,
+                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                for path in sorted(self.root.rglob("*"))
+                if path.is_file() and path.name != "manifest.json"
+            ]
         document = manifest.build("set", "Catalogs",
                                   platform_version="8.3.27.2214",
                                   xml_version="2.20", ibcmd_sha256="x",
-                                  inputs_sha256="y", files=[], cf=None,
+                                  inputs_sha256="y", files=files, cf=None,
                                   variants=[], status=status)
         (self.root / "manifest.json").write_text(
             json.dumps(document, ensure_ascii=False), encoding="utf-8")
@@ -115,6 +125,72 @@ class SetReport(unittest.TestCase):
         document = coverage_set.report(WithOptional(), self.root)
         self.assertEqual(document["rows"][0]["external"][name]["status"],
                          "optional")
+
+    def test_composite_logo_requires_all_parts(self):
+        self.write_object("Cat_Logo", "Logo", "filled", relative=None)
+        logo_dir = self.catalogs / "Cat_Logo" / "Ext" / "Logo"
+        logo_dir.mkdir(parents=True)
+        (self.catalogs / "Cat_Logo" / "Ext" / "Logo.xml").write_text(
+            "<Logo/>", encoding="utf-8")
+        document = coverage_set.report(Model(), self.root)
+        item = document["rows"][0]["external"]["Logo"]
+        self.assertEqual(item["status"], "incomplete")
+        self.assertIn("Ext/Logo/Picture.png", item["missing"])
+        self.assertIn("Ext/Logo/Picture.png",
+                      item["missing_cases"][0]["missing"])
+        (logo_dir / "Picture.png").write_bytes(b"png")
+        document = coverage_set.report(Model(), self.root)
+        item = document["rows"][0]["external"]["Logo"]
+        self.assertEqual(item["status"], "generated")
+        self.assertEqual(item["missing"], [])
+        self.prove()
+        document = coverage_set.report(Model(), self.root)
+        self.assertEqual(document["rows"][0]["external"]["Logo"]["status"],
+                         "proven")
+
+    def test_new_case_is_not_proven_by_old_manifest(self):
+        class WithInterface(Model):
+            def properties(self, kind):
+                return [Property("ObjectModule"),
+                        Property("Interface")]
+
+        self.write_object("Cat_Proven", "ObjectModule", "filled",
+                          relative="Ext/ObjectModule.bsl")
+        self.prove()
+        self.write_object("Cat_New", "Interface", "filled",
+                          relative="Ext/Interface.bin")
+        document = coverage_set.report(WithInterface(), self.root)
+        self.assertFalse(document["proven"])
+        self.assertTrue(any("не покрывает" in note
+                            for note in document["notes"]))
+        row = document["rows"][0]
+        self.assertEqual(row["external"]["ObjectModule"]["status"], "proven")
+        self.assertEqual(row["external"]["Interface"]["status"], "generated")
+
+    def test_required_groups_separate_parts_from_alternatives(self):
+        for prop, prefix in (("Logo", "Ext/Logo"),
+                             ("Splash", "Ext/Splash"),
+                             ("MainSectionPicture",
+                              "Ext/MainSectionPicture")):
+            self.assertEqual(
+                coverage_set.PROPERTY_FILES[prop],
+                ((prefix + ".xml", prefix + "/Picture.png"),))
+        self.assertEqual(
+            coverage_set.PROPERTY_FILES["Form"],
+            (("Ext/Form.xml",), ("Ext/Form.bin",)))
+
+    def test_alternative_form_format_is_proven_by_present_file(self):
+        class WithForm(Model):
+            def properties(self, kind):
+                return [Property("Form")]
+
+        self.write_object("Cat_Form", "Form", "filled",
+                          relative="Ext/Form.bin")
+        self.prove()
+        document = coverage_set.report(WithForm(), self.root)
+        self.assertTrue(document["proven"])
+        self.assertEqual(
+            document["rows"][0]["external"]["Form"]["status"], "proven")
 
 
 if __name__ == "__main__":

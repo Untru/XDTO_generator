@@ -181,6 +181,19 @@ class Files(unittest.TestCase):
         self.assertIn("<CommandsVisibility>", text)
         self.assertIn("Справочник_UpdateDBCfg.StandardCommand.OpenList", text)
 
+    def test_home_page_work_area_comes_from_data(self):
+        from xgen import paths
+        from xgen.bodies import files as body_files
+
+        for state in ("minimal", "filled", "varied"):
+            with self.subTest(state=state):
+                path = paths.BODIES / (
+                    "home_page_work_area_%s.xml" % state)
+                expected = path.read_text(
+                    encoding="utf-8-sig").rstrip("\r\n")
+                self.assertEqual(
+                    body_files.home_page_work_area_xml(state), expected)
+
     def test_package_body_is_xml_with_bin_extension(self):
         root, written = build(["Package"])
         self.assertEqual(written, ["Ext/Package.bin"])

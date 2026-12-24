@@ -78,27 +78,33 @@ def _dimension(parent_name: str, prop_name: str | None, raw) -> dict:
     elif prop_name == "LeadingRegisterData":
         leading = [item.replace(values.OWNER_TOKEN, parent_name)
                    for item in _leading_refs(raw)]
-    data = children.child_data("Dimension", DIM_NAME, "Recalculation",
-                               RECALC_NAME)
+    data = children.child_data(
+        "Dimension", DIM_NAME, "Recalculation",
+        "%s.%s" % (parent_name, RECALC_NAME))
     data.update({"registerDimension": register_dim,
                  "leadingRegisterData": leading})
     return data
 
 
 def render_parent(parent_name: str, rules: dict | None = None,
-                  uuid: str | None = None) -> str:
+                  uuid: str | None = None,
+                  marker: str | None = None) -> str:
     rules = rules or variants.load_rules()
     mapping = variants._minimal_children("CalculationRegister", parent_name,
                                          rules)
     mapping["recalculations"] = [{"name": RECALC_NAME}]
+    synonym = ([{"lang": "ru", "content": marker}]
+               if marker is not None else None)
     return generate.render_object("CalculationRegister", parent_name,
-                                  uuid=uuid, children=mapping)
+                                  uuid=uuid, synonym=synonym, marker=marker,
+                                  children=mapping)
 
 
 def render_case(parent_name: str, prop_name: str | None, raw,
                 rules: dict | None = None,
                 uuid: str | None = None,
-                recalc_prop: str | None = None) -> tuple[str, str]:
+                recalc_prop: str | None = None,
+                marker: str | None = None) -> tuple[str, str]:
     """Текст родителя и файла перерасчёта для базового случая/варианта."""
     data = _recalc_data(parent_name)
     if recalc_prop:
@@ -109,7 +115,8 @@ def render_case(parent_name: str, prop_name: str | None, raw,
     data["dimensions"] = [_dimension(parent_name, dim_prop, dim_value)]
     recalc_text = generate.render_child("CalculationRegister",
                                         "Recalculation", data)
-    return render_parent(parent_name, rules, uuid=uuid), recalc_text
+    return (render_parent(parent_name, rules, uuid=uuid, marker=marker),
+            recalc_text)
 
 
 def _slotted(model, rules: dict, kind: str, template: str) -> list:
@@ -157,7 +164,7 @@ def _variant_specs(model, kind: str, rules: dict,
                                     role="child")
             parent_text, recalc_text = render_case(
                 case["name"], None, raw, rules, uuid=case["uuid"],
-                recalc_prop=prop.name)
+                recalc_prop=prop.name, marker=case["marker"])
             spec = _case_spec(
                 kind, case, parent_text, recalc_text, property_name, raw,
                 described, [{"tag": "Recalculation", "name": RECALC_NAME}])
@@ -174,7 +181,8 @@ def _variant_specs(model, kind: str, rules: dict,
             case = identity.variant(kind, property_name, described,
                                     role="child")
             parent_text, recalc_text = render_case(
-                case["name"], prop.name, raw, rules, uuid=case["uuid"])
+                case["name"], prop.name, raw, rules, uuid=case["uuid"],
+                marker=case["marker"])
             spec = _case_spec(kind, case, parent_text, recalc_text,
                               property_name, raw, described, owner)
             result.append(spec)
@@ -188,8 +196,9 @@ def specs(model, kind: str, rules: dict,
         return []
     base = identity.variant(kind, "Recalculation", None,
                             role="child-default")
-    parent_text, recalc_text = render_case(base["name"], None, None, rules,
-                                           uuid=base["uuid"])
+    parent_text, recalc_text = render_case(
+        base["name"], None, None, rules, uuid=base["uuid"],
+        marker=base["marker"])
     result = [{
         "kind": kind, "name": base["name"], "uuid": base["uuid"],
         "marker": base["marker"], "parent_name": base["name"],

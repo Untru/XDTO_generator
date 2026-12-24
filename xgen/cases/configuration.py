@@ -258,11 +258,46 @@ def _special_states(prop, model=None) -> list[dict] | None:
 
 
 
-def specs(model, *, limit: int | None = 2, rules: dict | None = None) -> list[dict]:
-    """Спецификации: база + по одному значению на проверяемое свойство."""
-    rules = rules or variants.load_rules()
+def _body_properties(model) -> list[str]:
+    from . import bodies as body_cases
+
+    return body_cases.properties(model, "Configuration")
+
+
+def _body_specs(model, limit: int | None, names: list[str]) -> list[dict]:
+    from . import bodies as body_cases
+
+    result = []
+    for prop_name in names:
+        states = body_cases.states_for(prop_name)
+        if limit is not None:
+            states = states[:max(0, limit)]
+        for state in states:
+            case = identity.variant(
+                "Configuration", "Body.%s" % prop_name, state, role="body")
+            found = body_cases.content(
+                model, "Configuration", case["name"], prop_name, state)
+            result.append({
+                "kind": "Configuration",
+                "name": case["name"],
+                "uuid": case["uuid"],
+                "property": prop_name,
+                "value": state,
+                "described": state,
+                "overrides": [],
+                "marker": case["marker"],
+                "helpers": list(ALL_HELPERS),
+                "expected": "stored_external",
+                "root_field": _root_fields().get(prop_name),
+                "root_files": dict(found or {}),
+                "body": {"property": prop_name, "state": state},
+            })
+    return result
+
+
+def _base_spec() -> dict:
     base = identity.variant("Configuration", None, None, role="default")
-    result = [{
+    return {
         "kind": "Configuration",
         "name": base["name"],
         "uuid": base["uuid"],
@@ -275,7 +310,12 @@ def specs(model, *, limit: int | None = 2, rules: dict | None = None) -> list[di
         "expected": "stored",
         "root_field": None,
         "root_files": {},
-    }]
+    }
+
+
+def _property_specs(model, limit: int | None,
+                    rules: dict) -> list[dict]:
+    result = []
     name = "Конфигурация"
     for prop in values.testable(model, "Configuration", rules):
         if not variants.present("Configuration", prop):
@@ -302,7 +342,8 @@ def specs(model, *, limit: int | None = 2, rules: dict | None = None) -> list[di
             states = variants._states(model, "Configuration", name, prop,
                                       rules, limit)
         for state in states:
-            described = state.get("described") or values.describe(state["value"])
+            described = state.get("described") or values.describe(
+                state["value"])
             case = identity.variant("Configuration", prop.name, described,
                                     role="property")
             result.append({
@@ -324,26 +365,92 @@ def specs(model, *, limit: int | None = 2, rules: dict | None = None) -> list[di
     return result
 
 
+def specs(model, *, limit: int | None = 2, rules: dict | None = None,
+          bodies: bool = True, body: str | None = None) -> list[dict]:
+    """Спецификации: база + свойства + корневые тела по правилам `body_cases`."""
+    rules = rules or variants.load_rules()
+    result = [_base_spec()]
+    if body is None:
+        result.extend(_property_specs(model, limit, rules))
+    body_names = _body_properties(model)
+    if body is not None:
+        if body not in body_names:
+            raise ConfigurationCaseError(
+                "неизвестное корневое тело Configuration: %s" % body)
+        selected_bodies = [body]
+    elif bodies:
+        selected_bodies = body_names
+    else:
+        selected_bodies = []
+    result.extend(_body_specs(model, limit, selected_bodies))
+    return result
+
+
+def write_root_files(base_dir, files: dict | None) -> None:
+    """Записать `root_files` кейса с учётом текстовых и бинарных тел."""
+    for relative, data in (files or {}).items():
+        target = Path(base_dir) / relative
+        if isinstance(data, bytes):
+            textio.write_binary(target, data)
+        else:
+            textio.write_body(target, data)
+
+
 def build_matrix(dst, model, *, version: str | None = None,
                  xml_version: str = "2.20", limit: int | None = 2,
-                 compatibility: str | None = None) -> dict:
+                 compatibility: str | None = None,
+                 bodies: bool = True, body: str | None = None) -> dict:
     """Собрать по каталогу на каждый вариант корня."""
     from .. import versioning
 
     with versioning.use(xml_version):
         return _build_matrix(dst, model, version=version,
                              xml_version=xml_version, limit=limit,
-                             compatibility=compatibility)
+                             compatibility=compatibility,
+                             bodies=bodies, body=body)
+
+
+def _apply_case_overrides(case_dir: Path, item: dict, model) -> None:
+    prop_name = item["property"]
+    described = item.get("described")
+    skip_override = (
+        prop_name in SKIP_OVERRIDE_PROPERTIES
+        or described in SKIP_OVERRIDE_VALUES.get(prop_name, ()))
+    if not item["overrides"] or skip_override:
+        return
+    path = case_dir / "Configuration.xml"
+    text = path.read_text(encoding="utf-8-sig")
+    overrides = list(item["overrides"])
+    if prop_name == "CompatibilityMode":
+        run_mode = COMPATIBILITY_RUN_MODE.get(described)
+        if run_mode:
+            overrides.append({"property": "DefaultRunMode",
+                              "value": _markup(run_mode)})
+    try:
+        text = values.apply_overrides(text, overrides)
+    except values.ValuesError as error:
+        raise ConfigurationCaseError(
+            "%s: %s" % (item["property"], error)) from error
+    text = filter_model(text, model, kind="Configuration")
+    if described in OMIT_PROPERTY_VALUES.get(prop_name, ()):
+        import re
+
+        text = re.sub(
+            r"\r?\n[ \t]*<%s\b[^>]*>[^<]*</%s>"
+            % (re.escape(prop_name), re.escape(prop_name)),
+            "", text, count=1)
+    textio.write_xml(path, text)
 
 
 def _build_matrix(dst, model, *, version: str | None = None,
                   xml_version: str = "2.20", limit: int | None = 2,
-                  compatibility: str | None = None) -> dict:
+                  compatibility: str | None = None,
+                  bodies: bool = True, body: str | None = None) -> dict:
     """Реализация `build_matrix` под активным форматом выгрузки."""
     from .. import generate
 
     root = Path(dst)
-    items = specs(model, limit=limit)
+    items = specs(model, limit=limit, bodies=bodies, body=body)
     for item in items:
         case_dir = root / item["name"]
         if case_dir.exists():
@@ -357,36 +464,8 @@ def _build_matrix(dst, model, *, version: str | None = None,
             version=version, xml_version=xml_version,
             compatibility_mode=compatibility,
             object_options=options)
-        prop_name = item["property"]
-        described = item.get("described")
-        skip_override = (
-            prop_name in SKIP_OVERRIDE_PROPERTIES
-            or described in SKIP_OVERRIDE_VALUES.get(prop_name, ()))
-        if item["overrides"] and not skip_override:
-            path = case_dir / "Configuration.xml"
-            text = path.read_text(encoding="utf-8-sig")
-            overrides = list(item["overrides"])
-            if prop_name == "CompatibilityMode":
-                run_mode = COMPATIBILITY_RUN_MODE.get(described)
-                if run_mode:
-                    overrides.append({"property": "DefaultRunMode",
-                                      "value": _markup(run_mode)})
-            try:
-                text = values.apply_overrides(text, overrides)
-            except values.ValuesError as error:
-                raise ConfigurationCaseError(
-                    "%s: %s" % (item["property"], error)) from error
-            text = filter_model(text, model, kind="Configuration")
-            if described in OMIT_PROPERTY_VALUES.get(prop_name, ()):
-                import re
-
-                text = re.sub(
-                    r"\r?\n[ \t]*<%s\b[^>]*>[^<]*</%s>"
-                    % (re.escape(prop_name), re.escape(prop_name)),
-                    "", text, count=1)
-            textio.write_xml(path, text)
-        for relative, data in (item.get("root_files") or {}).items():
-            textio.write_binary(case_dir / relative, data)
+        _apply_case_overrides(case_dir, item, model)
+        write_root_files(case_dir, item.get("root_files"))
     document = {
         "schema_version": 1,
         "kind": "Configuration",

@@ -49,6 +49,29 @@ class CatalogObject(unittest.TestCase):
         self.assertIn("<Name>Документ</Name>", text)
         self.assertEqual(text.count("<xr:GeneratedType "), 5)
 
+    def test_palette_color_default_for_all_xml_versions(self):
+        for version in ("2.19", "2.20", "2.21", "2.22"):
+            with self.subTest(version=version):
+                text = generate.render_object(
+                    "PaletteColor", "Тест", xml_version=version)
+                self.assertIn("<Color>#000000</Color>", text)
+
+    def test_object_cli_passes_xml_version(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+
+        from xgen.commands import gen
+
+        output = io.StringIO()
+        args = SimpleNamespace(
+            what="object", kind="PaletteColor", name="Тест", uuid=None,
+            out=None, xml_version="2.21", edge_values=False)
+        with contextlib.redirect_stdout(output):
+            code = gen.run(args)
+        self.assertEqual(code, 0)
+        self.assertIn("<Color>#000000</Color>", output.getvalue())
+
 
 class FormCompatibility(unittest.TestCase):
     def test_no_model_common_form_follows_xml_version(self):

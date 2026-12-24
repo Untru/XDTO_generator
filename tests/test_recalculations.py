@@ -7,6 +7,7 @@ from xgen.cases import helpers, recalculations, variants
 from xgen.model import platform, xdto
 
 
+@unittest.skipUnless(platform.candidates(), "платформа 1С не установлена")
 class Recalculation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -43,6 +44,28 @@ class Recalculation(unittest.TestCase):
             self.assertIn("<RegisterDimension>CalculationRegister.%s."
                           "Dimension.Dimension1</RegisterDimension>"
                           % item["name"], text)
+
+    def test_parent_synonym_carries_case_marker(self):
+        specs = self.specs()
+        for index in (0, next(i for i, item in enumerate(specs)
+                              if item["property"] ==
+                              "Recalculation.DataLockControlMode"),
+                      next(i for i, item in enumerate(specs)
+                           if item["property"] ==
+                           "Recalculation.Dimension.RegisterDimension")):
+            item = specs[index]
+            self.assertIn(item["marker"], item["parent_text"])
+
+    def test_dimension_uuids_are_unique_between_variants(self):
+        import re
+
+        uuids = []
+        for item in self.specs():
+            text = item["extra_files"][recalculations.RECALC_PATH]
+            found = re.search(r'<Dimension uuid="([^"]+)"', text)
+            self.assertIsNotNone(found)
+            uuids.append(found.group(1))
+        self.assertEqual(len(uuids), len(set(uuids)))
 
     def test_base_recalculation_file(self):
         spec = self.specs()[0]

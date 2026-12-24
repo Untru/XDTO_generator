@@ -51,47 +51,53 @@ def _write_tree(dst, collection, specs) -> int:
     return written
 
 
+def _matrix_configuration(args) -> int:
+    from ..cases import configuration
+
+    body = getattr(args, "body", None)
+    try:
+        document = configuration.build_matrix(
+            args.dst, _model(args), version=args.version,
+            xml_version=args.xml_version, limit=args.limit,
+            compatibility=getattr(args, "compatibility", None),
+            bodies=args.bodies, body=body)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("матрица конфигураций не собралась: %s" % error,
+              file=sys.stderr)
+        return 2
+    print("Configuration: %d конфигураций -> %s"
+          % (document["objects"], args.dst))
+    if getattr(args, "verify", False):
+        from ..model import platform as discovery
+        from ..verify import config_matrix
+
+        ibcmd = (Path(args.ibcmd) if args.ibcmd
+                 else discovery.ibcmd(args.version))
+        designer = (Path(args.designer) if args.designer
+                    else discovery.designer(args.version))
+        work = (args.work or Path("scratch/verify/configs")
+                / Path(args.dst).name)
+        result = config_matrix.verify_matrix(
+            ibcmd, designer, args.dst, work,
+            property_name=getattr(args, "property", None),
+            report_type=getattr(args, "verify_report_type", "Brief"))
+        print("сравнение: изменено %d, равно %d, dropped %d, "
+              "input_only %d, stored_external %d, не сравнимо %d, "
+              "ошибок %d"
+              % (result["changed"], result["equal"], result["dropped"],
+                 result["input_only"], result["stored_external"],
+                 result["ignored"], result["errors"]))
+        if result["errors"] or result["ignored"]:
+            return 2
+    return 0
+
+
 def matrix(args) -> int:
     """Одна конфигурация: все выбранные виды и их варианты."""
     from . import combine
 
     if args.kind == "Configuration":
-        from ..cases import configuration
-
-        try:
-            document = configuration.build_matrix(
-                args.dst, _model(args), version=args.version,
-                xml_version=args.xml_version, limit=args.limit,
-                compatibility=getattr(args, "compatibility", None))
-        except Exception as error:  # noqa: BLE001 - CLI: показать причину
-            print("матрица конфигураций не собралась: %s" % error,
-                  file=sys.stderr)
-            return 2
-        print("Configuration: %d конфигураций -> %s"
-              % (document["objects"], args.dst))
-        if getattr(args, "verify", False):
-            from ..model import platform as discovery
-            from ..verify import config_matrix
-
-            ibcmd = (Path(args.ibcmd) if args.ibcmd
-                     else discovery.ibcmd(args.version))
-            designer = (Path(args.designer) if args.designer
-                        else discovery.designer(args.version))
-            work = (args.work or Path("scratch/verify/configs")
-                    / Path(args.dst).name)
-            result = config_matrix.verify_matrix(
-                ibcmd, designer, args.dst, work,
-                property_name=getattr(args, "property", None),
-                report_type=getattr(args, "verify_report_type", "Brief"))
-            print("сравнение: изменено %d, равно %d, dropped %d, "
-                  "input_only %d, stored_external %d, не сравнимо %d, "
-                  "ошибок %d"
-                  % (result["changed"], result["equal"], result["dropped"],
-                     result["input_only"], result["stored_external"],
-                     result["ignored"], result["errors"]))
-            if result["errors"] or result["ignored"]:
-                return 2
-        return 0
+        return _matrix_configuration(args)
 
     model = _model(args)
     kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
@@ -299,11 +305,14 @@ def pair(args) -> int:
     if kinds == ["Configuration"]:
         from ..pair import configuration as pair_configuration
 
+        payload = ([args.body]
+                   if getattr(args, "body", None) is not None else None)
         try:
             document = pair_configuration.build(
                 target, model, version=args.version,
                 xml_version=args.xml_version, limit=args.limit,
-                compatibility=getattr(args, "compatibility", None))
+                compatibility=getattr(args, "compatibility", None),
+                properties=payload, bodies=getattr(args, "bodies", False))
         except Exception as error:  # noqa: BLE001 - CLI: показать причину
             print("пара Configuration не собралась: %s" % error,
                   file=sys.stderr)
@@ -326,11 +335,15 @@ def pair(args) -> int:
     if not args.kind or str(args.kind).lower() == "all":
         from ..pair import configuration as pair_configuration
 
+        payload = ([args.body]
+                   if getattr(args, "body", None) is not None else None)
         try:
             with stage("генерация Configuration"):
                 config = pair_configuration.build(
                     target / "Configuration", model, version=args.version,
-                    xml_version=args.xml_version, limit=args.limit)
+                    xml_version=args.xml_version, limit=args.limit,
+                    properties=payload,
+                    bodies=getattr(args, "bodies", False))
         except Exception as error:  # noqa: BLE001 - CLI: показать причину
             print("пара Configuration не собралась: %s" % error,
                   file=sys.stderr)
@@ -593,7 +606,9 @@ def _run(args) -> int:
     }
     if args.what == "object":
         try:
-            text = generate.render_object(args.kind, args.name, uuid=args.uuid)
+            text = generate.render_object(
+                args.kind, args.name, uuid=args.uuid,
+                xml_version=args.xml_version)
         except (generate.GenerateError, KeyError) as error:
             print("не собралось: %s" % error, file=sys.stderr)
             return 2
