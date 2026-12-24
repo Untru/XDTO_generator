@@ -456,7 +456,9 @@ class Publish(unittest.TestCase):
         self.assertIn("подготовленный набор", str(caught.exception))
         self.assertEqual(self.snapshot(self.final), before)
         self.assertTrue(self.staging.is_dir())
-        self.assertFalse(ramdisk._publish_work(self.final).exists())
+        self.assertFalse(any(
+            path.name.startswith(self.final.name + ".publish-")
+            for path in self.final.parent.iterdir()))
 
     def test_publish_final_verification_failure_rolls_back_keeps_staging(self):
         self.prepare_existing()
@@ -487,46 +489,11 @@ class Publish(unittest.TestCase):
         self.assertIn("опубликованный набор", str(caught.exception))
         self.assertEqual(self.snapshot(self.final), before)
         self.assertTrue(self.staging.is_dir())
-        self.assertFalse(ramdisk._publish_work(self.final).exists())
+        self.assertFalse(any(
+            path.name.startswith(self.final.name + ".publish-")
+            for path in self.final.parent.iterdir()))
 
-    def test_stale_publish_work_is_recovered_before_next_publish(self):
-        self.prepare_existing()
-        work = ramdisk._publish_work(self.final)
-        (work / "new").mkdir(parents=True)
-        (work / "backup").mkdir()
-        old_manifest = (self.final / "manifest.json").read_bytes()
-        (work / "backup" / "manifest.json").write_bytes(old_manifest)
-        (self.final / "manifest.json").unlink()
-        shutil = __import__("shutil")
-        shutil.move(str(self.final / "Configuration"),
-                    str(work / "backup" / "Configuration"))
-        new_config = work / "new" / "Configuration" / "New" / "left"
-        new_config.mkdir(parents=True)
-        (new_config / "Configuration.xml").write_text(
-            "new-left", encoding="utf-8")
-        shutil.copytree(work / "new" / "Configuration",
-                        self.final / "Configuration")
-        (work / "new" / "manifest.json").write_text(json.dumps({
-            "schema_version": 1,
-            "evidence": {"status": "platform_proven"},
-        }), encoding="utf-8")
-        ramdisk.publish(self.staging, self.final)
-        self.assertFalse(work.exists())
-        self.assertTrue(
-            (self.final / "Configuration" / "New" / "left"
-             / "Configuration.xml").is_file())
-        self.assertFalse(
-            (self.final / "Configuration" / "Old").exists())
-        self.assertIn('"old": true', old_manifest.decode("utf-8"))
-        from xgen.proof import manifest as manifest_proof
-
-        document = json.loads(
-            (self.final / "manifest.json").read_text(encoding="utf-8"))
-        manifest_proof.verify_files(self.final, document)
-        self.assertEqual((self.final / "manifest.json").read_bytes(),
-                         (self.staging / "manifest.json").read_bytes())
-
-    def test_publish_removes_stale_roots_from_previous_manifest(self):
+    def test_publish_keeps_user_files_and_unrelated_siblings(self):
         from xgen.proof import manifest as manifest_proof
 
         self.write("pairs.json", json.dumps({
@@ -537,58 +504,24 @@ class Publish(unittest.TestCase):
             "evidence": {"status": "platform_proven"},
             "files": files,
         })
-        self.write("old-only.txt", "old", root=self.final)
-        self.write("Configuration/Old/left/Configuration.xml", "old",
-                   root=self.final)
-        old_files = self.records(
-            self.final, ["old-only.txt",
-                         "Configuration/Old/left/Configuration.xml"])
+        user_file = self.write(
+            "notes/user.txt", "user", root=self.final)
+        sibling = self.root / (self.final.name + ".publish-other")
+        sibling.mkdir()
+        sibling_marker = sibling / "keep.txt"
+        sibling_marker.write_text("keep", encoding="utf-8")
         self.write("manifest.json", json.dumps({
             "schema_version": 1,
             "evidence": {"status": "platform_proven"},
-            "files": old_files,
-            "configuration": {"path": "Configuration", "files": []},
+            "files": self.records(self.final, ["notes/user.txt"]),
         }), root=self.final)
         ramdisk.publish(self.staging, self.final)
-        self.assertFalse((self.final / "old-only.txt").exists())
-        self.assertFalse((self.final / "Configuration").exists())
+        self.assertEqual(user_file.read_text(encoding="utf-8"), "user")
+        self.assertEqual(sibling_marker.read_text(encoding="utf-8"), "keep")
+        self.assertTrue(sibling.is_dir())
         document = json.loads(
             (self.final / "manifest.json").read_text(encoding="utf-8"))
         manifest_proof.verify_files(self.final, document)
-
-    def test_direct_pair_write_recovers_stale_publish_backup(self):
-        final = self.root / "direct-stale"
-        final.mkdir()
-        self.write("manifest.json", json.dumps({
-            "schema_version": 1,
-            "evidence": {"status": "platform_proven"},
-            "old": True,
-        }), root=final)
-        self.write("Configuration/Old/left/Configuration.xml", "old",
-                   root=final)
-        work = ramdisk._publish_work(final)
-        (work / "new").mkdir(parents=True)
-        (work / "backup").mkdir()
-        (work / "backup" / "manifest.json").write_bytes(
-            (final / "manifest.json").read_bytes())
-        (final / "manifest.json").unlink()
-        shutil = __import__("shutil")
-        shutil.move(str(final / "Configuration"),
-                    str(work / "backup" / "Configuration"))
-        (work / "new" / "Configuration" / "New").mkdir(parents=True)
-        (work / "new" / "manifest.json").write_text("{}", encoding="utf-8")
-        args = SimpleNamespace(dst=final, ram=False)
-        with mock.patch.object(gen, "_pair_build", return_value=0) as build:
-            code = gen.pair(args)
-        self.assertEqual(code, 0)
-        build.assert_called_once()
-        self.assertFalse(work.exists())
-        self.assertTrue(
-            (final / "Configuration" / "Old" / "left"
-             / "Configuration.xml").is_file())
-        self.assertIn(
-            '"old": true',
-            (final / "manifest.json").read_text(encoding="utf-8"))
 
     def test_staging_and_workdir_are_unique_and_cleanup_removes_own(self):
         with mock.patch.object(ramdisk, "ensure",

@@ -12,6 +12,7 @@ from ..platform import designer
 from ..platform import ibcmd as platform
 from ..progress import stage
 from ..proof import digest
+from ..proof import manifest as proof_manifest
 
 
 class PairVerifyError(XgenError):
@@ -39,7 +40,8 @@ def _check_configuration_paths(set_dir, work, document) -> None:
         entries.append((case_dir, "каталог кейса %s" % name))
         for relative in ("left", "right", "left_platform",
                          "right_platform", "left.cf", "right.cf",
-                         "compare.json", "normalization.json"):
+                         "compare.json", "normalization.json",
+                         "compare.report.txt"):
             entries.append((case_dir / relative,
                             "%s/%s" % (name, relative)))
         for field in ("left_files", "right_files"):
@@ -313,7 +315,8 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
         "compare": checked,
         "report": report,
     }
-    (pair_dir / "compare.json").write_text(
+    proof_manifest.safe_target(
+        pair_dir, pair_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
@@ -348,11 +351,13 @@ def _save_pair_artifacts(work: Path, pair_dir: Path, report: dict):
     """Сохранить .cf, платформенные выгрузки и нормализацию пары."""
     raw_report = Path(work) / "compare.report.txt"
     if raw_report.is_file():
-        shutil.copy2(raw_report, Path(pair_dir) / "compare.report.txt")
+        proof_manifest.copy_within(
+            pair_dir, raw_report, Path(pair_dir) / "compare.report.txt")
     cf = keep_cf(work, pair_dir)
     platform_dirs = _move_current_platform(work, pair_dir)
     normalization, clean = _platform_normalization(pair_dir)
-    (Path(pair_dir) / "normalization.json").write_text(
+    proof_manifest.safe_target(
+        pair_dir, Path(pair_dir) / "normalization.json").write_text(
         json.dumps({"schema_version": 1, "kind": "pair-normalization",
                     "sides": normalization, "clean": clean},
                    ensure_ascii=False, indent=2) + "\n",
@@ -512,7 +517,8 @@ def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
             case, entry, report, platform_version=platform_version,
             xml_version=xml_version, mapping=mapping,
             report_type=report_type)
-        (case_dir / "compare.json").write_text(
+        proof_manifest.safe_target(
+            case_dir, case_dir / "compare.json").write_text(
             json.dumps(case_result, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8")
     except Exception as error:  # noqa: BLE001 - ошибка конкретной пары
@@ -819,7 +825,8 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
     payload = (json.dumps(result, ensure_ascii=False, indent=2)
                + "\n").encode("utf-8")
     snapshot["compare.json"] = payload
-    (set_dir / "compare.json").write_bytes(payload)
+    proof_manifest.safe_target(
+        set_dir, set_dir / "compare.json").write_bytes(payload)
     result["files"] = _file_records(snapshot)
     return result
 
@@ -1164,7 +1171,8 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
     with stage("сравнение XML с платформенной выгрузкой"):
         normalization, clean = _platform_normalization(set_dir)
     status = "platform_proven" if clean else "platform_normalized"
-    (set_dir / "normalization.json").write_text(
+    proof_manifest.safe_target(
+        set_dir, set_dir / "normalization.json").write_text(
         json.dumps({"schema_version": 1, "kind": "pair-normalization",
                     "sides": normalization, "clean": clean},
                    ensure_ascii=False, indent=2) + "\n",
@@ -1192,11 +1200,13 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
         "compare": checked,
         "report": report,
     }
-    (set_dir / "compare.json").write_text(
+    proof_manifest.safe_target(
+        set_dir, set_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     # Сырой отчёт — часть набора, а не только рабочего каталога.
     report_file = work / "compare.report.txt"
     if report_file.is_file():
-        shutil.copy2(report_file, set_dir / "compare.report.txt")
+        proof_manifest.copy_within(
+            set_dir, report_file, set_dir / "compare.report.txt")
     return result

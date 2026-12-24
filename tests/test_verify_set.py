@@ -1312,6 +1312,58 @@ class VerifySet(unittest.TestCase):
             except OSError as error:
                 self.skipTest("symlink недоступен: %s" % error)
 
+    def test_manifest_link_outside_set_is_not_written(self):
+        outside = self.root / "manifest-outside"
+        outside.mkdir()
+        refusal = self.root / "manifest-link-refusal"
+        refusal.mkdir()
+        (refusal / "pairs.json").write_text(json.dumps({
+            "case": "matrix/pair", "cases": [],
+            "configuration": {"path": "Configuration"},
+        }), encoding="utf-8")
+        self.make_dir_link(refusal / "manifest.json", outside)
+        code = verify_set.run(
+            args(self.root / "manifest-link-work-1"), refusal,
+            pair_mode=True, configuration_dir=refusal / "Configuration")
+        self.assertEqual(code, 2)
+        self.assertEqual(list(outside.iterdir()), [])
+
+        success = self.root / "manifest-link-success"
+        success.mkdir()
+        self.write_main(success)
+        self.make_dir_link(success / "manifest.json", outside)
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        return_value=main_result()):
+            code = verify_set.run(
+                args(self.root / "manifest-link-work-2"), success,
+                pair_mode=True)
+        self.assertEqual(code, 2)
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_compare_report_link_outside_set_is_not_overwritten(self):
+        outside = self.root / "report-outside"
+        outside.mkdir()
+        target = self.root / "report-link"
+        target.mkdir()
+        self.write_main(target)
+        self.make_dir_link(target / "compare.report.txt", outside)
+        work = self.root / "report-link-work"
+
+        def fake_matrix(ibcmd, designer, set_dir, work_dir, **kwargs):
+            work_dir = Path(work_dir)
+            work_dir.mkdir(parents=True, exist_ok=True)
+            (work_dir / "compare.report.txt").write_text(
+                "report", encoding="utf-8")
+            return main_result()
+
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        side_effect=fake_matrix):
+            code = verify_set.run(
+                args(work), target, pair_mode=True)
+        self.assertEqual(code, 2)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertTrue((work / "compare.report.txt").is_file())
+
     def test_nested_index_replaced_before_configuration_verify_is_refused(self):
         from xgen.verify import pair as pair_verify
 

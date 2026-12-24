@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 from pathlib import Path
 
 SCHEMA = 1
@@ -46,6 +47,52 @@ def write(path, document: dict) -> Path:
     path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8")
     return path
+
+
+def _is_link(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    if is_junction is not None:
+        try:
+            if is_junction():
+                return True
+        except OSError:
+            pass
+    try:
+        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attributes & 0x400)
+
+
+def safe_target(base, path) -> Path:
+    """Проверить, что целевой файл записи физически внутри `base`."""
+    base = Path(base)
+    target = Path(path)
+    base_resolved = base.resolve()
+    parent = target.parent.resolve()
+    if parent != base_resolved and base_resolved not in parent.parents:
+        raise ValueError("цель записи вне набора: %s" % target)
+    if os.path.lexists(str(target)) and _is_link(target):
+        raise ValueError("цель записи является ссылкой: %s" % target)
+    resolved = target.resolve()
+    if resolved != base_resolved and base_resolved not in resolved.parents:
+        raise ValueError("цель записи вне набора: %s" % target)
+    return target
+
+
+def write_within(base, path, document: dict) -> Path:
+    return write(safe_target(base, path), document)
+
+
+def copy_within(base, source, target) -> Path:
+    import shutil
+
+    target = safe_target(base, target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+    return target
 
 
 def read(path) -> dict:

@@ -336,11 +336,6 @@ def pair(args) -> int:
         print("пара не собрана: %s" % error, file=sys.stderr)
         return 2
     try:
-        try:
-            ramdisk.recover_stale_publish(target)
-        except ramdisk.RamDiskError as error:
-            print("пара не собрана: %s" % error, file=sys.stderr)
-            return 2
         return _pair_build(args, target)
     finally:
         lock.__exit__(None, None, None)

@@ -146,6 +146,13 @@ def _main_matrix_error(target, main_inputs, main_files,
     return None
 
 
+def _write_manifest(target, document: dict, evidence=None) -> Path:
+    if evidence is None:
+        from ..proof import manifest as evidence
+    return evidence.write_within(
+        target, Path(target) / "manifest.json", document)
+
+
 def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
                              evidence) -> tuple[Path | None, dict | None, int]:
     """Проверить индекс и привязку Configuration по декларации pairs.json."""
@@ -154,15 +161,15 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
     try:
         pair_document = pair_verify.read_pair_index(target)
     except Exception as error:  # noqa: BLE001 - отказ без пропуска
-        evidence.write(target / "manifest.json",
-                       _refused_pair_manifest(target, error))
+        _write_manifest(target, _refused_pair_manifest(target, error),
+                        evidence)
         print("набор не доказан: %s" % error, file=sys.stderr)
         return None, None, 2
     if pair_document.get("case") == "configuration/pair":
         error = pair_verify.PairVerifyError(
             "пары Configuration проверяются отдельным режимом")
-        evidence.write(target / "manifest.json",
-                       _refused_pair_manifest(target, error))
+        _write_manifest(target, _refused_pair_manifest(target, error),
+                        evidence)
         print("набор не доказан: %s" % error, file=sys.stderr)
         return None, None, 2
     declaration = pair_document.get("configuration")
@@ -173,9 +180,10 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
             pair_index.resolve_within(
                 target, config_root, "configuration.path")
         except pair_index.PairIndexError as error:
-            evidence.write(
-                target / "manifest.json",
-                _refused_configuration_manifest(target, config_root, error))
+            _write_manifest(
+                target,
+                _refused_configuration_manifest(target, config_root, error),
+                evidence)
             print("набор не доказан: %s" % error, file=sys.stderr)
             return None, None, 2
     if configuration_dir is not None:
@@ -183,17 +191,18 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
         if config_root is None:
             error = pair_verify.PairVerifyError(
                 "Configuration передана, но не объявлена в pairs.json")
-            evidence.write(target / "manifest.json",
-                           _refused_pair_manifest(target, error))
+            _write_manifest(target, _refused_pair_manifest(target, error),
+                            evidence)
             print("набор не доказан: %s" % error, file=sys.stderr)
             return None, None, 2
         if passed.resolve() != config_root.resolve():
             error = pair_verify.PairVerifyError(
                 "путь Configuration не совпадает с pairs.json: %s"
                 % config_root)
-            evidence.write(
-                target / "manifest.json",
-                _refused_configuration_manifest(target, config_root, error))
+            _write_manifest(
+                target,
+                _refused_configuration_manifest(target, config_root, error),
+                evidence)
             print("набор не доказан: %s" % error, file=sys.stderr)
             return None, None, 2
     if config_root is not None:
@@ -202,9 +211,10 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
             pair_verify.validate_configuration_declaration(
                 declaration, nested)
         except Exception as error:  # noqa: BLE001 - отказ без пропуска
-            evidence.write(
-                target / "manifest.json",
-                _refused_configuration_manifest(target, config_root, error))
+            _write_manifest(
+                target,
+                _refused_configuration_manifest(target, config_root, error),
+                evidence)
             print("набор не доказан: %s" % error, file=sys.stderr)
             return None, None, 2
     return config_root, declaration, 0
@@ -241,9 +251,8 @@ def run(args, target, *, collection: str | None = None,
             # успехе удаляется: копируем его в набор до очистки.
             report = Path(work) / "compare.report.txt"
             if report.is_file():
-                import shutil
-
-                shutil.copy2(report, target / "compare.report.txt")
+                evidence.copy_within(
+                    target, report, target / "compare.report.txt")
             relative = (_config_relative(target, config_root)
                         if config_root is not None else None)
             main_files = _main_files_snapshot(target, relative)
@@ -313,7 +322,7 @@ def run(args, target, *, collection: str | None = None,
             }
             if configuration is not None:
                 document["configuration"] = configuration
-            evidence.write(target / "manifest.json", document)
+            _write_manifest(target, document, evidence)
             print("доказательство: %s, объектов %d, манифест %s"
                   % (status, result["objects"], target / "manifest.json"))
             proven = status == "platform_proven"
@@ -334,7 +343,7 @@ def run(args, target, *, collection: str | None = None,
                 {"path": path, "size": len(data),
                  "sha256": digest.sha256(data)}
                 for path, data in digest.tree_files(target).items()]
-            evidence.write(target / "manifest.json", document)
+            _write_manifest(target, document, evidence)
             status = document["evidence"]["status"]
             print("доказательство: %s, файлов %d, манифест %s"
                   % (status, len(document.get("files", [])),
@@ -427,7 +436,7 @@ def run_configuration_pairs(args, target) -> int:
             "compare": "compare.json",
             "files": files,
         }
-        evidence.write(target / "manifest.json", document)
+        _write_manifest(target, document, evidence)
         print("доказательство Configuration: %s, пар %d, ошибок %d, "
               "манифест %s"
               % (result["evidence"]["status"], result["objects"],
@@ -435,9 +444,12 @@ def run_configuration_pairs(args, target) -> int:
         proven = result["evidence"]["status"] == "platform_proven"
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         message = str(error)
-        evidence.write(
-            target / "manifest.json",
-            _refused_configuration_pairs_document(target, message))
+        try:
+            _write_manifest(
+                target, _refused_configuration_pairs_document(target, message),
+                evidence)
+        except Exception as write_error:  # noqa: BLE001
+            print("манифест не записан: %s" % write_error, file=sys.stderr)
         print("пары Configuration не доказаны: %s" % message,
               file=sys.stderr)
         print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
