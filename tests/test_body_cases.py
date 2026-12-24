@@ -107,6 +107,20 @@ class FormBodies(unittest.TestCase):
 
 
 class MatrixChildren(unittest.TestCase):
+    def test_additional_indexes_use_minimal_resource_fields(self):
+        found = body_cases.content(
+            Model(["AdditionalIndexes"]), "InformationRegister", "Регистр",
+            "AdditionalIndexes", "filled")
+        text = found["Ext/AdditionalIndexes.xml"]
+        self.assertIn("<Field>Resource1</Field>", text)
+        self.assertNotIn("<Field>Period</Field>", text)
+
+    def test_additional_indexes_fall_back_to_data_fields(self):
+        found = body_cases.content(
+            Model(["AdditionalIndexes"]), "Sequence", "Последовательность",
+            "AdditionalIndexes", "filled")
+        text = found["Ext/AdditionalIndexes.xml"]
+        self.assertIn("<Field>Period</Field>", text)
     def test_information_register_body_has_minimal_resource(self):
         specs = body_cases.matrix_specs(Model(["Help"]), "InformationRegister")
         for spec in specs:

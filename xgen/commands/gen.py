@@ -257,6 +257,46 @@ def build(args) -> int:
     return 0
 
 
+def _attach_configuration_pair(target: Path, model, args, document) -> int:
+    """Добавить корневой блок Configuration в общий `gen pair`."""
+    from ..progress import stage
+    from ..pair import configuration as pair_configuration
+
+    body = getattr(args, "body", None)
+    if body is not None and not pair_configuration.supports(model, body):
+        stale = Path(target) / "Configuration"
+        if stale.exists():
+            import shutil
+
+            shutil.rmtree(stale)
+        return 0
+    payload = [body] if body is not None else None
+    try:
+        with stage("генерация Configuration"):
+            config = pair_configuration.build(
+                Path(target) / "Configuration", model,
+                version=args.version, xml_version=args.xml_version,
+                limit=args.limit, properties=payload,
+                bodies=getattr(args, "bodies", False))
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("пара Configuration не собралась: %s" % error,
+              file=sys.stderr)
+        return 2
+    document["configuration"] = {
+        "path": "Configuration",
+        "objects": config["objects"],
+        "excluded": config["excluded"],
+        "cases": config["cases"],
+    }
+    import json
+
+    with stage("запись pairs.json"):
+        (Path(target) / "pairs.json").write_text(
+            json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+    return 0
+
+
 def pair(args) -> int:
     """Две конфигурации: все выбранные виды, по одной дельте на объект."""
     from ..pair import matrix as pair_matrix
@@ -333,33 +373,9 @@ def pair(args) -> int:
         print("парная матрица не собралась: %s" % error, file=sys.stderr)
         return 2
     if not args.kind or str(args.kind).lower() == "all":
-        from ..pair import configuration as pair_configuration
-
-        payload = ([args.body]
-                   if getattr(args, "body", None) is not None else None)
-        try:
-            with stage("генерация Configuration"):
-                config = pair_configuration.build(
-                    target / "Configuration", model, version=args.version,
-                    xml_version=args.xml_version, limit=args.limit,
-                    properties=payload,
-                    bodies=getattr(args, "bodies", False))
-        except Exception as error:  # noqa: BLE001 - CLI: показать причину
-            print("пара Configuration не собралась: %s" % error,
-                  file=sys.stderr)
-            return 2
-        document["configuration"] = {
-            "path": "Configuration",
-            "objects": config["objects"],
-            "excluded": config["excluded"],
-            "cases": config["cases"],
-        }
-        import json
-
-        with stage("запись pairs.json"):
-            (target / "pairs.json").write_text(
-                json.dumps(document, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8")
+        code = _attach_configuration_pair(target, model, args, document)
+        if code:
+            return code
     print("%s: %d объектов на сторону, исключено %d -> %s"
           % (args.kind or "all", document["objects"],
              len(document["excluded"]),

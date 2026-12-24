@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 from .. import generate, textio, values, versioning
@@ -115,14 +116,25 @@ def _body_case(case_dir, case, objects, model, version, xml_version,
     }
 
 
-def _selected(model, properties):
-    requested = list(properties) if properties is not None \
-        else list(CONFIGURATION_LABELS)
+def _configuration_names(model):
     known_specs = configuration_cases.specs(
         model, limit=1, bodies=False)
     property_names = {spec["property"] for spec in known_specs
                       if spec["property"]}
     body_names = body_cases.properties(model, "Configuration")
+    return known_specs[0], property_names, body_names
+
+
+def supports(model, name: str) -> bool:
+    """Поддерживает ли корень это свойство или корневое тело."""
+    _, property_names, body_names = _configuration_names(model)
+    return name in property_names or name in set(body_names)
+
+
+def _selected(model, properties):
+    base, property_names, body_names = _configuration_names(model)
+    requested = list(properties) if properties is not None \
+        else list(CONFIGURATION_LABELS)
     body_set = set(body_names)
     unknown = [name for name in requested
                if name not in property_names and name not in body_set]
@@ -132,42 +144,31 @@ def _selected(model, properties):
             % ", ".join(unknown))
     property_wanted = {name for name in requested if name in property_names}
     body_selected = [name for name in requested if name in body_set]
-    return known_specs[0], property_wanted, body_selected, body_names
+    return base, property_wanted, body_selected, body_names
 
 
-def build(dst, model, *, version: str | None = None,
-          xml_version: str = "2.20", limit: int | None = None,
-          compatibility: str | None = None,
-          properties: list[str] | None = None,
-          bodies: bool = False) -> dict:
-    root = Path(dst)
-    if root.exists():
-        shutil.rmtree(root)
-    with versioning.use(xml_version), versioning.use_model(model):
-        base, property_wanted, body_selected, body_names = _selected(
-            model, properties)
-        if bodies:
-            for name in body_names:
-                if name not in body_selected:
-                    body_selected.append(name)
-        specs = configuration_cases.specs(
-            model, limit=limit, bodies=False)
-        cases = []
-        for spec in specs[1:]:
-            if spec.get("property") not in property_wanted:
+def _build_document(root: Path, model, *, version: str | None,
+                    xml_version: str, limit: int | None,
+                    compatibility: str | None, base: dict,
+                    property_wanted: set, body_selected: list) -> dict:
+    specs = configuration_cases.specs(
+        model, limit=limit, bodies=False)
+    cases = []
+    for spec in specs[1:]:
+        if spec.get("property") not in property_wanted:
+            continue
+        case_dir = root / spec["name"]
+        cases.append(_property_case(
+            case_dir, spec, model, version, xml_version, compatibility))
+    if body_selected:
+        base_objects = list(base.get("helpers") or [])
+        for case in body_cases.pair_cases(model, "Configuration"):
+            if case["body"]["property"] not in body_selected:
                 continue
-            case_dir = root / spec["name"]
-            cases.append(_property_case(
-                case_dir, spec, model, version, xml_version, compatibility))
-        if body_selected:
-            base_objects = list(base.get("helpers") or [])
-            for case in body_cases.pair_cases(model, "Configuration"):
-                if case["body"]["property"] not in body_selected:
-                    continue
-                case_dir = root / case["name"]
-                cases.append(_body_case(
-                    case_dir, case, base_objects, model, version,
-                    xml_version, compatibility))
+            case_dir = root / case["name"]
+            cases.append(_body_case(
+                case_dir, case, base_objects, model, version,
+                xml_version, compatibility))
     excluded = [item for item in cases if item.get("error")]
     document = {
         "schema_version": 1,
@@ -182,3 +183,32 @@ def build(dst, model, *, version: str | None = None,
         json.dumps(document, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     return document
+
+
+def build(dst, model, *, version: str | None = None,
+          xml_version: str = "2.20", limit: int | None = None,
+          compatibility: str | None = None,
+          properties: list[str] | None = None,
+          bodies: bool = False) -> dict:
+    root = Path(dst)
+    with versioning.use(xml_version), versioning.use_model(model):
+        base, property_wanted, body_selected, body_names = _selected(
+            model, properties)
+        if bodies and not body_selected:
+            body_selected = list(body_names)
+        root.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(
+            prefix=root.name + ".tmp-", dir=str(root.parent)))
+        try:
+            document = _build_document(
+                staging, model, version=version, xml_version=xml_version,
+                limit=limit, compatibility=compatibility, base=base,
+                property_wanted=property_wanted,
+                body_selected=body_selected)
+            if root.exists():
+                shutil.rmtree(root)
+            staging.rename(root)
+            return document
+        except Exception:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise

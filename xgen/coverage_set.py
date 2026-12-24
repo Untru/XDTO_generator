@@ -26,6 +26,7 @@ from xml.sax.saxutils import unescape
 
 from . import paths
 from .bodies import files as body_files
+from .proof import digest
 
 MARKER = re.compile(r"<v8:content>(\{.*?\})</v8:content>", re.S)
 
@@ -110,6 +111,26 @@ def _optional(property_name: str) -> bool:
     return property_name in (body_files.settings().get("optional") or [])
 
 
+def _coverage_report(path: Path) -> bool:
+    """JSON-отчёт `coverage --set`, записанный внутрь набора."""
+    if path.suffix.lower() != ".json":
+        return False
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (isinstance(document, dict)
+            and document.get("mode") == "set"
+            and isinstance(document.get("statuses"), dict)
+            and isinstance(document.get("rows"), list))
+
+
+def _ignored_in_set(set_dir: Path, relative: str) -> bool:
+    path = set_dir / relative
+    return (path.name in ("manifest.json", digest.DUMP_INFO)
+            or _coverage_report(path))
+
+
 def _proof(set_dir: Path) -> dict:
     """Действующий манифест: проверенные хеши и покрытие текущего набора."""
     from .proof import manifest
@@ -119,19 +140,24 @@ def _proof(set_dir: Path) -> dict:
         return {"valid": False, "files": {}, "covers_set": False}
     try:
         document = manifest.read(path)
-        manifest.verify_files(set_dir, document)
+        checked = dict(document)
+        checked["files"] = [
+            item for item in document.get("files", [])
+            if not (isinstance(item, dict) and item.get("path")
+                    and _ignored_in_set(set_dir, str(item["path"])))
+        ]
+        manifest.verify_files(set_dir, checked)
     except (OSError, ValueError, KeyError):
         return {"valid": False, "files": {}, "covers_set": False}
     valid = document.get("evidence", {}).get("status") == "platform_proven"
     files = {
         str(item.get("path")): str(item.get("sha256"))
-        for item in document.get("files", [])
+        for item in checked["files"]
         if isinstance(item, dict) and item.get("path")
     }
     current = {
-        path.relative_to(set_dir).as_posix()
-        for path in set_dir.rglob("*")
-        if path.is_file() and path.name != "manifest.json"
+        relative for relative in digest.tree_paths(set_dir)
+        if not _ignored_in_set(set_dir, relative)
     }
     return {
         "valid": valid,

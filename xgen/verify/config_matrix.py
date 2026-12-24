@@ -59,7 +59,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
             ]
             if properties:
                 entry["status"] = "changed"
-            elif item.get("value") == "empty":
+            elif item.get("value") == "empty" or entry["expected"] == "absent":
                 entry["status"] = "equal"
             elif entry["expected"] == "stored_external":
                 body = (set_dir / item["name"] / "Ext"

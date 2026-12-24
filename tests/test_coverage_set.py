@@ -167,30 +167,77 @@ class SetReport(unittest.TestCase):
         self.assertEqual(row["external"]["ObjectModule"]["status"], "proven")
         self.assertEqual(row["external"]["Interface"]["status"], "generated")
 
-    def test_required_groups_separate_parts_from_alternatives(self):
-        for prop, prefix in (("Logo", "Ext/Logo"),
-                             ("Splash", "Ext/Splash"),
-                             ("MainSectionPicture",
-                              "Ext/MainSectionPicture")):
-            self.assertEqual(
-                coverage_set.PROPERTY_FILES[prop],
-                ((prefix + ".xml", prefix + "/Picture.png"),))
-        self.assertEqual(
-            coverage_set.PROPERTY_FILES["Form"],
-            (("Ext/Form.xml",), ("Ext/Form.bin",)))
+    def test_composite_groups_require_every_part(self):
+        class WithComposite(Model):
+            def properties(self, kind):
+                return [Property("Splash"), Property("MainSectionPicture")]
 
-    def test_alternative_form_format_is_proven_by_present_file(self):
+        items = (("Cat_Splash", "Splash"),
+                 ("Cat_Main", "MainSectionPicture"))
+        for name, prop in items:
+            self.write_object(name, prop, "filled", relative=None)
+            ext = self.catalogs / name / "Ext"
+            ext.mkdir(parents=True)
+            (ext / (prop + ".xml")).write_text(
+                "<Picture/>", encoding="utf-8")
+        document = coverage_set.report(WithComposite(), self.root)
+        row = document["rows"][0]
+        for _, prop in items:
+            self.assertEqual(row["external"][prop]["status"], "incomplete")
+            self.assertEqual(row["external"][prop]["missing"],
+                             ["Ext/%s/Picture.png" % prop])
+        for name, prop in items:
+            target = self.catalogs / name / "Ext" / prop / "Picture.png"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"png")
+        document = coverage_set.report(WithComposite(), self.root)
+        row = document["rows"][0]
+        for _, prop in items:
+            self.assertEqual(row["external"][prop]["status"], "generated")
+            self.assertEqual(row["external"][prop]["missing"], [])
+
+    def test_form_formats_are_each_complete(self):
         class WithForm(Model):
             def properties(self, kind):
                 return [Property("Form")]
 
-        self.write_object("Cat_Form", "Form", "filled",
+        self.write_object("Cat_Xml", "Form", "filled",
+                          relative="Ext/Form.xml")
+        self.write_object("Cat_Bin", "Form", "filled",
                           relative="Ext/Form.bin")
-        self.prove()
         document = coverage_set.report(WithForm(), self.root)
+        item = document["rows"][0]["external"]["Form"]
+        self.assertEqual(item["status"], "generated")
+        self.assertEqual(item["missing"], [])
+
+    def test_report_inside_set_and_dump_info_keep_proven(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        from xgen import cli
+
+        self.write_object("Cat_Proven", "ObjectModule", "filled",
+                          relative="Ext/ObjectModule.bsl")
+        (self.root / "ConfigDumpInfo.xml").write_text(
+            "<ConfigDumpInfo/>", encoding="utf-8")
+        self.prove()
+        report_path = self.root / "coverage.json"
+        output = io.StringIO()
+        with mock.patch("xgen.model.xdto.XDToModel.from_source",
+                        return_value=Model()):
+            with contextlib.redirect_stdout(output):
+                first = cli.main([
+                    "coverage", "--set", str(self.root),
+                    "--json", str(report_path)])
+                second = cli.main([
+                    "coverage", "--set", str(self.root),
+                    "--json", str(report_path)])
+        self.assertEqual((first, second), (0, 0))
+        self.assertTrue(report_path.is_file())
+        document = coverage_set.report(Model(), self.root)
         self.assertTrue(document["proven"])
-        self.assertEqual(
-            document["rows"][0]["external"]["Form"]["status"], "proven")
+        self.assertEqual(document["notes"], [])
 
 
 if __name__ == "__main__":

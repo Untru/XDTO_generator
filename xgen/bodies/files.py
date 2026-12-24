@@ -880,20 +880,12 @@ def _build_additional_indexes(ctx):
 
 
 def _case_additional_indexes(ctx):
-    from ..cases import variants
-
     config = additional_indexes_settings()["owners"].get(ctx["kind"])
     if config is None:
         raise BodyError("нет настроек индексов для %s" % ctx["kind"])
-    children = variants._minimal_children(
-        ctx["kind"], ctx["name"], variants.load_rules())
-    fields = [item["name"] for key in ("attributes", "dimensions",
-                                       "resources")
-              for item in children.get(key) or []
-              if isinstance(item, dict) and item.get("name")]
+    fields = list(ctx["index_fields"] or config["fields"])
     return {"Ext/AdditionalIndexes.xml": additional_indexes_xml(
-        ctx["kind"], ctx["name"], fields or list(config["fields"]),
-        config["name"])}
+        ctx["kind"], ctx["name"], fields, config["name"])}
 
 
 # Продюсер -> (сборка объекта, содержимое кейса состояния).

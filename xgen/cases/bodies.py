@@ -47,6 +47,17 @@ def properties(model, kind: str) -> list[str]:
     return supported
 
 
+def _additional_index_fields(kind: str, name: str) -> list[str]:
+    from . import variants
+
+    children = variants._minimal_children(
+        kind, name, variants.load_rules())
+    return [item["name"] for key in ("attributes", "dimensions",
+                                     "resources")
+            for item in children.get(key) or []
+            if isinstance(item, dict) and item.get("name")]
+
+
 def content(model, kind: str, name: str, prop: str,
             state: str, config_name: str = "Конфигурация") \
         -> dict[str, str | bytes] | None:
@@ -57,10 +68,12 @@ def content(model, kind: str, name: str, prop: str,
         raise BodyCaseError("неизвестное состояние тела: %s" % state)
     if state == "absent":
         return None
+    index_fields = (_additional_index_fields(kind, name)
+                    if prop == "AdditionalIndexes" else None)
     try:
         return body_files.producer_content(
             prop, model=model, kind=kind, name=name, state=state,
-            config_name=config_name, data=data)
+            config_name=config_name, data=data, index_fields=index_fields)
     except body_files.BodyError as error:
         raise BodyCaseError(str(error)) from error
 

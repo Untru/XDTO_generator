@@ -287,7 +287,8 @@ def _body_specs(model, limit: int | None, names: list[str]) -> list[dict]:
                 "overrides": [],
                 "marker": case["marker"],
                 "helpers": list(ALL_HELPERS),
-                "expected": "stored_external",
+                "expected": ("absent" if state == "absent"
+                             else "stored_external"),
                 "root_field": _root_fields().get(prop_name),
                 "root_files": dict(found or {}),
                 "body": {"property": prop_name, "state": state},

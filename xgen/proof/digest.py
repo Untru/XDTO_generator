@@ -17,6 +17,16 @@ def file_sha256(path) -> str:
     return sha256(Path(path).read_bytes())
 
 
+def tree_paths(root, exclude=(DUMP_INFO,)) -> set[str]:
+    """Относительные пути файлов дерева без служебных имён."""
+    root = Path(root)
+    return {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file() and path.name not in exclude
+    }
+
+
 def tree_files(root, exclude=(DUMP_INFO,)) -> dict[str, bytes]:
     """Файлы дерева: относительный путь (posix) -> байты."""
     root = Path(root)

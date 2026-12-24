@@ -55,6 +55,9 @@ class CatalogObject(unittest.TestCase):
                 text = generate.render_object(
                     "PaletteColor", "Тест", xml_version=version)
                 self.assertIn("<Color>#000000</Color>", text)
+                self.assertRegex(
+                    text, r'<MetaDataObject\b[^>]*\bversion="%s"'
+                    % re.escape(version))
 
     def test_object_cli_passes_xml_version(self):
         import contextlib
@@ -69,8 +72,11 @@ class CatalogObject(unittest.TestCase):
             out=None, xml_version="2.21", edge_values=False)
         with contextlib.redirect_stdout(output):
             code = gen.run(args)
+        text = output.getvalue()
         self.assertEqual(code, 0)
-        self.assertIn("<Color>#000000</Color>", output.getvalue())
+        self.assertIn("<Color>#000000</Color>", text)
+        self.assertRegex(
+            text, r'<MetaDataObject\b[^>]*\bversion="2\.21"')
 
 
 class FormCompatibility(unittest.TestCase):

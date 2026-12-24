@@ -172,7 +172,8 @@ class ConfigurationMatrix(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             document = pair_configuration.build(
-                directory, self.model, limit=1, properties=["Logo"])
+                directory, self.model, limit=1, properties=["Logo"],
+                bodies=True)
             self.assertTrue(document["cases"])
             for item in document["cases"]:
                 self.assertEqual(item["property"], "Body.Logo")
@@ -185,6 +186,55 @@ class ConfigurationMatrix(unittest.TestCase):
                     right_bytes = (right.read_bytes()
                                    if right.is_file() else None)
                     self.assertNotEqual(left_bytes, right_bytes)
+            pairs = Path(directory) / "pairs.json"
+            before = pairs.read_bytes()
+            with self.assertRaises(configuration.ConfigurationCaseError):
+                pair_configuration.build(
+                    directory, self.model, limit=1,
+                    properties=["NoSuchBody"])
+            self.assertEqual(pairs.read_bytes(), before)
+            self.assertTrue(
+                (Path(directory) / document["cases"][0]["left"]).is_dir())
+
+    def test_absent_root_bodies_are_equal(self):
+        import json
+        from unittest import mock
+
+        from xgen.verify import config_matrix
+
+        specs = configuration.specs(
+            self.model, limit=1, bodies=True)
+        body_specs = [item for item in specs if item.get("body")]
+        self.assertTrue(body_specs)
+        self.assertTrue(all(item["expected"] == "absent"
+                            for item in body_specs))
+        base = specs[0]
+        case = next(item for item in body_specs
+                    if item["property"] == "Logo")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {"cases": [
+                {"name": base["name"], "property": None},
+                {"name": case["name"], "property": case["property"],
+                 "value": case["described"],
+                 "expected": case["expected"]},
+            ]}
+            (root / "_manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8")
+            empty = {"configuration": {"properties": []}}
+            changed = {"configuration": {"properties": [
+                {"name": "Logo", "state": "changed"}]}}
+            with mock.patch.object(config_matrix.pair, "compare_sides"), \
+                    mock.patch.object(
+                        config_matrix.compare_report, "read_report",
+                        side_effect=[empty, changed]):
+                first = config_matrix.verify_matrix(
+                    Path("ib"), Path("designer"), root, root / "work")
+                second = config_matrix.verify_matrix(
+                    Path("ib"), Path("designer"), root, root / "work")
+        self.assertEqual(first["cases"][0]["status"], "equal")
+        self.assertEqual((first["equal"], first["ignored"]), (1, 0))
+        self.assertEqual(second["cases"][0]["status"], "changed")
 
     def test_cli_forwards_configuration_body_flags(self):
         import contextlib
@@ -238,21 +288,60 @@ class ConfigurationMatrix(unittest.TestCase):
 
         from xgen.commands import gen
 
-        output = io.StringIO()
-        for what in ("matrix", "pair"):
+        for what, body in (("matrix", "NoSuchBody"),
+                           ("pair", "NoSuchBody"),
+                           ("matrix", "ObjectModule"),
+                           ("pair", "ObjectModule")):
+            output = io.StringIO()
             args = SimpleNamespace(
                 what=what, kind="Configuration", name=None,
                 dst=Path("unused"), version="8.3.27.2170",
                 xml_version="2.20", limit=1, compatibility=None,
-                bodies=False, body="NoSuchBody", property=None,
+                bodies=False, body=body, property=None,
                 left=None, right=None, ram=False, verify=False,
                 edge_values=False, out=None)
             with mock.patch.object(gen, "_model", return_value=self.model):
                 with contextlib.redirect_stdout(output), \
                         contextlib.redirect_stderr(output):
                     code = gen.run(args)
-            self.assertEqual(code, 2, what)
-            self.assertIn("NoSuchBody", output.getvalue())
+            self.assertEqual(code, 2, (what, body))
+            self.assertIn(body, output.getvalue())
+
+    def test_cli_all_pair_skips_unsupported_configuration_body(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.commands import gen
+        from xgen.pair import configuration as pair_configuration
+        from xgen.pair import matrix as pair_matrix
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            stale = target / "Configuration"
+            stale.mkdir()
+            (stale / "old.txt").write_text("old", encoding="utf-8")
+            args = SimpleNamespace(
+                what="pair", kind="all", name=None, dst=target,
+                version="8.3.27.2170", xml_version="2.20", limit=1,
+                compatibility=None, bodies=False, body="ObjectModule",
+                property=None, left=None, right=None, ram=False,
+                verify=False, edge_values=False, out=None)
+            document = {"objects": 1, "excluded": [],
+                        "cases": [], "schema_version": 1}
+            with mock.patch.object(gen, "_model", return_value=self.model), \
+                    mock.patch.object(
+                        pair_matrix, "build", return_value=document) as build, \
+                    mock.patch.object(
+                        pair_configuration, "build") as config_build, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = gen.run(args)
+            self.assertEqual(code, 0)
+            self.assertEqual(build.call_args.kwargs["body_property"],
+                             "ObjectModule")
+            config_build.assert_not_called()
+            self.assertFalse(stale.exists())
 
 
 if __name__ == "__main__":
