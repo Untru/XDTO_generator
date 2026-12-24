@@ -57,9 +57,9 @@ class FormCompatibility(unittest.TestCase):
         self.assertNotIn("InterfaceCompatibilityMode", old)
         new = generate.render_object("CommonForm", "Форма",
                                      xml_version="2.21")
-        self.assertIn("<UsingInInterfaceCompatibilityMode>Any"
-                      "</UsingInInterfaceCompatibilityMode>", new)
-        self.assertNotIn("<UseInInterfaceCompatibilityMode", new)
+        self.assertIn("<UseInInterfaceCompatibilityMode>Any"
+                      "</UseInInterfaceCompatibilityMode>", new)
+        self.assertNotIn("<UsingInInterfaceCompatibilityMode", new)
         future = generate.render_object("CommonForm", "Форма",
                                         xml_version="2.22")
         self.assertIn("<UseInInterfaceCompatibilityMode>Any"
@@ -71,8 +71,8 @@ class FormCompatibility(unittest.TestCase):
 
         for version, present, absent in (
                 ("2.20", None, "InterfaceCompatibilityMode"),
-                ("2.21", "UsingInInterfaceCompatibilityMode",
-                 "UseInInterfaceCompatibilityMode"),
+                ("2.21", "UseInInterfaceCompatibilityMode",
+                 "UsingInInterfaceCompatibilityMode"),
                 ("2.22", "UseInInterfaceCompatibilityMode",
                  "UsingInInterfaceCompatibilityMode")):
             with versioning.use(version):
@@ -161,6 +161,22 @@ class Matrix(unittest.TestCase):
         second = generate.matrix(self.Model(), "Catalog", "Cov", limit=1)
         self.assertEqual([text for _, text in first],
                          [text for _, text in second])
+
+    def test_incomplete_form_model_blocks_bodies_not_metadata(self):
+        from xgen import form_model
+
+        Base = self.Model
+
+        class Incomplete(Base):
+            form_model = None
+            form_model_state = "incomplete"
+            form_model_error = "неполная модель: нет вида Table"
+
+        pairs = generate.matrix(Incomplete(), "Role", "Cov", limit=1)
+        self.assertTrue(pairs)
+        with self.assertRaises(form_model.FormModelError):
+            generate.matrix(Incomplete(), "Catalog", "Cov", limit=1,
+                            bodies=True)
 
 
 class Declarations(unittest.TestCase):

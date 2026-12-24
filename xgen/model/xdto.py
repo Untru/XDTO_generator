@@ -28,7 +28,7 @@ import pathlib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from .res import ResBundle
+from .res import ResBundle, ResFormatError
 
 XDTO = "{http://v8.1c.ru/8.1/xdto}"
 MDCLASSES = "http://v8.1c.ru/8.3/MDClasses"
@@ -131,6 +131,9 @@ class XDToModel:
         # Глобальные свойства пакета (не objectType): например,
         # `StandaloneContent` в пакете xcf/extrnprops.
         self.package_properties = package_properties or {}
+        self.form_model = None
+        self.form_model_error = None
+        self.form_model_state = None
 
     @classmethod
     def from_files(cls, paths):
@@ -159,7 +162,23 @@ class XDToModel:
                 raise ModelError("в %s нет ресурса %s" % (path, MODEL_RESOURCE))
             documents.append((str(path), data))
             sources.append("%s!%s" % (path, MODEL_RESOURCE))
-        return cls._parse(documents, sources)
+        model = cls._parse(documents, sources)
+        from .. import form_model
+
+        try:
+            model.form_model = form_model.from_platform_bin(
+                bin_dir, model.enums)
+            model.form_model_state = "platform"
+        except form_model.FormModelError as error:
+            model.form_model = None
+            model.form_model_error = str(error)
+            model.form_model_state = "incomplete"
+        except (OSError, ValueError, ET.ParseError,
+                ResFormatError, NotImplementedError) as error:
+            model.form_model = None
+            model.form_model_error = str(error)
+            model.form_model_state = "fallback"
+        return model
 
     @classmethod
     def from_edt(cls, edt_dir=None, version: str | None = None):

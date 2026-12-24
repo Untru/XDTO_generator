@@ -12,7 +12,7 @@ import json
 import re
 from functools import lru_cache
 
-from .. import paths
+from .. import form_model, paths, versioning
 from ..errors import XgenError
 
 MAX_ID = re.compile(r'id="(-?\d+)"')
@@ -39,6 +39,13 @@ def base(kind: str, name: str, form_kind: str = "object") -> str:
     if not path.is_file():
         raise FormError("нет ассета формы: %s" % path)
     text = path.read_text(encoding="utf-8-sig")
+    if kind == "Catalog" and form_kind == "object":
+        text = re.sub(
+            r"\t<AutoTime>.*?</RepostOnWrite>\n",
+            "\t<UseForFoldersAndItems>Items</UseForFoldersAndItems>\n",
+            text, count=1, flags=re.S)
+        text = re.sub(r"\n\t\t\t<UseAlways>.*?</UseAlways>",
+                      "", text, flags=re.S)
     return text.replace("{{kind}}", kind).replace("{{object.name}}", name)
 
 
@@ -98,34 +105,212 @@ def add_element(text: str, element: str, name: str, data_path: str = "",
     return _insert_before(text, "</ChildItems>", fragment)
 
 
+def _child_line(tag, full_name, element_id, indent="\t\t\t"):
+    """Строка дочернего элемента формы без содержимого."""
+    return '%s<%s name="%s" id="%d"/>' % (indent, tag, full_name, element_id)
+
+
+def _addition_lines(kind, name, first_id, item, item_type, context_menu,
+                    tooltip, parent_id=0, addition_index=0):
+    lines = ["\t\t\t<%s name=\"%s\" id=\"%d\">" % (kind, name, first_id)]
+    if versioning.at_least(versioning.current(), "2.1"):
+        lines.extend([
+            "\t\t\t\t<AdditionSource>",
+            "\t\t\t\t\t<Item>%s</Item>" % item,
+            "\t\t\t\t\t<Type>%s</Type>" % item_type,
+            "\t\t\t\t</AdditionSource>",
+        ])
+    else:
+        lines.extend([
+            "\t\t\t\t<Source>",
+            "\t\t\t\t\t<lf:elementId>%d</lf:elementId>" % parent_id,
+            "\t\t\t\t\t<lf:additionId>%d</lf:additionId>" % addition_index,
+            "\t\t\t\t</Source>",
+        ])
+    lines.append(_child_line("ContextMenu", context_menu, first_id + 1,
+                             "\t\t\t\t"))
+    lines.append(_child_line("ExtendedTooltip", tooltip, first_id + 2,
+                             "\t\t\t\t"))
+    lines.append("\t\t\t</%s>" % kind)
+    return lines, first_id + 3
+
+
+def _model_rank(order, element_kind, tag, serialization):
+    rank = order.get(tag, 10 ** 6)
+    rules = (serialization.get("order") or {}).get(element_kind) or {}
+    fixed = rules.get("fixed") or {}
+    if tag in fixed:
+        return fixed[tag]
+    for rule in rules.get("anchored") or []:
+        if tag not in rule.get("tags", []):
+            continue
+        anchor = rule["anchor"]
+        anchor_rank = fixed.get(anchor, order.get(anchor, 10 ** 6))
+        extra = rank if rule.get("add_order_rank") else 0
+        return anchor_rank + rule.get("offset", 0) + extra
+    return rank
+
+
+def _model_value_line(prop, value_xml):
+    if value_xml is None:
+        return "\t\t\t<%s/>" % prop
+    if "<" not in value_xml:
+        return "\t\t\t<%s>%s</%s>" % (prop, value_xml, prop)
+    from ..xmlwrite import inner_lines
+
+    body = "".join("\n\t\t\t\t" + part for part in inner_lines(value_xml))
+    return "\t\t\t<%s>%s\n\t\t\t</%s>" % (prop, body, prop)
+
+
+def _rule_matches(rule, element_kind, prop, value_xml, props, data_path):
+    if "element" in rule and rule["element"] != element_kind:
+        return False
+    if ("element_suffix" in rule
+            and not element_kind.endswith(rule["element_suffix"])):
+        return False
+    if "unless_prop" in rule and prop == rule["unless_prop"]:
+        return False
+    if "prop" in rule and prop != rule["prop"]:
+        return False
+    if "value" in rule and value_xml != rule["value"]:
+        return False
+    if "value_not" in rule and value_xml in rule["value_not"]:
+        return False
+    if "has_property" in rule and rule["has_property"] not in props:
+        return False
+    if rule.get("require_data_path") and not data_path:
+        return False
+    for condition in rule.get("not_when") or []:
+        if (prop == condition.get("prop")
+                and value_xml == condition.get("value")):
+            return False
+    current = versioning.current()
+    if "before" in rule and versioning.at_least(current, rule["before"]):
+        return False
+    if "since" in rule and not versioning.at_least(current, rule["since"]):
+        return False
+    return True
+
+
+def _model_property_lines(element_kind, props, order, prop, value_xml,
+                          data_path, serialization):
+    regular = []
+
+    def add(tag, line):
+        rank = _model_rank(order, element_kind, tag, serialization)
+        regular.append((rank, len(regular), line))
+
+    for rule in serialization.get("property_rules") or []:
+        if not _rule_matches(rule, element_kind, prop, value_xml,
+                             props, data_path):
+            continue
+        for item in rule.get("add") or []:
+            xml = item["xml"].replace("{data_path}", data_path)
+            add(item["tag"], "\t\t\t" + xml)
+    if prop and value_xml != "":
+        line = _model_value_line(prop, value_xml)
+        count = next((rule.get("count", 1)
+                      for rule in serialization.get("property_repeat") or []
+                      if _rule_matches(rule, element_kind, prop, value_xml,
+                                       props, data_path)), 1)
+        for _ in range(count):
+            add(prop, line)
+    regular.sort()
+    return [line for _, _, line in regular]
+
+
+def _model_addition_children(element_kind, name, first, next_id, additions):
+    lines = []
+    for spec in additions.get(element_kind, []):
+        suffix = spec["suffix"]
+        block, next_id = _addition_lines(
+            spec["kind"], name + suffix, next_id, name, spec["item"],
+            name + suffix + "КонтекстноеМеню",
+            name + suffix + "РасширеннаяПодсказка",
+            parent_id=first, addition_index=spec["index"])
+        lines.extend(block)
+    return lines, next_id
+
+
+def _model_child_lines(element_kind, name, first, next_id, serialization):
+    lines = []
+
+    def tooltip():
+        nonlocal next_id
+        lines.append(_child_line("ExtendedTooltip",
+                                 name + "РасширеннаяПодсказка", next_id))
+        next_id += 1
+
+    if element_kind in serialization["no_children"]:
+        return lines, next_id
+    if element_kind in serialization["tooltip_only"]:
+        tooltip()
+        return lines, next_id
+    lines.append(_child_line("ContextMenu", name + "КонтекстноеМеню",
+                             next_id))
+    next_id += 1
+    if element_kind in serialization.get("auto_command_bar", []):
+        lines.append(_child_line("AutoCommandBar", name + "КоманднаяПанель",
+                                 next_id))
+        next_id += 1
+    tooltip()
+    additions, next_id = _model_addition_children(
+        element_kind, name, first, next_id, serialization.get("additions") or {})
+    lines.extend(additions)
+    return lines, next_id
+
+
+def _model_fragment(element_kind, name, first, lines):
+    head = "\t\t<%(kind)s name=\"%(name)s\" id=\"%(id)d\"" % {
+        "kind": element_kind, "name": name, "id": first}
+    if lines:
+        return head + ">\n%s\n\t\t</%s>\n" % ("\n".join(lines), element_kind)
+    return head + "/>\n"
+
+
+def _insert_child_before_closing(text, tag, fragment):
+    anchor = "</%s>" % tag
+    index = text.find(anchor)
+    if index < 0:
+        raise FormError("в форме нет %s" % anchor)
+    line_start = text.rfind("\n", 0, index) + 1
+    prefix = text[line_start:index]
+    if prefix.strip():
+        insert_at, closing_prefix, indent = index, "", ""
+    else:
+        insert_at, closing_prefix, indent = line_start, prefix, prefix
+    desired = indent + "\t"
+    base = re.match(r"[ \t]*", fragment).group(0)
+    if base != desired:
+        fragment = "".join(
+            (desired + line[len(base):] if line.startswith(base) else line)
+            for line in fragment.splitlines(keepends=True))
+    return text[:insert_at] + fragment + closing_prefix + text[index:]
+
+
+def _insert_model_fragment(text, fragment):
+    if "<ChildItems>" not in text:
+        text = _insert_child_before_closing(
+            text, "Form", "\t<ChildItems>\n\t</ChildItems>\n")
+    return _insert_child_before_closing(text, "ChildItems", fragment)
+
+
 def add_model_element(text: str, element_kind: str, name: str,
                       prop: str | None = None, value_xml: str = "",
                       data_path: str = "Объект") -> str:
-    """Элемент любого вида из XSD-модели, с одним явным свойством.
-
-    Свойство ставится сразу после `DataPath` (порядок XSD), без
-    `ContextMenu`/`ExtendedTooltip`: их платформа добавит сама.
-    """
-    from .. import form_model
-
+    """Элемент любого вида из XSD-модели, с одним явным свойством."""
     first = max_id(text) + 1
-    props = {item["name"] for item in form_model.properties(element_kind)}
-    body = ""
-    if "DataPath" in props and data_path:
-        body += "\n\t\t\t<DataPath>%s</DataPath>" % data_path
-    if prop:
-        if value_xml is None:
-            body += "\n\t\t\t<%s/>" % prop
-        else:
-            body += "\n\t\t\t<%s>%s</%s>" % (prop, value_xml, prop)
-    fragment = ('\t<%(kind)s name="%(name)s" id="%(id)d">%(body)s\n'
-                "\t</%(kind)s>\n" % {
-                    "kind": element_kind, "name": name, "id": first,
-                    "body": body})
-    if "<ChildItems>" not in text:
-        text = _insert_before(text, "</Form>",
-                              "\t<ChildItems>\n\t</ChildItems>\n")
-    return _insert_before(text, "</ChildItems>", fragment)
+    model_props = form_model.properties(element_kind)
+    props = {item["name"] for item in model_props}
+    order = {item["name"]: index for index, item in enumerate(model_props)}
+    serialization = form_model.profile()["serialization"]
+    lines = _model_property_lines(
+        element_kind, props, order, prop, value_xml, data_path, serialization)
+    children, _ = _model_child_lines(element_kind, name, first, first + 1,
+                                     serialization)
+    lines.extend(children)
+    fragment = _model_fragment(element_kind, name, first, lines)
+    return _insert_model_fragment(text, fragment)
 
 
 def build(kind: str, name: str, *, attributes=(), commands=(), parameters=(),

@@ -4,10 +4,12 @@
 		<Properties>
 			<Name>{{commonForm.name}}</Name>
 			<Synonym>
+				{{#each commonForm.synonym}}
 				<v8:item>
-					<v8:lang>ru</v8:lang>
-					<v8:content>Форма</v8:content>
+					<v8:lang>{{this.lang}}</v8:lang>
+					<v8:content>{{this.content}}</v8:content>
 				</v8:item>
+				{{/each}}
 			</Synonym>
 			<Comment/>
 			<FormType>{{commonForm.formType}}</FormType>

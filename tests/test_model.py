@@ -84,6 +84,48 @@ class ResFormat(unittest.TestCase):
         with self.assertRaises(res.ResFormatError):
             res.ResBundle(b"\x20\x00\x00\x00" + b"\x00" * 28, "magic")
 
+    def test_optional_form_model_errors_keep_fallback(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from xgen import form_model
+
+        class FakeBundle:
+            def __init__(self, data, source):
+                pass
+
+            def find_binary(self, resource):
+                return MODEL
+
+        with tempfile.TemporaryDirectory() as directory:
+            for name in xdto.PLATFORM_MODELS:
+                Path(directory, name + ".res").write_bytes(b"x")
+            with mock.patch.object(xdto, "ResBundle", FakeBundle), \
+                    mock.patch.object(
+                        form_model, "from_platform_bin",
+                        side_effect=form_model.FormModelError("partial")):
+                model = xdto.XDToModel.from_platform_bin(directory)
+            self.assertIsNone(model.form_model)
+            self.assertEqual(model.form_model_error, "partial")
+            self.assertEqual(model.form_model_state, "incomplete")
+            self.assertIn("Document", model.kinds)
+            from xgen import versioning
+
+            with versioning.use_model(model):
+                with self.assertRaises(form_model.FormModelError):
+                    form_model.require_complete()
+            for error in (res.ResFormatError("bad res"),
+                          NotImplementedError("pool")):
+                with mock.patch.object(xdto, "ResBundle", FakeBundle), \
+                        mock.patch.object(
+                            form_model, "from_platform_bin",
+                            side_effect=error):
+                    model = xdto.XDToModel.from_platform_bin(directory)
+                self.assertIsNone(model.form_model)
+                self.assertEqual(model.form_model_error, str(error))
+                self.assertEqual(model.form_model_state, "fallback")
+
 
 @unittest.skipUnless(platform.candidates(), "платформа 1С не установлена")
 class RealPlatform(unittest.TestCase):

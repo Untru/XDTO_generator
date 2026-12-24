@@ -1,5 +1,6 @@
 """Кейсы внешних тел: состояния, пары, отсутствие тел по умолчанию."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,6 +51,74 @@ class MatrixSpecs(unittest.TestCase):
     def test_names_are_unique(self):
         specs = body_cases.matrix_specs(Model(), "Catalog")
         self.assertEqual(len({spec["name"] for spec in specs}), len(specs))
+
+
+class FormBodies(unittest.TestCase):
+    def test_common_forms_cover_ordinary_and_managed(self):
+        specs = body_cases.matrix_specs(Model(["Form"]), "CommonForm")
+        by_state = {spec["body"]["state"]: spec for spec in specs}
+        self.assertEqual(set(by_state), {"absent", "ordinary", "managed"})
+        self.assertNotIn("extra_files", by_state["absent"])
+        self.assertIn("Ext/Form.bin", by_state["ordinary"]["extra_files"])
+        self.assertIn("Ext/Form.xml", by_state["managed"]["extra_files"])
+        self.assertEqual(
+            [item["value"]["inner"]
+             for item in by_state["ordinary"]["overrides"]], ["Ordinary"])
+        self.assertEqual(
+            [item["value"]["inner"]
+             for item in by_state["managed"]["overrides"]], ["Managed"])
+
+    def test_common_form_markers_are_recognized_in_xml(self):
+        from xgen import coverage_set, generate
+
+        specs = body_cases.matrix_specs(Model(["Form"]), "CommonForm")
+        by_state = {spec["body"]["state"]: spec for spec in specs}
+        for state, expected_file in (("managed", "Ext/Form.xml"),
+                                     ("ordinary", "Ext/Form.bin")):
+            spec = by_state[state]
+            marker = json.loads(spec["marker"])
+            self.assertEqual(marker["role"], "body")
+            self.assertEqual(marker["property"], "Body.Form")
+            self.assertEqual(marker["value"], state)
+            text = generate.render_object(
+                "CommonForm", spec["name"], uuid=spec["uuid"],
+                synonym=[{"lang": "ru", "content": spec["marker"]}],
+                marker=spec["marker"], children=spec.get("children"))
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                collection = root / "CommonForms"
+                collection.mkdir()
+                (collection / (spec["name"] + ".xml")).write_text(
+                    text, encoding="utf-8")
+                for relative, body in (
+                        spec.get("extra_files") or {}).items():
+                    target = collection / spec["name"] / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    if isinstance(body, bytes):
+                        target.write_bytes(body)
+                    else:
+                        target.write_text(body, encoding="utf-8")
+                self.assertTrue(
+                    (collection / spec["name"] / expected_file).is_file())
+                facts = coverage_set.scan(root)
+            self.assertIn(state,
+                          facts["cases"][("CommonForm", "Form")])
+            self.assertIn(("CommonForm", "Form"), facts["files"])
+
+
+class MatrixChildren(unittest.TestCase):
+    def test_information_register_body_has_minimal_resource(self):
+        specs = body_cases.matrix_specs(Model(["Help"]), "InformationRegister")
+        for spec in specs:
+            self.assertIn("resources", spec["children"] or {})
+
+    def test_rights_body_uses_matrix_configuration_name(self):
+        specs = body_cases.matrix_specs(
+            Model(["Rights"]), "Role", config_name="Матрица")
+        filled = next(spec for spec in specs
+                      if spec["body"]["state"] == "filled")
+        self.assertIn("Configuration.Матрица",
+                      filled["extra_files"]["Ext/Rights.xml"])
 
 
 class PairCases(unittest.TestCase):

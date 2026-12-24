@@ -226,7 +226,8 @@ def has_template(kind: str) -> bool:
 def matrix(model, kind: str, base_name: str, limit: int | None = None,
            rules: dict | None = None, bodies: bool = False,
            xml_version: str = "2.20",
-           excluded: list | None = None) -> list[tuple[dict, str]]:
+           excluded: list | None = None,
+           config_name: str = "Конфигурация") -> list[tuple[dict, str]]:
     """Матрица вида или пустой список, если для вида нет шаблона.
 
     Пропуск диагностируется в `excluded`, а не падением: новая платформа
@@ -238,12 +239,20 @@ def matrix(model, kind: str, base_name: str, limit: int | None = None,
                              "reason": "нет шаблона вида"})
         return []
     with versioning.use(xml_version), versioning.use_model(model):
-        return _matrix(model, kind, base_name, limit, rules, bodies)
+        result = _matrix(model, kind, base_name, limit, rules, bodies,
+                         config_name=config_name)
+        if bodies or any(spec_writes_form_or_body(spec)
+                         for spec, _ in result):
+            from . import form_model
+
+            form_model.require_complete()
+        return result
 
 
 def _matrix(model, kind: str, base_name: str, limit: int | None = None,
             rules: dict | None = None,
-            bodies: bool = False) -> list[tuple[dict, str]]:
+            bodies: bool = False,
+            config_name: str = "Конфигурация") -> list[tuple[dict, str]]:
     """Матрица: база + по варианту на значение свойства. Возвращает (спека, XML).
 
     `bodies=True` добавляет отдельные объекты-кейсы тел (`Ext/*`): тело
@@ -303,11 +312,20 @@ def _matrix(model, kind: str, base_name: str, limit: int | None = None,
     if bodies:
         from .cases import bodies as body_cases
 
-        for spec in body_cases.matrix_specs(model, kind, base_name):
+        for spec in body_cases.matrix_specs(model, kind, base_name,
+                                             config_name=config_name):
             text = render_object(
                 kind, spec["name"], uuid=spec["uuid"],
                 synonym=[{"lang": "ru", "content": spec["marker"]}],
-                marker=spec["marker"])
+                marker=spec["marker"], children=spec.get("children"))
+            if spec.get("overrides"):
+                from . import values
+
+                normalized = [
+                    item if isinstance(item, dict)
+                    else {"property": item[0], "value": item[1]}
+                    for item in spec["overrides"]]
+                text = values.apply_overrides(text, normalized)
             result.append((spec, text))
     return result
 
@@ -444,6 +462,31 @@ def collection_of(kind: str) -> str:
     return descriptor(kind)["collection"]
 
 
+def spec_writes_form_or_body(spec: dict) -> bool:
+    """Спецификация матрицы создаёт файл формы или внешнего тела."""
+    return bool(spec.get("form_name") or spec.get("extra_files"))
+
+
+def object_writes_bodies(model, kind: str, *, external: bool = False,
+                         extra_files: dict | None = None,
+                         children: dict | None = None) -> bool:
+    """Сборка объекта создаст файл формы или внешнего тела."""
+    if extra_files or (children or {}).get("forms"):
+        return True
+    if not external:
+        return False
+    from .bodies import files as body_files
+
+    return bool(body_files.external_properties(model, kind))
+
+
+def _require_complete_form_model(model):
+    from . import form_model
+
+    with versioning.use_model(model):
+        form_model.require_complete()
+
+
 def build_object(kind: str, name: str, dst, model=None, version: str | None = None,
                  uuid: str | None = None, synonym: list | None = None,
                  marker: str | None = None, children: dict | None = None,
@@ -477,6 +520,8 @@ def _build_object(kind: str, name: str, dst, model=None, version: str | None = N
     if model is None:
         binary = platform.find(version)
         model = xdto.XDToModel.from_platform_bin(binary)
+    if external or extra_files or (children or {}).get("forms"):
+        _require_complete_form_model(model)
     text = render_object(kind, name, uuid=uuid, synonym=synonym, marker=marker,
                          children=children, xml_version=xml_version,
                          model=model)

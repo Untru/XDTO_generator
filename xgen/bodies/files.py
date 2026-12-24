@@ -11,10 +11,11 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
-from .. import paths, textio
+from .. import paths, textio, values, versioning
 from ..errors import XgenError
 
 BODY_ROOT = paths.BODIES
@@ -65,9 +66,36 @@ def help_files(lang: str = "ru") -> dict[str, str]:
     }
 
 
+def _add_implicit_rights(data: dict, rights: list[str]) -> list[str]:
+    """Дописать права, которые платформа формата < 2.20 восстанавливает сама.
+
+    В XML 2.19 платформа считает отсутствующие права из `implicitRights`
+    значениями по умолчанию `true` и возвращает их при выгрузке. Порядок
+    прав — как в `defaultRights`.
+    """
+    implicit = data.get("implicitRights") or {}
+    if not implicit or versioning.at_least(versioning.current(),
+                                           implicit["before"]):
+        return rights
+    order = {name: index
+             for index, name in enumerate(data.get("defaultRights") or [])}
+    for name in implicit["names"]:
+        if name in rights:
+            continue
+        rank = order.get(name, len(order))
+        at = len(rights)
+        for index, existing in enumerate(rights):
+            if order.get(existing, len(order)) > rank:
+                at = index
+                break
+        rights.insert(at, name)
+    return rights
+
+
 def rights_xml(config_name: str, rights: list[str] | None = None) -> str:
     data = settings()
-    rights = list(rights or data["defaultRights"])
+    rights = _add_implicit_rights(
+        data, list(rights or data["defaultRights"]))
     blocks = "".join(data["templates"]["right"].format(name=name)
                      for name in rights)
     return data["templates"]["rights"].format(config=config_name,
@@ -75,11 +103,11 @@ def rights_xml(config_name: str, rights: list[str] | None = None) -> str:
 
 
 def wsdefinition(name: str, state: str = "filled") -> str:
-    text = settings()["templates"]["wsdefinition"].format(name=name)
+    namespace = "urn:metadata_tools"
     if state in ("minimal", "varied"):
-        text = text.replace("urn:metadata_tools",
-                            "urn:metadata_tools:%s" % state)
-    return text
+        namespace += ":" + state
+    return settings()["templates"]["wsdefinition"].format(
+        name=name, namespace=namespace)
 
 
 def package_bytes(namespace: str | None = None,
@@ -98,7 +126,16 @@ STYLE_FILES = {
 def style_xml(state: str = "filled") -> str:
     """Тело стиля: минимальный, заполненный или другой вариант."""
     name = STYLE_FILES.get(state, STYLE_FILES["filled"])
-    return (BODY_ROOT / name).read_text(encoding="utf-8-sig").rstrip("\r\n")
+    text = (BODY_ROOT / name).read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+    if (versioning.at_least(versioning.current(), "2.21")
+            and text.count("<Item ") > 1):
+        found = re.search(
+            r'<Item name="ActivityColor">\s*<Color>([^<]+)</Color>', text)
+        if found:
+            first = values.fragment("style_first_brand", color=found.group(1))
+            text = text.replace("</Style>", first + "</Style>")
+    return text
 
 
 def command_interface_xml(commands: list[str] | None = None) -> str:

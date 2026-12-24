@@ -3,31 +3,49 @@
   "note": "Отличия умолчаний 2.21 от базы 2.20 (снято с выгрузки 8.5.1.1150). Только изменённые виды.",
   "kinds": {
     "Configuration": {
+      "removed": [
+        "InterfaceVersion85ConvertationMode",
+        "ClientApplicationWindowsOpeningVariant",
+        "AuxiliaryDefaultReportForm",
+        "AuxiliaryDefaultReportVariantForm",
+        "AuxiliaryDefaultReportSettingsForm",
+        "AuxiliaryDefaultDynamicListSettingsForm",
+        "AuxiliaryDefaultDataHistoryChangeHistoryForm",
+        "AuxiliaryDefaultDataHistoryVersionDataForm",
+        "AuxiliaryDefaultDataHistoryVersionDifferencesForm",
+        "AuxiliaryDefaultCollaborationSystemUsersChoiceForm"
+      ],
       "properties": {
-        "InterfaceVersion85ConvertationMode": "DontUse",
+        "Version85InterfaceMigrationMode": "DontUse",
         "MainClientApplicationWindowInterfaceVariant": "NavigationLeft",
         "ClientApplicationTheme": "Auto",
-        "ClientApplicationWindowsOpeningVariant": "OpenDataInDialogs",
-        "AuxiliaryDefaultReportForm": "",
-        "AuxiliaryDefaultReportVariantForm": "",
-        "AuxiliaryDefaultReportSettingsForm": "",
-        "AuxiliaryDefaultDynamicListSettingsForm": "",
-        "AuxiliaryDefaultDataHistoryChangeHistoryForm": "",
-        "AuxiliaryDefaultDataHistoryVersionDataForm": "",
-        "AuxiliaryDefaultDataHistoryVersionDifferencesForm": "",
-        "AuxiliaryDefaultCollaborationSystemUsersChoiceForm": "",
+        "ClientApplicationWindowsOpenVariant": "OpenDataInDialogs",
+        "AuxiliaryReportForm": "",
+        "AuxiliaryReportVariantForm": "",
+        "AuxiliaryReportSettingsForm": "",
+        "AuxiliaryDynamicListSettingsForm": "",
+        "AuxiliaryDataHistoryChangeHistoryForm": "",
+        "AuxiliaryDataHistoryVersionDataForm": "",
+        "AuxiliaryDataHistoryVersionDifferencesForm": "",
+        "AuxiliaryCollaborationSystemUsersChoiceForm": "",
         "Caption": "",
         "ShortCaption": ""
       }
     },
     "CommonForm": {
+      "removed": [
+        "UsingInInterfaceCompatibilityMode"
+      ],
       "properties": {
-        "UsingInInterfaceCompatibilityMode": "Any"
+        "UseInInterfaceCompatibilityMode": "Any"
       }
     },
     "Form": {
+      "removed": [
+        "UsingInInterfaceCompatibilityMode"
+      ],
       "properties": {
-        "UsingInInterfaceCompatibilityMode": "Any"
+        "UseInInterfaceCompatibilityMode": "Any"
       }
     },
     "EnumValue": {

@@ -20,6 +20,7 @@
     "choice_parameter_enum": "<app:item name=\"{name}\"><app:value xsi:type=\"xr:DesignTimeRef\">{ref}</app:value></app:item>",
     "choice_parameter_string": "<app:item name=\"{name}\"><app:value xsi:type=\"xs:string\">{value}</app:value></app:item>",
     "choice_parameter_link": "<xr:Link>\n\t<xr:Name>{name}</xr:Name>\n\t<xr:DataPath xsi:type=\"xs:string\">{path}</xr:DataPath>\n\t<xr:ValueChange>{change}</xr:ValueChange>\n</xr:Link>",
-    "type_link": "<xr:DataPath>{path}</xr:DataPath>\n<xr:LinkItem>{item}</xr:LinkItem>"
+    "type_link": "<xr:DataPath>{path}</xr:DataPath>\n<xr:LinkItem>{item}</xr:LinkItem>",
+    "style_first_brand": "\t<Item name=\"FirstBrand\">\n\t\t<Color>{color}</Color>\n\t</Item>\n"
   }
 }

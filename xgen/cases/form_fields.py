@@ -9,12 +9,29 @@ from __future__ import annotations
 
 from xml.sax.saxutils import escape
 
-from .. import form_model, identity
+from .. import form_model, identity, versioning
 from ..bodies import forms
+
+def _skipped_value(kind: str, prop: str, value: str) -> bool:
+    current = versioning.current()
+    rules = form_model.profile().get("cases") or {}
+    for item in rules.get("absent_values") or []:
+        if not versioning.at_least(current, item.get("since")):
+            continue
+        if item.get("property") != prop or str(item.get("value")) != value:
+            continue
+        if item.get("kind") in ("*", kind):
+            return True
+    for item in rules.get("absent_props_legacy") or []:
+        if ((kind, prop) == (item.get("kind"), item.get("property"))
+                and not versioning.at_least(current, item.get("since"))):
+            return True
+    return False
 
 
 def specs(element: str | None = None, limit: int | None = None,
           include_default: bool = False) -> list[dict]:
+    form_model.require_complete()
     kinds = [element] if element else list(form_model.kinds())
     result = []
     for kind_name in kinds:
@@ -38,6 +55,9 @@ def specs(element: str | None = None, limit: int | None = None,
             for value in domain:
                 same = value["described"] == prop.get("default")
                 if same and not include_default:
+                    continue
+                if _skipped_value(kind_name, prop["name"],
+                                  str(value["described"])):
                     continue
                 case = identity.variant(
                     "Form.%s" % kind_name, prop["name"], value["described"],
@@ -69,7 +89,7 @@ def render(kind: str, object_name: str, case: dict,
                   "<ChildItems>\n\t</ChildItems>", text, flags=re.S)
     # `UseAlways/Field` в каркасе — поля документа (RegisterRecords);
     # у других видов их нет.
-    text = re.sub(r"<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
+    text = re.sub(r"\n[ \t]*<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
     value = case.get("value") or {}
     inner = value.get("xml")
     if inner is None and "text" in value:

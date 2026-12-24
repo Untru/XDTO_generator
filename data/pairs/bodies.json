@@ -31,7 +31,8 @@
     "Template": ["absent", "minimal", "filled", "varied"],
     "Schedule": ["absent", "minimal", "filled", "varied"],
     "Content": ["absent", "minimal", "filled", "varied"],
-    "WSDefinition": ["absent", "minimal", "filled", "varied"]
+    "WSDefinition": ["absent", "minimal", "filled", "varied"],
+    "Form": ["absent", "ordinary", "managed"]
   },
   "transitions_by_body": {
     "AdditionalIndexes": [["absent", "filled"]],
@@ -58,7 +59,8 @@
     "Content": [["absent", "minimal"], ["minimal", "filled"],
                 ["filled", "varied"]],
     "WSDefinition": [["absent", "minimal"], ["minimal", "filled"],
-                     ["filled", "varied"]]
+                     ["filled", "varied"]],
+    "Form": []
   },
   "note_body": "пустой Help.xml не является XML: платформа отвергает импорт, поэтому у Help нет состояния empty",
   "equal_reason": "пустой модуль платформа нормализует в отсутствие файла: /CompareCfg не видит разницы",
