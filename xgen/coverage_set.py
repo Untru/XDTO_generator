@@ -112,17 +112,8 @@ def _optional(property_name: str) -> bool:
 
 
 def _coverage_report(path: Path) -> bool:
-    """JSON-отчёт `coverage --set`, записанный внутрь набора."""
-    if path.suffix.lower() != ".json":
-        return False
-    try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    return (isinstance(document, dict)
-            and document.get("mode") == "set"
-            and isinstance(document.get("statuses"), dict)
-            and isinstance(document.get("rows"), list))
+    """Собственный отчёт `coverage --set` независимо от расширения."""
+    return digest.is_coverage_report(path)
 
 
 def _ignored_in_set(set_dir: Path, relative: str) -> bool:

@@ -52,14 +52,39 @@ def read(path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def verify_files(set_dir, document: dict) -> None:
-    """Офлайн-проверка: каждый файл манифеста на месте и не изменён."""
+def collect_files(set_dir, exclude=("manifest.json",)) -> list[dict]:
+    """Файлы набора для `files`: путь, размер, sha256."""
+    from . import digest
+
+    excluded = set(exclude)
+    return [
+        {"path": path, "size": len(data), "sha256": digest.sha256(data)}
+        for path, data in digest.tree_files(set_dir).items()
+        if path not in excluded
+    ]
+
+
+def _verify_file_records(base: Path, document: dict) -> None:
     from ..proof.digest import file_sha256
 
-    set_dir = Path(set_dir)
     for item in document.get("files", []):
-        path = set_dir / item["path"]
+        relative = Path(str(item["path"]))
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("недопустимый путь файла: %s" % item["path"])
+        path = base / relative
         if not path.is_file():
             raise ValueError("нет файла: %s" % item["path"])
         if file_sha256(path) != item["sha256"]:
             raise ValueError("изменён файл: %s" % item["path"])
+
+
+def verify_files(set_dir, document: dict) -> None:
+    """Офлайн-проверка: файлы манифеста и вложенного `configuration`."""
+    set_dir = Path(set_dir)
+    _verify_file_records(set_dir, document)
+    configuration = document.get("configuration")
+    if isinstance(configuration, dict) and configuration.get("files"):
+        relative = Path(str(configuration.get("path") or "Configuration"))
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("недопустимый путь configuration: %s" % relative)
+        _verify_file_records(set_dir / relative, configuration)

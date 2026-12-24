@@ -239,6 +239,81 @@ class SetReport(unittest.TestCase):
         self.assertTrue(document["proven"])
         self.assertEqual(document["notes"], [])
 
+    def test_report_without_extension_can_be_rewritten(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        from xgen import cli
+
+        self.write_object("Cat_Proven", "ObjectModule", "filled",
+                          relative="Ext/ObjectModule.bsl")
+        self.prove()
+        report_path = self.root / "coverage"
+        output = io.StringIO()
+        with mock.patch("xgen.model.xdto.XDToModel.from_source",
+                        return_value=Model()):
+            with contextlib.redirect_stdout(output):
+                first = cli.main([
+                    "coverage", "--set", str(self.root),
+                    "--json", str(report_path)])
+                second = cli.main([
+                    "coverage", "--set", str(self.root),
+                    "--json", str(report_path)])
+        self.assertEqual((first, second), (0, 0))
+        self.assertTrue(report_path.is_file())
+        document = coverage_set.report(Model(), self.root)
+        self.assertTrue(document["proven"])
+        self.assertEqual(document["notes"], [])
+
+    def test_reverify_excludes_report_and_allows_report_update(self):
+        import contextlib
+        import io
+        import tempfile
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen import cli, coverage
+        from xgen.commands import verify_set
+        from xgen.proof import manifest as proof_manifest
+
+        self.write_object("Cat_Proven", "ObjectModule", "filled",
+                          relative="Ext/ObjectModule.bsl")
+        report_path = self.root / "coverage.json"
+        coverage.write(coverage_set.report(Model(), self.root), report_path)
+        document = proof_manifest.build(
+            "set", "Catalogs", platform_version="8.3.27.2214",
+            xml_version="2.20", ibcmd_sha256="x", inputs_sha256="y",
+            files=[], cf=None, variants=[], status="platform_proven")
+        with tempfile.TemporaryDirectory() as directory:
+            args = SimpleNamespace(
+                version="8.3.27.2214", xml_version="2.20",
+                work=Path(directory) / "work", keep_work=False,
+                ibcmd=Path("ib"), designer=Path("designer"))
+            with mock.patch("xgen.verify.round_trip.round_trip",
+                            return_value=document):
+                with contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    code = verify_set.run(args, self.root,
+                                          collection="Catalogs")
+        self.assertEqual(code, 0)
+        stored = proof_manifest.read(self.root / "manifest.json")
+        paths = {item["path"] for item in stored["files"]}
+        self.assertNotIn("coverage.json", paths)
+        self.assertIn("Catalogs/Cat_Proven.xml", paths)
+        proof_manifest.verify_files(self.root, stored)
+        output = io.StringIO()
+        with mock.patch("xgen.model.xdto.XDToModel.from_source",
+                        return_value=Model()):
+            with contextlib.redirect_stdout(output):
+                code = cli.main([
+                    "coverage", "--set", str(self.root),
+                    "--json", str(report_path)])
+        self.assertEqual(code, 0)
+        report = coverage_set.report(Model(), self.root)
+        self.assertTrue(report["proven"])
+        self.assertEqual(report["notes"], [])
+
     def test_report_cannot_overwrite_tracked_file(self):
         import contextlib
         import io

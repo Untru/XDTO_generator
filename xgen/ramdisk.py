@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -186,13 +187,81 @@ def _remove_path(path: Path) -> None:
         path.unlink()
 
 
-def publish(staging_dir: Path, final: Path) -> list[str]:
-    """Скопировать в `final` только финальные артефакты и корневые пары.
+def _move_path(source: Path, target: Path) -> None:
+    shutil.move(str(source), str(target))
 
-    Публикуем только доказанный набор: без `manifest.json` со статусом
-    `platform_proven` в `final` не попадает ничего. Все пути, на которые
-    ссылается `pairs.json`, проверяются до изменения `final`; каталоги
-    заменяются целиком, чтобы не смешивать новый индекс со старыми кейсами.
+
+def _ordered_names(names: list[str]) -> list[str]:
+    tail = [name for name in ("pairs.json", "manifest.json")
+            if name in names]
+    return [name for name in names if name not in tail] + tail
+
+
+def _prepare_publish(staging_dir: Path, names: list[str], final: Path):
+    work = Path(tempfile.mkdtemp(
+        prefix=final.name + ".publish-", dir=str(final.parent)))
+    prepared = work / "new"
+    backup = work / "backup"
+    prepared.mkdir()
+    backup.mkdir()
+    try:
+        for name in names:
+            source = staging_dir / name
+            target = prepared / name
+            if source.is_dir():
+                shutil.copytree(source, target)
+            elif source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+    except Exception as error:  # noqa: BLE001
+        shutil.rmtree(work, ignore_errors=True)
+        raise RamDiskError(
+            "подготовка публикации не удалась: %s" % error) from error
+    return work, prepared, backup
+
+
+def _install_published(prepared: Path, backup: Path, final: Path,
+                       names: list[str]) -> list[str]:
+    existed = final.exists()
+    final.mkdir(parents=True, exist_ok=True)
+    installed, backed, copied = [], [], []
+    try:
+        for name in names:
+            source = prepared / name
+            if not source.exists():
+                continue
+            target = final / name
+            if target.exists():
+                saved = backup / name
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                _move_path(target, saved)
+                backed.append(name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _move_path(source, target)
+            installed.append(name)
+            copied.append(name)
+    except Exception as error:  # noqa: BLE001
+        for name in reversed(installed):
+            target = final / name
+            if target.exists():
+                _remove_path(target)
+        for name in reversed(backed):
+            saved = backup / name
+            target = final / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if saved.exists():
+                _move_path(saved, target)
+        if not existed and final.exists():
+            shutil.rmtree(final, ignore_errors=True)
+        raise RamDiskError("публикация не удалась: %s" % error) from error
+    return copied
+
+
+def publish(staging_dir: Path, final: Path) -> list[str]:
+    """Атомарно опубликовать доказанный набор и корневые пары.
+
+    Сначала полный набор готовится рядом с `final`; затем каталоги и файлы
+    заменяются с backup/rollback, а `pairs.json` и `manifest.json` — последними.
     """
     import json
 
@@ -211,20 +280,12 @@ def publish(staging_dir: Path, final: Path) -> list[str]:
         if not (staging_dir / name).exists():
             raise RamDiskError(
                 "индекс ссылается на отсутствующий путь: %s" % name)
+    names = _ordered_names(
+        [name for name in names if (staging_dir / name).exists()])
     final = Path(final)
-    final.mkdir(parents=True, exist_ok=True)
-    copied = []
-    for name in names:
-        source = staging_dir / name
-        target = final / name
-        if source.is_dir():
-            if target.exists():
-                _remove_path(target)
-            shutil.copytree(source, target)
-            copied.append(name)
-        elif source.is_file():
-            if target.exists():
-                _remove_path(target)
-            shutil.copy2(source, target)
-            copied.append(name)
-    return copied
+    final.parent.mkdir(parents=True, exist_ok=True)
+    work, prepared, backup = _prepare_publish(staging_dir, names, final)
+    try:
+        return _install_published(prepared, backup, final, names)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

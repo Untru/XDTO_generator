@@ -307,7 +307,7 @@ class ConfigurationMatrix(unittest.TestCase):
             self.assertEqual(code, 2, (what, body))
             self.assertIn(body, output.getvalue())
 
-    def test_cli_all_pair_skips_unsupported_configuration_body(self):
+    def test_cli_all_pair_builds_default_configuration_for_unsupported_body(self):
         import contextlib
         import io
         from types import SimpleNamespace
@@ -334,17 +334,99 @@ class ConfigurationMatrix(unittest.TestCase):
                     mock.patch.object(
                         pair_matrix, "build", return_value=document) as build, \
                     mock.patch.object(
-                        pair_configuration, "build") as config_build, \
+                        pair_configuration, "build",
+                        return_value={"objects": 1, "excluded": [],
+                                      "cases": []}) as config_build, \
                     contextlib.redirect_stdout(io.StringIO()):
                 code = gen.run(args)
             self.assertEqual(code, 0)
             self.assertEqual(build.call_args.kwargs["body_property"],
                              "ObjectModule")
-            config_build.assert_not_called()
-            self.assertFalse(stale.exists())
+            config_build.assert_called_once()
+            self.assertIsNone(config_build.call_args.kwargs["properties"])
+            self.assertTrue(stale.exists())
+
+    def test_cli_all_pair_unsupported_body_gets_standard_root_pairs(self):
+        import contextlib
+        import io
+        import json
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.commands import gen
+        from xgen.pair import matrix as pair_matrix
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            args = SimpleNamespace(
+                what="pair", kind="all", name=None, dst=target,
+                version="8.3.27.2170", xml_version="2.20", limit=None,
+                compatibility=None, bodies=False, body="ObjectModule",
+                property=None, left=None, right=None, ram=False,
+                verify=False, edge_values=False, out=None)
+            document = {"objects": 1, "excluded": [],
+                        "cases": [], "schema_version": 1}
+            with mock.patch.object(gen, "_model", return_value=self.model), \
+                    mock.patch.object(
+                        pair_matrix, "build", return_value=document), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = gen.run(args)
+            self.assertEqual(code, 0)
+            index = json.loads(
+                (target / "pairs.json").read_text(encoding="utf-8"))
+            self.assertEqual(index["configuration"]["path"], "Configuration")
+            root = json.loads(
+                (target / "Configuration" / "pairs.json").read_text(
+                    encoding="utf-8"))
+            self.assertEqual(root["case"], "configuration/pair")
+            valid = [item for item in root["cases"]
+                     if "error" not in item]
+            self.assertTrue(valid)
+            properties = {item["property"] for item in root["cases"]}
+            self.assertIn("AllowedIncomingShareRequestTypes", properties)
+            self.assertTrue(any(
+                (target / "Configuration" / item["left"]).is_dir()
+                for item in valid))
+
+    def test_cli_all_pair_attach_failure_keeps_configuration(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.commands import gen
+        from xgen.pair import configuration as pair_configuration
+        from xgen.pair import matrix as pair_matrix
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            stale = target / "Configuration"
+            stale.mkdir()
+            marker = stale / "old.txt"
+            marker.write_text("old", encoding="utf-8")
+            args = SimpleNamespace(
+                what="pair", kind="all", name=None, dst=target,
+                version="8.3.27.2170", xml_version="2.20", limit=1,
+                compatibility=None, bodies=False, body="ObjectModule",
+                property=None, left=None, right=None, ram=False,
+                verify=False, edge_values=False, out=None)
+            document = {"objects": 1, "excluded": [],
+                        "cases": [], "schema_version": 1}
+            with mock.patch.object(gen, "_model", return_value=self.model), \
+                    mock.patch.object(
+                        pair_matrix, "build", return_value=document), \
+                    mock.patch.object(
+                        pair_configuration, "build",
+                        side_effect=RuntimeError("сборка упала")), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                code = gen.run(args)
+            self.assertEqual(code, 2)
+            self.assertEqual(marker.read_text(encoding="utf-8"), "old")
 
     def test_minimal_root_body_files_are_checked_in_verify_matrix(self):
         import json
+        import shutil
         from unittest import mock
 
         from xgen.verify import config_matrix
@@ -362,6 +444,12 @@ class ConfigurationMatrix(unittest.TestCase):
             if item["property"] == "Content"
             and item["described"] == "filled")
         cases.append(content)
+
+        def compare_sides(ibcmd, designer, left, right, case_work, **kwargs):
+            platform = Path(case_work) / "right_platform"
+            platform.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(right, platform, dirs_exist_ok=True)
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest = {"cases": [{
@@ -383,7 +471,8 @@ class ConfigurationMatrix(unittest.TestCase):
             (root / "_manifest.json").write_text(
                 json.dumps(manifest), encoding="utf-8")
             empty = {"configuration": {"properties": []}}
-            with mock.patch.object(config_matrix.pair, "compare_sides"), \
+            with mock.patch.object(config_matrix.pair, "compare_sides",
+                                   side_effect=compare_sides), \
                     mock.patch.object(
                         config_matrix.compare_report, "read_report",
                         return_value=empty):
@@ -401,6 +490,64 @@ class ConfigurationMatrix(unittest.TestCase):
                     Path("ib"), Path("designer"), root, root / "work")
                 self.assertEqual(result["ignored"], 1)
                 self.assertEqual(result["stored_external"], 2)
+
+    def test_lost_or_unexported_root_body_is_not_stored_external(self):
+        import json
+        from unittest import mock
+
+        from xgen.verify import config_matrix
+
+        base = configuration.specs(self.model, limit=1)[0]
+        specs = configuration.specs(
+            self.model, limit=2, bodies=True, body="ParentConfigurations")
+        case = next(item for item in specs
+                    if item.get("body", {}).get("state") == "minimal")
+        root_files = sorted(case["root_files"])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {"cases": [
+                {"name": base["name"], "property": None},
+                {"name": case["name"], "property": case["property"],
+                 "value": case["described"], "expected": case["expected"],
+                 "root_field": case["root_field"], "root_files": root_files},
+            ]}
+            (root / "_manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8")
+            for relative in root_files:
+                target = root / case["name"] / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"body")
+            empty = {"configuration": {"properties": []}}
+
+            def lost_export(ibcmd, designer, left, right, case_work, **kwargs):
+                (Path(case_work) / "right_platform").mkdir(
+                    parents=True, exist_ok=True)
+
+            with mock.patch.object(config_matrix.pair, "compare_sides",
+                                   side_effect=lost_export), \
+                    mock.patch.object(
+                        config_matrix.compare_report, "read_report",
+                        return_value=empty):
+                result = config_matrix.verify_matrix(
+                    Path("ib"), Path("designer"), root, root / "work")
+            self.assertEqual(result["cases"][0]["status"], "ignored")
+            self.assertEqual(result["stored_external"], 0)
+
+            def missing_export(ibcmd, designer, left, right, case_work,
+                               **kwargs):
+                return None
+
+            with mock.patch.object(config_matrix.pair, "compare_sides",
+                                   side_effect=missing_export), \
+                    mock.patch.object(
+                        config_matrix.compare_report, "read_report",
+                        return_value=empty):
+                result = config_matrix.verify_matrix(
+                    Path("ib"), Path("designer"), root,
+                    root / "work-no-export")
+            self.assertEqual(result["cases"][0]["status"], "error")
+            self.assertEqual(result["stored_external"], 0)
+            self.assertEqual(result["errors"], 1)
 
     def test_cli_configuration_pair_verify_runs_root_verifier(self):
         import contextlib

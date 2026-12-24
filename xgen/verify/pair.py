@@ -263,6 +263,22 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
     return result
 
 
+def _platform_normalization(pair_dir: Path):
+    """Сравнить обе стороны с обязательными платформенными выгрузками."""
+    pair_dir = Path(pair_dir)
+    normalization = {}
+    for side in ("left", "right"):
+        platform_root = pair_dir / ("%s_platform" % side)
+        if not platform_root.is_dir():
+            raise PairVerifyError(
+                "нет платформенной выгрузки %s: %s"
+                % (side, platform_root))
+        normalization[side] = compare_platform(
+            pair_dir / side, platform_root)
+    clean = all(item["clean"] for item in normalization.values())
+    return normalization, clean
+
+
 def _save_pair_artifacts(work: Path, pair_dir: Path, report: dict):
     """Сохранить .cf, платформенные выгрузки и нормализацию пары."""
     raw_report = Path(work) / "compare.report.txt"
@@ -270,13 +286,7 @@ def _save_pair_artifacts(work: Path, pair_dir: Path, report: dict):
         shutil.copy2(raw_report, Path(pair_dir) / "compare.report.txt")
     cf = keep_cf(work, pair_dir)
     platform_dirs = keep_platform(work, pair_dir)
-    normalization = {
-        side: compare_platform(pair_dir / side,
-                               pair_dir / ("%s_platform" % side))
-        for side in ("left", "right")
-        if (pair_dir / ("%s_platform" % side)).is_dir()
-    }
-    clean = all(item["clean"] for item in normalization.values())
+    normalization, clean = _platform_normalization(pair_dir)
     (Path(pair_dir) / "normalization.json").write_text(
         json.dumps({"schema_version": 1, "kind": "pair-normalization",
                     "sides": normalization, "clean": clean},
@@ -387,6 +397,39 @@ def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
     return entry
 
 
+def _configuration_inputs_digest(set_dir: Path, cases: list) -> str:
+    files = {"pairs.json": (set_dir / "pairs.json").read_bytes()}
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        name = str(case.get("name") or "")
+        if not name:
+            continue
+        for side in ("left", "right"):
+            base = set_dir / name / side
+            if not base.is_dir():
+                continue
+            for relative, data in digest.tree_files(base).items():
+                files["%s/%s/%s" % (name, side, relative)] = data
+    return digest.files_digest(files)
+
+
+def _configuration_cf_digest(set_dir: Path) -> dict:
+    files = {
+        relative: data
+        for relative, data in digest.tree_files(set_dir).items()
+        if relative.endswith(".cf")
+    }
+    return {
+        "files": [
+            {"path": relative, "size": len(data),
+             "sha256": digest.sha256(data)}
+            for relative, data in sorted(files.items())
+        ],
+        "sha256": digest.files_digest(files),
+    }
+
+
 def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
                                platform_version: str, xml_version: str,
                                mapping: str = "ByObjectIDs",
@@ -406,6 +449,7 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
     cases = document.get("cases") or []
     if not cases:
         raise PairVerifyError("в наборе нет пар Configuration")
+    inputs = _configuration_inputs_digest(set_dir, cases)
     entries = [
         _verify_configuration_case(
             ibcmd, designer_exe, set_dir, case, work,
@@ -428,6 +472,8 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
         "cases": entries,
         "errors": errors,
         "normalized": normalized,
+        "inputs_sha256": inputs,
+        "configuration_cf": _configuration_cf_digest(set_dir),
         "evidence": {
             "status": status,
             "platform_version": platform_version,
@@ -440,6 +486,9 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
     (set_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
+    from ..proof import manifest
+
+    result["files"] = manifest.collect_files(set_dir)
     return result
 
 
@@ -780,13 +829,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
     with stage("сверка отчёта /CompareCfg"):
         checked = check_matrix(document, report, platform=platform_roots)
     with stage("сравнение XML с платформенной выгрузкой"):
-        normalization = {
-            side: compare_platform(set_dir / side,
-                                   set_dir / ("%s_platform" % side))
-            for side in ("left", "right")
-            if (set_dir / ("%s_platform" % side)).is_dir()
-        }
-    clean = all(item["clean"] for item in normalization.values())
+        normalization, clean = _platform_normalization(set_dir)
     status = "platform_proven" if clean else "platform_normalized"
     (set_dir / "normalization.json").write_text(
         json.dumps({"schema_version": 1, "kind": "pair-normalization",

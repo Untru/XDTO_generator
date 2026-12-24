@@ -63,6 +63,21 @@ class KeepCf(unittest.TestCase):
             self.assertFalse(result["clean"])
             self.assertEqual(result["different"], ["Configuration.xml"])
 
+    def test_platform_normalization_requires_both_exports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pair_dir = Path(directory)
+            (pair_dir / "left").mkdir()
+            (pair_dir / "right").mkdir()
+            with self.assertRaises(pair.PairVerifyError):
+                pair._platform_normalization(pair_dir)
+            (pair_dir / "left_platform").mkdir()
+            with self.assertRaises(pair.PairVerifyError):
+                pair._platform_normalization(pair_dir)
+            (pair_dir / "right_platform").mkdir()
+            normalization, clean = pair._platform_normalization(pair_dir)
+            self.assertTrue(clean)
+            self.assertEqual(set(normalization), {"left", "right"})
+
 
 if __name__ == "__main__":
     unittest.main()

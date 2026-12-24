@@ -263,14 +263,8 @@ def _attach_configuration_pair(target: Path, model, args, document) -> int:
     from ..pair import configuration as pair_configuration
 
     body = getattr(args, "body", None)
-    if body is not None and not pair_configuration.supports(model, body):
-        stale = Path(target) / "Configuration"
-        if stale.exists():
-            import shutil
-
-            shutil.rmtree(stale)
-        return 0
-    payload = [body] if body is not None else None
+    payload = ([body] if body is not None
+               and pair_configuration.supports(model, body) else None)
     try:
         with stage("генерация Configuration"):
             config = pair_configuration.build(

@@ -1,5 +1,7 @@
 """`--verify`: манифест внутрь набора, рабочая уборка, отказ не скрыт."""
 
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,36 @@ from unittest import mock
 
 from xgen.commands import verify_set
 from xgen.proof import manifest
+
+
+def fake_sides(report, *, omit=()):
+    """Мок платформы: оба `.cf` и обе выгрузки, как у реального compare_sides."""
+    def side_effect(ibcmd, designer, left, right, work, **kwargs):
+        work = Path(work)
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "left.cf").write_bytes(b"left-cf")
+        (work / "right.cf").write_bytes(b"right-cf")
+        for side, tree in (("left", Path(left)), ("right", Path(right))):
+            target = work / ("%s_platform" % side)
+            shutil.copytree(tree, target, dirs_exist_ok=True)
+            if side == "right":
+                for relative in omit:
+                    path = target / relative
+                    if path.exists():
+                        path.unlink()
+        return report
+    return side_effect
+
+
+def main_result(status="platform_proven"):
+    return {
+        "evidence": {"status": status},
+        "objects": 1,
+        "excluded": 0,
+        "cf": {},
+        "platform": {},
+        "normalization": {},
+    }
 
 
 def args(work, **options):
@@ -132,14 +164,6 @@ class VerifySet(unittest.TestCase):
         config_root = self.target / "Configuration"
         config_root.mkdir()
         (config_root / "pairs.json").write_text("{}", encoding="utf-8")
-        main = {
-            "evidence": {"status": "platform_proven"},
-            "objects": 1,
-            "excluded": 0,
-            "cf": {},
-            "platform": {},
-            "normalization": {},
-        }
         config = {
             "evidence": {"status": "platform_refused"},
             "objects": 1,
@@ -149,20 +173,57 @@ class VerifySet(unittest.TestCase):
             "normalized": 0,
         }
         with mock.patch("xgen.verify.pair.verify_matrix",
-                        return_value=main), \
+                        return_value=main_result()), \
                 mock.patch("xgen.verify.pair.verify_configuration_pairs",
                            return_value=config):
             code = verify_set.run(
                 args(self.work), self.target, pair_mode=True,
                 configuration_dir=config_root)
         self.assertEqual(code, 2)
-        document = __import__("json").loads(
-            (self.target / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(document["evidence"]["status"], "platform_proven")
+        document = manifest.read(self.target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertEqual(document["evidence"]["components"]["configuration"],
+                         "platform_refused")
         self.assertEqual(
             document["configuration"]["evidence"]["status"],
             "platform_refused")
         self.assertEqual(document["configuration"]["errors"], 1)
+
+    def test_pair_status_combines_configuration_results(self):
+        cases = (
+            ("platform_proven", "platform_proven", 0, "platform_proven"),
+            ("platform_proven", "platform_refused", 2, "platform_refused"),
+            ("platform_proven", "platform_normalized", 2,
+             "platform_normalized"),
+            ("platform_normalized", "platform_proven", 2,
+             "platform_normalized"),
+        )
+        for index, (main, config, code_expected, status) in enumerate(cases):
+            with self.subTest(main=main, config=config):
+                target = self.root / ("combined-%d" % index)
+                config_root = target / "Configuration"
+                config_root.mkdir(parents=True)
+                (config_root / "pairs.json").write_text(
+                    "{}", encoding="utf-8")
+                result = {
+                    "evidence": {"status": config},
+                    "objects": 1, "excluded": 0, "cases": [],
+                    "errors": int(config == "platform_refused"),
+                    "normalized": int(config == "platform_normalized"),
+                }
+                with mock.patch("xgen.verify.pair.verify_matrix",
+                                return_value=main_result(main)), \
+                        mock.patch(
+                            "xgen.verify.pair.verify_configuration_pairs",
+                            return_value=result):
+                    code = verify_set.run(
+                        args(self.root / ("work-%d" % index)), target,
+                        pair_mode=True, configuration_dir=config_root)
+                self.assertEqual(code, code_expected)
+                document = manifest.read(target / "manifest.json")
+                self.assertEqual(document["evidence"]["status"], status)
+                self.assertEqual(
+                    document["configuration"]["evidence"]["status"], config)
 
     def test_configuration_pairs_artifact_and_report_failure(self):
         from xgen.verify import pair as pair_verify
@@ -181,7 +242,7 @@ class VerifySet(unittest.TestCase):
             "properties": [{"name": "Логотип", "state": "Изменено"}],
         }}
         with mock.patch.object(pair_verify, "_sides_with_retry",
-                               return_value=report):
+                               side_effect=fake_sides(report)):
             result = pair_verify.verify_configuration_pairs(
                 Path("ib"), Path("designer"), self.target,
                 self.root / "verify-work",
@@ -191,9 +252,12 @@ class VerifySet(unittest.TestCase):
         self.assertEqual(result["cases"][0]["status"], "changed")
         self.assertTrue((case / "compare.json").is_file())
         self.assertTrue((case / "normalization.json").is_file())
+        self.assertTrue(result["inputs_sha256"])
+        self.assertTrue(result["configuration_cf"]["files"])
         with mock.patch.object(
                 pair_verify, "_sides_with_retry",
-                return_value={"configuration": {"properties": []}}):
+                side_effect=fake_sides(
+                    {"configuration": {"properties": []}})):
             failed = pair_verify.verify_configuration_pairs(
                 Path("ib"), Path("designer"), self.target,
                 self.root / "verify-work-fail",
@@ -202,6 +266,39 @@ class VerifySet(unittest.TestCase):
         self.assertEqual(failed["evidence"]["status"], "platform_refused")
         self.assertEqual(failed["errors"], 1)
         self.assertEqual(failed["cases"][0]["status"], "error")
+
+    def test_configuration_pairs_require_both_platform_exports(self):
+        from xgen.verify import pair as pair_verify
+
+        case = self.target / "Case_1"
+        (case / "left").mkdir(parents=True)
+        (case / "right").mkdir(parents=True)
+        (self.target / "pairs.json").write_text(
+            json.dumps({
+                "case": "configuration/pair",
+                "cases": [{"name": "Case_1", "expected": "changed"}],
+            }), encoding="utf-8")
+
+        def only_left(ibcmd, designer, left, right, work, **kwargs):
+            (Path(work) / "left_platform").mkdir(parents=True)
+            return {"configuration": {"properties": [{"name": "X"}]}}
+
+        for index, side_effect in enumerate((
+                lambda *a, **k: {"configuration": {"properties": []}},
+                only_left)):
+            with self.subTest(only_left=index == 1):
+                with mock.patch.object(
+                        pair_verify, "_sides_with_retry",
+                        side_effect=side_effect):
+                    result = pair_verify.verify_configuration_pairs(
+                        Path("ib"), Path("designer"), self.target,
+                        self.root / ("exports-work-%d" % index),
+                        platform_version="8.5.1.1150", xml_version="2.21",
+                        report_type="Brief")
+                self.assertEqual(result["evidence"]["status"],
+                                 "platform_refused")
+                self.assertIn("нет платформенной выгрузки",
+                              result["cases"][0]["error"])
 
     def test_configuration_body_pair_accepts_file_delta_without_property(self):
         from xgen.verify import pair as pair_verify
@@ -227,8 +324,9 @@ class VerifySet(unittest.TestCase):
             }), encoding="utf-8")
         with mock.patch.object(
                 pair_verify, "_sides_with_retry",
-                return_value={"configuration": {"properties": []},
-                              "objects": []}):
+                side_effect=fake_sides(
+                    {"configuration": {"properties": []},
+                     "objects": []})):
             result = pair_verify.verify_configuration_pairs(
                 Path("ib"), Path("designer"), self.target,
                 self.root / "verify-body-work",
@@ -237,6 +335,99 @@ class VerifySet(unittest.TestCase):
         self.assertEqual(result["evidence"]["status"], "platform_proven")
         self.assertEqual(result["cases"][0]["status"], "changed")
         self.assertEqual(result["ignored"] if "ignored" in result else 0, 0)
+
+    def test_explicit_configuration_manifest_files_and_digests(self):
+        case = self.target / "Case_Files"
+        left_file = case / "left" / "Configuration.xml"
+        right_file = case / "right" / "Configuration.xml"
+        left_file.parent.mkdir(parents=True)
+        right_file.parent.mkdir(parents=True)
+        left_file.write_text("left", encoding="utf-8")
+        right_file.write_text("right", encoding="utf-8")
+        (self.target / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "Case_Files", "property": "X",
+                       "expected": "changed"}],
+        }), encoding="utf-8")
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        from xgen.verify import pair as pair_verify
+
+        with mock.patch.object(pair_verify, "_sides_with_retry",
+                               side_effect=fake_sides(report)):
+            code = verify_set.run_configuration_pairs(
+                args(self.work), self.target)
+        self.assertEqual(code, 0)
+        document = manifest.read(self.target / "manifest.json")
+        paths = {item["path"] for item in document["files"]}
+        self.assertIn("pairs.json", paths)
+        self.assertIn("Case_Files/left/Configuration.xml", paths)
+        self.assertIn("Case_Files/right.cf", paths)
+        self.assertTrue(document["inputs_sha256"])
+        self.assertEqual(
+            {item["path"] for item in document["configuration_cf"]["files"]},
+            {"Case_Files/left.cf", "Case_Files/right.cf"})
+        manifest.verify_files(self.target, document)
+        from xgen import cli
+        with mock.patch("sys.stdout"):
+            self.assertEqual(cli.main([
+                "verify", "manifest", "--set", str(self.target)]), 0)
+        original_left = left_file.read_bytes()
+        left_file.write_bytes(b"tampered")
+        with self.assertRaises(ValueError):
+            manifest.verify_files(self.target, document)
+        left_file.write_bytes(original_left)
+        manifest.verify_files(self.target, document)
+        (case / "right.cf").unlink()
+        with self.assertRaises(ValueError):
+            manifest.verify_files(self.target, document)
+
+    def test_nested_configuration_manifest_files_are_verified(self):
+        config_root = self.target / "Configuration"
+        case = config_root / "Case_Nested"
+        left_file = case / "left" / "Configuration.xml"
+        right_file = case / "right" / "Configuration.xml"
+        left_file.parent.mkdir(parents=True)
+        right_file.parent.mkdir(parents=True)
+        left_file.write_text("left", encoding="utf-8")
+        right_file.write_text("right", encoding="utf-8")
+        (config_root / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "Case_Nested", "property": "X",
+                       "expected": "changed"}],
+        }), encoding="utf-8")
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        from xgen.verify import pair as pair_verify
+
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        return_value=main_result()), \
+                mock.patch.object(pair_verify, "_sides_with_retry",
+                                  side_effect=fake_sides(report)):
+            code = verify_set.run(
+                args(self.work), self.target, pair_mode=True,
+                configuration_dir=config_root)
+        self.assertEqual(code, 0)
+        document = manifest.read(self.target / "manifest.json")
+        configuration = document["configuration"]
+        self.assertEqual(configuration["path"], "Configuration")
+        self.assertIn("Case_Nested/left/Configuration.xml",
+                      {item["path"] for item in configuration["files"]})
+        self.assertTrue(configuration["inputs_sha256"])
+        self.assertTrue(configuration["configuration_cf"]["files"])
+        manifest.verify_files(self.target, document)
+        original = left_file.read_bytes()
+        left_file.write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            manifest.verify_files(self.target, document)
+        left_file.write_bytes(original)
+        (case / "right.cf").unlink()
+        with self.assertRaises(ValueError):
+            manifest.verify_files(self.target, document)
 
 
 if __name__ == "__main__":

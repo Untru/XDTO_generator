@@ -40,6 +40,14 @@ def _work(args, target: Path) -> Path:
     return Path("scratch/verify") / target.name
 
 
+def _combined_status(statuses: list[str]) -> str:
+    if "platform_refused" in statuses:
+        return "platform_refused"
+    if "platform_normalized" in statuses:
+        return "platform_normalized"
+    return "platform_proven"
+
+
 def run(args, target, *, collection: str | None = None,
         pair_mode: bool = False, configuration_dir: Path | None = None) -> int:
     """Доказать набор. 0 — доказано, 2 — отказ/ошибка (набор сохранён)."""
@@ -65,20 +73,36 @@ def run(args, target, *, collection: str | None = None,
 
                 shutil.copy2(report, target / "compare.report.txt")
             configuration = None
+            config_root = None
             if configuration_dir is not None:
                 config_root = Path(configuration_dir)
                 if (config_root / "pairs.json").is_file():
-                    configuration = pair_verify.verify_configuration_pairs(
+                    configuration = dict(pair_verify.verify_configuration_pairs(
                         ibcmd, designer, config_root, work / "configuration",
                         platform_version=args.version or "unknown",
                         xml_version=args.xml_version,
                         report_type=getattr(args, "verify_report_type",
-                                            "Full"))
+                                            "Full")))
+                    configuration["path"] = config_root.relative_to(
+                        target).as_posix()
+                    configuration["files"] = evidence.collect_files(
+                        config_root)
+            statuses = [result["evidence"]["status"]]
+            if configuration is not None:
+                statuses.append(configuration["evidence"]["status"])
+            status = _combined_status(statuses)
+            evidence_doc = dict(result["evidence"])
+            evidence_doc["status"] = status
+            evidence_doc["components"] = {
+                "pair_matrix": result["evidence"]["status"]}
+            if configuration is not None:
+                evidence_doc["components"]["configuration"] = (
+                    configuration["evidence"]["status"])
             document = {
                 "schema_version": 1,
                 "kind": "pair_matrix",
                 "set": target.name,
-                "evidence": result["evidence"],
+                "evidence": evidence_doc,
                 "objects": result["objects"],
                 "excluded": result["excluded"],
                 "compare": "compare.json",
@@ -89,16 +113,9 @@ def run(args, target, *, collection: str | None = None,
             if configuration is not None:
                 document["configuration"] = configuration
             evidence.write(target / "manifest.json", document)
-            status = result["evidence"]["status"]
-            if configuration is not None:
-                status = "%s/Configuration:%s" % (
-                    status, configuration["evidence"]["status"])
             print("доказательство: %s, объектов %d, манифест %s"
                   % (status, result["objects"], target / "manifest.json"))
-            proven = (result["evidence"]["status"] == "platform_proven"
-                      and (configuration is None
-                           or configuration["evidence"]["status"]
-                           == "platform_proven"))
+            proven = status == "platform_proven"
         else:
             document = round_trip.round_trip(
                 ibcmd, target, work, set_name=target.name,
@@ -165,7 +182,10 @@ def run_configuration_pairs(args, target) -> int:
             "cases": result["cases"],
             "errors": result["errors"],
             "normalized": result.get("normalized", 0),
+            "inputs_sha256": result.get("inputs_sha256"),
+            "configuration_cf": result.get("configuration_cf"),
             "compare": "compare.json",
+            "files": evidence.collect_files(target),
         }
         evidence.write(target / "manifest.json", document)
         print("доказательство Configuration: %s, пар %d, ошибок %d, "

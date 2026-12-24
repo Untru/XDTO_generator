@@ -83,6 +83,46 @@ class Publish(unittest.TestCase):
         service.assert_called_once()
         self.assertTrue(self.staging.is_dir())
 
+    def snapshot(self, root):
+        return {
+            path.relative_to(root).as_posix(): path.read_bytes()
+            for path in sorted(root.rglob("*")) if path.is_file()
+        }
+
+    def test_publish_install_error_restores_previous_final(self):
+        self.write("pairs.json", json.dumps({
+            "case": "matrix/pair",
+            "configuration": {"path": "Configuration"},
+        }))
+        self.write("Configuration/New/left/Configuration.xml", "new-left")
+        self.write("Configuration/New/right/Configuration.xml", "new-right")
+        self.write("manifest.json", json.dumps({
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+        }), root=self.final)
+        self.write("pairs.json", '{"old":"pairs"}', root=self.final)
+        self.write("Configuration/Old/left/Configuration.xml", "old-left",
+                   root=self.final)
+        before = self.snapshot(self.final)
+        real_move = ramdisk._move_path
+        calls = {"count": 0}
+
+        def fail_on_second(source, target):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise OSError("смоделированный сбой публикации")
+            return real_move(source, target)
+
+        with mock.patch.object(ramdisk, "_move_path",
+                               side_effect=fail_on_second):
+            with self.assertRaises(ramdisk.RamDiskError):
+                ramdisk.publish(self.staging, self.final)
+        self.assertEqual(self.snapshot(self.final), before)
+        self.assertTrue(self.staging.is_dir())
+        self.assertFalse(any(
+            path.name.startswith(self.final.name + ".publish-")
+            for path in self.final.parent.iterdir()))
+
 
 if __name__ == "__main__":
     unittest.main()
