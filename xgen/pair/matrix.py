@@ -1284,6 +1284,122 @@ def child_pairs(model, kind: str, *, rules: dict | None = None,
                 "right_overrides": [],
                 "extra_files": None,
             })
+    if kind == "CalculationRegister":
+        result.extend(recalculation_pairs(
+            model, kind, rules=rules, limit=limit, excluded=excluded))
+    return result
+
+
+def recalculation_pairs(model, kind: str, *, rules: dict | None = None,
+                        limit: int | None = None,
+                        excluded: list | None = None) -> list[dict]:
+    """Пары свойств перерасчёта и измерения перерасчёта.
+
+    Перерасчёт лежит отдельным файлом `Recalculations/<имя>.xml`; стороны
+    отличаются только проверяемым свойством этого файла. Свойство с одним
+    допустимым значением (`RegisterDimension`) явно попадает в `excluded`.
+    """
+    from ..cases import recalculations
+    from ..cases import variants
+    from .. import identity, values
+
+    rules = rules or variants.load_rules()
+    if kind != "CalculationRegister":
+        return []
+    specs = recalculations.specs(model, kind, rules, limit)
+    groups: dict[str, list[dict]] = {}
+    domain_sizes: dict[str, int] = {}
+    order: list[str] = []
+    for spec in specs[1:]:
+        prop = spec.get("property")
+        if not prop:
+            continue
+        described = str((spec.get("synonym") or {}).get("value")
+                        or values.describe(spec.get("value")))
+        states = groups.setdefault(prop, [])
+        domain_sizes.setdefault(prop, int(spec.get("domain_size") or 0))
+        if any(item["described"] == described for item in states):
+            continue
+        states.append({"spec": spec, "described": described})
+        if prop not in order:
+            order.append(prop)
+    result = []
+    for prop in order:
+        states = groups[prop]
+        if len(states) < 2:
+            if excluded is not None:
+                name = prop.rsplit(".", 1)[-1]
+                if domain_sizes.get(prop, 0) <= 1:
+                    reason = ("единственное допустимое значение: пара "
+                              "невозможна (%s)" % name)
+                elif limit is not None:
+                    reason = ("ограничение limit=%s оставляет одно "
+                              "значение: пара невозможна (%s)"
+                              % (limit, name))
+                else:
+                    reason = ("выборка ограничена одним значением: пара "
+                              "невозможна (%s)" % name)
+                excluded.append({
+                    "kind": kind, "property": prop,
+                    "reason": reason,
+                })
+            continue
+        for left, right in zip(states, states[1:]):
+            left_marker = str(left["described"]).replace(
+                values.OWNER_TOKEN, "Родитель")
+            right_marker = str(right["described"]).replace(
+                values.OWNER_TOKEN, "Родитель")
+            case = identity.pair(kind, prop, left_marker, right_marker)
+            parent = case["name"]
+            left_text = str(left["described"]).replace(
+                values.OWNER_TOKEN, parent)
+            right_text = str(right["described"]).replace(
+                values.OWNER_TOKEN, parent)
+            dimension = prop.startswith("Recalculation.Dimension.")
+            child_kind = "Dimension" if dimension else "Recalculation"
+            child_name = (recalculations.DIM_NAME if dimension
+                          else recalculations.RECALC_NAME)
+            child_prop = prop.rsplit(".", 1)[-1]
+
+            def recalc_text(state):
+                raw = state["spec"]["value"]
+                if dimension:
+                    _, text = recalculations.render_case(
+                        parent, child_prop, raw, rules,
+                        uuid=case["uuid"], marker=case["marker"])
+                else:
+                    _, text = recalculations.render_case(
+                        parent, None, raw, rules,
+                        uuid=case["uuid"], marker=case["marker"],
+                        recalc_prop=child_prop)
+                return text
+
+            mapping = variants._minimal_children(kind, parent, rules)
+            mapping["recalculations"] = [{
+                "name": recalculations.RECALC_NAME}]
+            result.append({
+                "family": "child",
+                "child": {
+                    "kind": child_kind,
+                    "name": child_name,
+                    "property": child_prop,
+                    "left": left_text,
+                    "right": right_text,
+                    "recalculation": True,
+                },
+                "name": parent,
+                "uuid": case["uuid"],
+                "marker": case["marker"],
+                "property": prop,
+                "children": mapping,
+                "left_extra_files": {
+                    recalculations.RECALC_PATH: recalc_text(left)},
+                "right_extra_files": {
+                    recalculations.RECALC_PATH: recalc_text(right)},
+                "left_overrides": [],
+                "right_overrides": [],
+                "extra_files": None,
+            })
     return result
 
 
@@ -1411,6 +1527,14 @@ def _build(model, kind, dst, *, limit: int | None = None,
                     "children": None,
                     "left_overrides": [],
                     "right_overrides": [],
+                })
+            for item in body_cases.excluded(model, source_kind):
+                if body_property and item["property"] != body_property:
+                    continue
+                excluded.append({
+                    "kind": source_kind,
+                    "property": "Body." + item["property"],
+                    "reason": item["reason"],
                 })
         if len(planned) == before:
             # У вида нет парных свойств: оставляем базовый объект, чтобы
@@ -1642,6 +1766,14 @@ def _build(model, kind, dst, *, limit: int | None = None,
             if not differing:
                 raise MatrixError("пустая дельта тела у %s.%s"
                                   % (item["kind"], item["property"]))
+            prefix = (Path(generate.collection_of(item["kind"]))
+                      / item["name"])
+            left_expected = sorted(
+                (prefix / relative).as_posix()
+                for relative in (item.get("left_files") or {}))
+            right_expected = sorted(
+                (prefix / relative).as_posix()
+                for relative in (item.get("right_files") or {}))
             result.append({
                 "name": item["name"],
                 "uuid": item["uuid"],
@@ -1653,6 +1785,8 @@ def _build(model, kind, dst, *, limit: int | None = None,
                 "body": item["body"],
                 "file": differing[0],
                 "files": differing,
+                "left_files": left_expected,
+                "right_files": right_expected,
                 "xml_path": differing[0],
                 "left": item["body"]["left"],
                 "right": item["body"]["right"],

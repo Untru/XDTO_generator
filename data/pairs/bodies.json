@@ -144,9 +144,12 @@
     }
   },
   "excluded_by_kind": {
-    "AccumulationRegister": [
-      "AdditionalIndexes"
-    ]
+    "AccumulationRegister": {
+      "AdditionalIndexes": "платформа не печатает тело у вида (измерено)"
+    },
+    "Configuration": {
+      "ApplicationModule": "платформа не сохраняет Ext/ApplicationModule.bsl у корня (измерено 8.3.27.2170)"
+    }
   },
-  "note": "Состояние absent — файла нет; empty — нулевой файл; minimal и filled — детерминированный текст. AdditionalIndexes берётся у продюсера bodies, состояние filled. excluded_by_kind — тела, которые платформа не печатает у вида (измерено)."
+  "note": "Состояние absent — файла нет; empty — нулевой файл; minimal и filled — детерминированный текст. AdditionalIndexes берётся у продюсера bodies, состояние filled. excluded_by_kind — тела, которые платформа не печатает у вида (измерено), имя → причина."
 }

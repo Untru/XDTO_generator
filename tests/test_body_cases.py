@@ -258,6 +258,16 @@ class RootBodies(unittest.TestCase):
                                 != case["right_files"].get(relative)
                                 for relative in files), case["body"])
 
+    def test_application_module_is_excluded_with_reason(self):
+        model = Model(["ApplicationModule", "Logo"])
+        self.assertNotIn("ApplicationModule",
+                         body_cases.properties(model, "Configuration"))
+        self.assertIn("Logo", body_cases.properties(model, "Configuration"))
+        skipped = body_cases.excluded(model, "Configuration")
+        self.assertEqual([item["property"] for item in skipped],
+                         ["ApplicationModule"])
+        self.assertIn("ApplicationModule", skipped[0]["reason"])
+
 
 class StageOneBodies(unittest.TestCase):
     def model(self):

@@ -150,7 +150,8 @@ def _selected(model, properties):
 def _build_document(root: Path, model, *, version: str | None,
                     xml_version: str, limit: int | None,
                     compatibility: str | None, base: dict,
-                    property_wanted: set, body_selected: list) -> dict:
+                    property_wanted: set, body_selected: list,
+                    excluded_bodies: list | None = None) -> dict:
     specs = configuration_cases.specs(
         model, limit=limit, bodies=False)
     cases = []
@@ -170,11 +171,17 @@ def _build_document(root: Path, model, *, version: str | None,
                 case_dir, case, base_objects, model, version,
                 xml_version, compatibility))
     excluded = [item for item in cases if item.get("error")]
+    excluded.extend({
+        "kind": "Configuration",
+        "property": "Body." + item["property"],
+        "reason": item["reason"],
+    } for item in (excluded_bodies or []))
+    cases = [item for item in cases if not item.get("error")]
     document = {
         "schema_version": 1,
         "kind": "Configuration",
         "case": "configuration/pair",
-        "objects": len(cases) - len(excluded),
+        "objects": len(cases),
         "cases": cases,
         "excluded": excluded,
         "base": base["name"],
@@ -227,8 +234,10 @@ def build(dst, model, *, version: str | None = None,
     with versioning.use(xml_version), versioning.use_model(model):
         base, property_wanted, body_selected, body_names = _selected(
             model, properties)
+        excluded_bodies = []
         if bodies and not body_selected:
             body_selected = list(body_names)
+            excluded_bodies = body_cases.excluded(model, "Configuration")
         root.parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(
             prefix=root.name + ".tmp-", dir=str(root.parent)))
@@ -237,7 +246,8 @@ def build(dst, model, *, version: str | None = None,
                 staging, model, version=version, xml_version=xml_version,
                 limit=limit, compatibility=compatibility, base=base,
                 property_wanted=property_wanted,
-                body_selected=body_selected)
+                body_selected=body_selected,
+                excluded_bodies=excluded_bodies)
             _replace_root(staging, root)
             return document
         except BaseException:

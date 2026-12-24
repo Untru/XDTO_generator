@@ -19,6 +19,46 @@ class PairVerifyError(XgenError):
     """Платформа не подтвердила заявленную дельту."""
 
 
+WINDOWS_PATH_LIMIT = 259
+
+
+def _win_len(value) -> int:
+    """Длина пути в WCHAR UTF-16, как её считает Win32 MAX_PATH."""
+    return len(str(value).encode("utf-16-le")) // 2
+
+
+def _long_path_error(trees, targets) -> str | None:
+    """Проверить, что платформенная выгрузка не упрётся в MAX_PATH.
+
+    Конфигуратор и `ibcmd` на Windows молча пропускают файлы, путь которых
+    длиннее 259 WCHAR, из-за чего re-export выглядит нормализованным.
+    """
+    for tree in trees:
+        root = Path(tree)
+        if not root.is_dir():
+            continue
+        longest = ""
+        longest_len = 0
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            relative = path.relative_to(root).as_posix()
+            relative_len = _win_len(relative)
+            if relative_len > longest_len:
+                longest = relative
+                longest_len = relative_len
+        if not longest:
+            continue
+        for label, target in targets:
+            full = Path(target).resolve() / longest
+            if _win_len(full) > WINDOWS_PATH_LIMIT:
+                return (
+                    "путь %s длиннее %d символов: %s; сократите путь "
+                    "набора или рабочего каталога"
+                    % (label, WINDOWS_PATH_LIMIT, full))
+    return None
+
+
 def _ensure_within(root, paths) -> None:
     """Отклонить symlink/junction, выводящий путь из разрешённого корня."""
     for path, label in paths:
@@ -201,6 +241,12 @@ def compare_sides(ibcmd, designer_exe, left_tree, right_tree, work, *,
                   language: str | None = None) -> dict:
     """Собрать `.cf` правой стороны и сравнить с левой (`/CompareCfg`)."""
     work = Path(work)
+    for tree, side in ((Path(right_tree), "right"), (Path(left_tree), "left")):
+        error = _long_path_error(
+            [tree],
+            [("work/%s_platform" % side, work / ("%s_platform" % side))])
+        if error:
+            raise PairVerifyError(error)
     right_work = work / "right"
     right_cf = work / "right.cf"
     with stage("right: импорт XML в ИБ"):
@@ -493,6 +539,13 @@ def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
         shutil.rmtree(case_work)
     case_work.mkdir(parents=True)
     try:
+        for side in ("left", "right"):
+            error = _long_path_error(
+                [case_dir / side],
+                [("case_work", case_work / ("%s_platform" % side)),
+                 ("case_dir", case_dir / ("%s_platform" % side))])
+            if error:
+                raise PairVerifyError(error)
         report = _sides_with_retry(
             ibcmd, designer_exe, case_dir / "left", case_dir / "right",
             case_work, mapping=mapping, report_type=report_type,
@@ -690,11 +743,14 @@ def _configuration_pairs_result(set_dir: Path, document: dict,
     status = ("platform_refused" if errors
               else "platform_normalized" if normalized
               else "platform_proven")
+    objects = document.get("objects")
+    if not isinstance(objects, int):
+        objects = len(entries)
     return {
         "schema_version": 1,
         "kind": "configuration-pairs",
         "set": set_dir.name,
-        "objects": len(document["cases"]),
+        "objects": objects,
         "excluded": len(document.get("excluded") or []),
         "cases": entries,
         "errors": errors,
@@ -781,7 +837,7 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    cases = document["cases"]
+    cases = [case for case in document["cases"] if not case.get("error")]
     inputs = _configuration_inputs_digest(set_dir, cases)
     entries = [
         _verify_configuration_case(
@@ -947,6 +1003,37 @@ def check_matrix(document: dict, report: dict,
                 return stripped
         return None
 
+    def body_confirmed_by_export(case: dict) -> bool:
+        """Тело изменено, если платформенная выгрузка содержит заявленную дельту."""
+        if not platform or "left" not in platform or "right" not in platform:
+            return False
+        left_root = Path(platform["left"])
+        right_root = Path(platform["right"])
+        if not left_root.is_dir() or not right_root.is_dir():
+            return False
+        left_expected = set(case.get("left_files") or ())
+        right_expected = set(case.get("right_files") or ())
+        if not left_expected and not right_expected:
+            return False
+        files = list(case.get("files") or ())
+        if not files and case.get("file"):
+            files = [case["file"]]
+        if not files:
+            return False
+        differing = False
+        for relative in files:
+            left = left_root / relative
+            right = right_root / relative
+            left_bytes = left.read_bytes() if left.is_file() else None
+            right_bytes = right.read_bytes() if right.is_file() else None
+            if (relative in left_expected) != (left_bytes is not None):
+                return False
+            if (relative in right_expected) != (right_bytes is not None):
+                return False
+            if left_bytes != right_bytes:
+                differing = True
+        return differing
+
     changed_all = [item for item in report.get("objects", [])
                    if item["state"] == "changed"]
     # Платформа помечает «changed» и производные типы объекта (Объект,
@@ -1019,6 +1106,27 @@ def check_matrix(document: dict, report: dict,
         added_children.append((item, case))
     names = {item["name"] for item, _ in changed}
     missing = sorted(set(expected) - names - equal)
+    # `/CompareCfg` не печатает изменения некоторых бинарных тел
+    # (например, `Interface.bin`), но платформа сохраняет их в выгрузке.
+    # Для таких кейсов доказательство — различие файлов в re-export.
+    case_by_name = {item["name"]: item for item in cases}
+    implicit_bodies = set()
+    for name in list(missing):
+        case = case_by_name.get(name)
+        if not case or case.get("family") != "body" \
+                or case.get("expected", "changed") == "equal":
+            continue
+        if not body_confirmed_by_export(case):
+            continue
+        implicit_bodies.add(name)
+        missing.remove(name)
+        changed.append(({
+            "full_name": case.get("property") or name,
+            "name": name,
+            "state": "changed",
+            "properties": [],
+        }, []))
+    names = {item["name"] for item, _ in changed}
     done_children = {case["name"] for _, _, case in changed_children}
     missing_children = sorted(set(property_children) - done_children)
     done_added = {case["name"] for _, case in added_children}
@@ -1140,6 +1248,7 @@ def check_matrix(document: dict, report: dict,
     return {"objects": actual_count,
             "ignored": ignored,
             "platform_equal": sorted(equal),
+            "platform_body": sorted(implicit_bodies),
             "platform_delta": deltas,
             "properties": properties}
 
@@ -1152,11 +1261,19 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
 
     set_dir = Path(set_dir)
     work = Path(work).resolve()
+    set_dir = set_dir.resolve()
     _ensure_pair_paths(set_dir, work)
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
     document = pair_matrix.read(set_dir / "pairs.json")
+    for side in ("left", "right"):
+        error = _long_path_error(
+            [set_dir / side],
+            [("work", work / ("%s_platform" % side)),
+             ("set", set_dir / ("%s_platform" % side))])
+        if error:
+            raise PairVerifyError(error)
     report = _sides_with_retry(ibcmd, designer_exe, set_dir / "left",
                                set_dir / "right", work, mapping=mapping,
                                report_type=report_type, language=language)

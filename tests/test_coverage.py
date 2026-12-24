@@ -66,6 +66,20 @@ class KindReport(unittest.TestCase):
         lines = coverage.summary_lines(coverage.report(self.model()))
         self.assertTrue(any("Weird" in line for line in lines))
 
+    def test_excluded_external_body_is_not_covered_or_unknown(self):
+        model = FakeModel({"Configuration": [
+            prop("ApplicationModule", "ExternalProperty"),
+            prop("Logo", "ExternalProperty"),
+        ]})
+        report = coverage.kind_report(model, "Configuration")
+        self.assertEqual(report["external_covered"], ["Logo"])
+        self.assertEqual(report["external_unknown"], [])
+        self.assertEqual([item["name"] for item in
+                          report["external_excluded"]],
+                         ["ApplicationModule"])
+        self.assertIn("ApplicationModule",
+                      report["external_excluded"][0]["reason"])
+
     def test_property_with_only_refused_values_is_not_unknown(self):
         """Свойство, где платформа отвергла все значения, — не пробел."""
         from unittest import mock

@@ -173,11 +173,16 @@ def kind_report(model, kind: str) -> dict:
     # ссылочные свойства выглядели бы как «нужен пул».
     from .cases import variants
 
+    from .cases import bodies as body_cases
+
     ctx = variants.context(kind, "Coverage", variants.load_rules())
     with_domain, unknown = [], []
     needs_pool, structured, gaps, refused = [], [], [], []
     excluded, lists, attributes = [], [], []
-    external, covered_bodies = [], []
+    external, covered_bodies, excluded_bodies = [], [], []
+    excluded_body_reasons = {
+        item["property"]: item["reason"]
+        for item in body_cases.excluded(model, kind)}
     producers = body_producers(kind)
     for prop in model.properties(kind):
         if prop.name in EXCLUDED:
@@ -186,6 +191,11 @@ def kind_report(model, kind: str) -> dict:
             continue
         if prop.type_name == "ExternalProperty":
             external.append(prop.name)
+            if prop.name in excluded_body_reasons:
+                excluded_bodies.append({
+                    "name": prop.name,
+                    "reason": excluded_body_reasons[prop.name]})
+                continue
             # «Покрыто» — только если есть продюсер тела, а не потому, что
             # имя знакомо: `Predefined`/`Content`/`Recalculation` пока не
             # пишутся `bodies/files.py` и должны быть видны как пробел.
@@ -242,8 +252,10 @@ def kind_report(model, kind: str) -> dict:
         "child_collections_covered": covered_children,
         "external": external,
         "external_covered": covered_bodies,
+        "external_excluded": excluded_bodies,
         "external_unknown": [name for name in external
-                             if name not in covered_bodies],
+                             if name not in covered_bodies
+                             and name not in excluded_body_reasons],
     }
 
 
@@ -272,6 +284,8 @@ def report(model, kinds=None) -> dict:
     gaps = gaps_of(rows)
     unknown_bodies = {row["kind"]: row["external_unknown"]
                       for row in rows if row["external_unknown"]}
+    excluded_bodies = {row["kind"]: row["external_excluded"]
+                       for row in rows if row["external_excluded"]}
     return {
         "schema_version": 3,
         "kinds": len(rows),
@@ -291,6 +305,7 @@ def report(model, kinds=None) -> dict:
         "kinds_with_children": sum(1 for row in rows if row["child_collections"]),
         "gaps": gaps,
         "unknown_bodies": unknown_bodies,
+        "excluded_bodies": excluded_bodies,
         "rows": rows,
     }
 
@@ -320,6 +335,12 @@ def summary_lines(document: dict) -> list[str]:
         lines.append("тела без продюсера:")
         for kind, names in sorted(document["unknown_bodies"].items()):
             lines.append("  %-28s %s" % (kind, ", ".join(names[:6])))
+    if document.get("excluded_bodies"):
+        lines.append("тела исключены:")
+        for kind, items in sorted(document["excluded_bodies"].items()):
+            detail = ", ".join("%s (%s)" % (item["name"], item["reason"])
+                               for item in items[:6])
+            lines.append("  %-28s %s" % (kind, detail))
     return lines
 
 
