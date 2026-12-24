@@ -367,15 +367,30 @@ def _cmd_verify(args) -> int:
                         else discovery.designer(args.version))
         work = args.work or Path("scratch/pair-verify")
         if args.what == "pairs":
-            result = pair.verify_matrix(
-                ibcmd_exe, designer_exe, args.set, work,
-                platform_version=args.version or "unknown",
-                xml_version=args.xml_version,
-                report_type=args.report_type,
-                language=args.language)
-            print("%s: объектов %d, исключено %d, отчёт %s/compare.json"
-                  % (args.set, result["objects"], result["excluded"], args.set))
-            return 0
+            from .commands import verify_set
+
+            target = Path(args.set)
+            args.work = work
+            args.ibcmd = ibcmd_exe
+            args.designer = designer_exe
+            args.verify_report_type = args.report_type
+            index = target / "pairs.json"
+            if index.is_file():
+                import json
+
+                try:
+                    document = json.loads(index.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    document = {}
+                if isinstance(document, dict) \
+                        and document.get("case") == "configuration/pair":
+                    return verify_set.run_configuration_pairs(args, target)
+            config_root = target / "Configuration"
+            configuration_dir = (config_root
+                                 if config_root.exists() else None)
+            return verify_set.run(
+                args, target, pair_mode=True,
+                configuration_dir=configuration_dir)
         result = pair.verify(ibcmd_exe, designer_exe, args.set, work,
                              platform_version=args.version or "unknown",
                              xml_version=args.xml_version,
@@ -387,7 +402,8 @@ def _cmd_verify(args) -> int:
     changed = result["compare"]
     print("%s: изменён %s, свойств %d, отчёт %s/compare.json"
           % (args.set, changed["object"], len(changed["properties"]), args.set))
-    return 0
+    status = result["evidence"]["status"]
+    return 0 if status == "platform_proven" else 2
 
 
 def _cmd_coverage(args) -> int:

@@ -69,6 +69,55 @@ class Publish(unittest.TestCase):
         self.assertFalse((self.final / "pairs.json").exists())
         self.assertTrue(self.staging.is_dir())
 
+    def test_keyboard_interrupt_before_after_moves_preserves_final(self):
+        real_move = ramdisk._move_path
+        for mode in ("before_backup", "after_backup", "after_install"):
+            with self.subTest(mode=mode):
+                base = self.root / mode
+                staging = base / "staging"
+                final = base / "final"
+                self.write("manifest.json", json.dumps({
+                    "schema_version": 1,
+                    "evidence": {"status": "platform_proven"},
+                }), root=staging)
+                self.write("pairs.json", json.dumps({
+                    "case": "matrix/pair",
+                    "configuration": {"path": "Configuration"},
+                }), root=staging)
+                self.write(
+                    "Configuration/New/left/Configuration.xml", "new-left",
+                    root=staging)
+                self.write("manifest.json", json.dumps({
+                    "schema_version": 1,
+                    "evidence": {"status": "platform_proven"},
+                }), root=final)
+                self.write("pairs.json", '{"old":"pairs"}', root=final)
+                self.write(
+                    "Configuration/Old/left/Configuration.xml", "old-left",
+                    root=final)
+                before = self.snapshot(final)
+                calls = {"count": 0}
+
+                def interrupt_move(source, target, mode=mode):
+                    calls["count"] += 1
+                    if mode == "before_backup" and calls["count"] == 1:
+                        raise KeyboardInterrupt()
+                    real_move(source, target)
+                    if mode == "after_backup" and calls["count"] == 1:
+                        raise KeyboardInterrupt()
+                    if mode == "after_install" and calls["count"] == 2:
+                        raise KeyboardInterrupt()
+
+                with mock.patch.object(ramdisk, "_move_path",
+                                       side_effect=interrupt_move):
+                    with self.assertRaises(KeyboardInterrupt):
+                        ramdisk.publish(staging, final)
+                self.assertEqual(self.snapshot(final), before)
+                self.assertTrue(staging.is_dir())
+                self.assertFalse(any(
+                    path.name.startswith(final.name + ".publish-")
+                    for path in final.parent.iterdir()))
+
     def test_publish_failure_keeps_staging_and_work(self):
         args = SimpleNamespace(ram=True, work=self.root / "work")
         error = ramdisk.RamDiskError("неполная публикация")

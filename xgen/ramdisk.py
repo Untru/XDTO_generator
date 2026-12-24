@@ -232,13 +232,14 @@ def _rollback_published(backup: Path, final: Path, installed: list[str],
             errors.append("удалить %s: %s" % (name, error))
     for name in reversed(backed):
         saved = backup / name
+        if not saved.exists():
+            continue
         target = final / name
         try:
             if target.exists():
                 _remove_path(target)
             target.parent.mkdir(parents=True, exist_ok=True)
-            if saved.exists():
-                _move_path(saved, target)
+            _move_path(saved, target)
         except BaseException as error:  # noqa: BLE001
             errors.append("восстановить %s: %s" % (name, error))
     if not existed and final.exists():
@@ -269,11 +270,11 @@ def _install_published(work: Path, prepared: Path, backup: Path,
             if target.exists():
                 saved = backup / name
                 saved.parent.mkdir(parents=True, exist_ok=True)
-                _move_path(target, saved)
                 backed.append(name)
+                _move_path(target, saved)
+            installed.append(name)
             target.parent.mkdir(parents=True, exist_ok=True)
             _move_path(source, target)
-            installed.append(name)
             copied.append(name)
     except BaseException as error:
         errors = _rollback_published(

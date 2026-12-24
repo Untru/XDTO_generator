@@ -489,6 +489,36 @@ def read_configuration_index(set_dir) -> dict:
     return document
 
 
+def _configuration_pairs_result(set_dir: Path, document: dict,
+                                entries: list[dict], inputs: str) -> dict:
+    errors = sum(1 for item in entries if item["status"] == "error")
+    normalized = sum(1 for item in entries
+                     if item["status"] != "error" and not item["clean"])
+    status = ("platform_refused" if errors
+              else "platform_normalized" if normalized
+              else "platform_proven")
+    return {
+        "schema_version": 1,
+        "kind": "configuration-pairs",
+        "set": set_dir.name,
+        "objects": len(document["cases"]),
+        "excluded": len(document.get("excluded") or []),
+        "cases": entries,
+        "errors": errors,
+        "normalized": normalized,
+        "inputs_sha256": inputs,
+        "configuration_cf": _configuration_cf_digest(set_dir),
+        "evidence": {
+            "status": status,
+            "platform_version": None,
+            "source_version": None,
+            "mapping": None,
+            "report_type": None,
+            "rounds": "left cf + right cf -> /CompareCfg + re-export per case",
+        },
+    }
+
+
 def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
                                platform_version: str, xml_version: str,
                                mapping: str = "ByObjectIDs",
@@ -510,38 +540,35 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
             mapping=mapping, report_type=report_type, language=language)
         for case in cases
     ]
-    errors = sum(1 for item in entries if item["status"] == "error")
-    normalized = sum(1 for item in entries
-                     if item["status"] != "error" and not item["clean"])
-    status = ("platform_refused" if errors
-              else "platform_normalized" if normalized
-              else "platform_proven")
-    result = {
-        "schema_version": 1,
-        "kind": "configuration-pairs",
-        "set": set_dir.name,
-        "objects": len(cases),
-        "excluded": len(document.get("excluded") or []),
-        "cases": entries,
-        "errors": errors,
-        "normalized": normalized,
-        "inputs_sha256": inputs,
-        "configuration_cf": _configuration_cf_digest(set_dir),
-        "evidence": {
-            "status": status,
-            "platform_version": platform_version,
-            "source_version": xml_version,
-            "mapping": mapping,
-            "report_type": report_type,
-            "rounds": "left cf + right cf -> /CompareCfg + re-export per case",
-        },
-    }
+    result = _configuration_pairs_result(set_dir, document, entries, inputs)
+    result["evidence"].update({
+        "platform_version": platform_version,
+        "source_version": xml_version,
+        "mapping": mapping,
+        "report_type": report_type,
+    })
+    from ..proof import manifest
+
+    def mark_changed(message: str) -> None:
+        result["evidence"]["status"] = "platform_refused"
+        result["evidence"]["error"] = message
+        result["errors"] = max(result["errors"], 1)
+
+    changed_before_write = (
+        _configuration_inputs_digest(set_dir, cases) != inputs)
+    if changed_before_write:
+        mark_changed("входы Configuration изменены во время проверки")
     (set_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
-    from ..proof import manifest
-
     result["files"] = manifest.collect_files(set_dir)
+    if not changed_before_write \
+            and _configuration_inputs_digest(set_dir, cases) != inputs:
+        mark_changed("входы Configuration изменены при сборе файлов")
+        (set_dir / "compare.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+        result["files"] = manifest.collect_files(set_dir)
     return result
 
 
@@ -915,22 +942,8 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
     (set_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
-    # Сырой отчёт и манифест — часть набора, а не только рабочего каталога.
+    # Сырой отчёт — часть набора, а не только рабочего каталога.
     report_file = work / "compare.report.txt"
     if report_file.is_file():
         shutil.copy2(report_file, set_dir / "compare.report.txt")
-    from ..proof import manifest as evidence
-
-    evidence.write(set_dir / "manifest.json", {
-        "schema_version": 1,
-        "kind": "pair_matrix",
-        "set": set_dir.name,
-        "evidence": result["evidence"],
-        "objects": result["objects"],
-        "excluded": result["excluded"],
-        "compare": "compare.json",
-        "cf": result.get("cf") or {},
-        "platform": result.get("platform") or {},
-        "normalization": result.get("normalization") or {},
-    })
     return result

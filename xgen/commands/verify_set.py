@@ -131,17 +131,26 @@ def run(args, target, *, collection: str | None = None,
                             report_type=getattr(
                                 args, "verify_report_type", "Full")))
                     configuration["path"] = relative
-                    configuration["files"] = evidence.collect_files(
-                        config_root)
+                    evidence.verify_files(config_root, configuration)
                 except Exception as error:  # noqa: BLE001
-                    configuration = {
-                        "path": relative,
-                        "evidence": {"status": "platform_refused",
-                                     "refusal": str(error)},
-                        "files": (evidence.collect_files(config_root)
-                                  if config_root.is_dir() else []),
-                        "error": str(error),
-                    }
+                    if configuration is not None:
+                        configuration["evidence"] = {
+                            "status": "platform_refused",
+                            "refusal": str(error),
+                        }
+                        configuration["error"] = str(error)
+                        configuration["errors"] = max(
+                            int(configuration.get("errors") or 0), 1)
+                    else:
+                        current_files = (evidence.collect_files(config_root)
+                                         if config_root.is_dir() else [])
+                        configuration = {
+                            "path": relative,
+                            "evidence": {"status": "platform_refused",
+                                         "refusal": str(error)},
+                            "files": current_files,
+                            "error": str(error),
+                        }
             statuses = [result["evidence"]["status"]]
             if configuration is not None:
                 statuses.append(configuration["evidence"]["status"])
@@ -244,6 +253,11 @@ def run_configuration_pairs(args, target) -> int:
             platform_version=args.version or "unknown",
             xml_version=args.xml_version,
             report_type=getattr(args, "verify_report_type", "Full"))
+        files = result.get("files")
+        if files is None:
+            files = evidence.collect_files(target)
+        else:
+            evidence.verify_files(target, {"files": files})
         document = {
             "schema_version": 1,
             "kind": "configuration_pair_matrix",
@@ -257,7 +271,7 @@ def run_configuration_pairs(args, target) -> int:
             "inputs_sha256": result.get("inputs_sha256"),
             "configuration_cf": result.get("configuration_cf"),
             "compare": "compare.json",
-            "files": evidence.collect_files(target),
+            "files": files,
         }
         evidence.write(target / "manifest.json", document)
         print("доказательство Configuration: %s, пар %d, ошибок %d, "
