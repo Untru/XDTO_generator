@@ -131,6 +131,40 @@ def _ignored_in_set(set_dir: Path, relative: str) -> bool:
             or _coverage_report(path))
 
 
+def _manifest_paths(set_dir: Path) -> set[str]:
+    path = set_dir / "manifest.json"
+    if not path.is_file():
+        return set()
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {
+        str(item.get("path")) for item in document.get("files", [])
+        if isinstance(item, dict) and item.get("path")
+    }
+
+
+def validate_report_path(set_dir, target) -> None:
+    """Запретить отчёту затирать отслеживаемый файл набора."""
+    set_dir = Path(set_dir).resolve()
+    resolved = Path(target).resolve()
+    try:
+        relative = resolved.relative_to(set_dir).as_posix()
+    except ValueError:
+        return
+    if relative in ("", ".", "manifest.json", digest.DUMP_INFO):
+        raise ValueError("отчёт не может перезаписывать файл набора: %s"
+                         % relative)
+    if relative in _manifest_paths(set_dir):
+        raise ValueError("отчёт не может перезаписывать файл набора: %s"
+                         % relative)
+    if resolved.exists():
+        if resolved.is_dir() or not _coverage_report(resolved):
+            raise ValueError("отчёт не может перезаписывать файл набора: %s"
+                             % relative)
+
+
 def _proof(set_dir: Path) -> dict:
     """Действующий манифест: проверенные хеши и покрытие текущего набора."""
     from .proof import manifest
@@ -140,40 +174,38 @@ def _proof(set_dir: Path) -> dict:
         return {"valid": False, "files": {}, "covers_set": False}
     try:
         document = manifest.read(path)
-        checked = dict(document)
-        checked["files"] = [
-            item for item in document.get("files", [])
-            if not (isinstance(item, dict) and item.get("path")
-                    and _ignored_in_set(set_dir, str(item["path"])))
-        ]
-        manifest.verify_files(set_dir, checked)
+        manifest.verify_files(set_dir, document)
     except (OSError, ValueError, KeyError):
         return {"valid": False, "files": {}, "covers_set": False}
     valid = document.get("evidence", {}).get("status") == "platform_proven"
     files = {
         str(item.get("path")): str(item.get("sha256"))
-        for item in checked["files"]
+        for item in document.get("files", [])
         if isinstance(item, dict) and item.get("path")
     }
+    tracked = set(files)
     current = {
         relative for relative in digest.tree_paths(set_dir)
-        if not _ignored_in_set(set_dir, relative)
+        if relative in tracked or not _ignored_in_set(set_dir, relative)
     }
     return {
         "valid": valid,
         "files": files,
-        "covers_set": valid and bool(files) and current <= set(files),
+        "covers_set": valid and bool(files) and current <= tracked,
     }
 
 
-def _file_state(case_dir: Path, groups) -> tuple[str, list[str], list[str]]:
+def _file_state(set_dir: Path, case_dir: Path, groups) \
+        -> tuple[str, list[str], list[str]]:
     if not groups:
         return "none", [], []
     present = set()
     if case_dir.is_dir():
         present = {
             path.relative_to(case_dir).as_posix()
-            for path in case_dir.rglob("*") if path.is_file()
+            for path in case_dir.rglob("*")
+            if path.is_file() and not _ignored_in_set(
+                set_dir, path.relative_to(set_dir).as_posix())
         }
     best_missing = None
     for group in groups:
@@ -219,7 +251,8 @@ def scan(set_dir) -> dict:
             if state == "absent":
                 file_state, missing, present = "absent", [], []
             else:
-                file_state, missing, present = _file_state(case_dir, groups)
+                file_state, missing, present = _file_state(
+                    set_dir, case_dir, groups)
             record = {
                 "collection": collection.name,
                 "object": path.stem,

@@ -235,20 +235,9 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
                                pair_dir / "right", work, mapping=mapping,
                                report_type=report_type, language=language)
     checked = check_report(document, report)
-    cf = keep_cf(work, pair_dir)
-    platform_dirs = keep_platform(work, pair_dir)
-    normalization = {
-        side: compare_platform(pair_dir / side, pair_dir / ("%s_platform" % side))
-        for side in ("left", "right")
-        if (pair_dir / ("%s_platform" % side)).is_dir()
-    }
-    clean = all(item["clean"] for item in normalization.values())
+    cf, platform_dirs, normalization, clean = _save_pair_artifacts(
+        work, pair_dir, report)
     status = "platform_proven" if clean else "platform_normalized"
-    (pair_dir / "normalization.json").write_text(
-        json.dumps({"schema_version": 1, "kind": "pair-normalization",
-                    "sides": normalization, "clean": clean},
-                   ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8")
     result = {
         "schema_version": 1,
         "kind": "pair",
@@ -271,6 +260,186 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
     }
     (pair_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def _save_pair_artifacts(work: Path, pair_dir: Path, report: dict):
+    """Сохранить .cf, платформенные выгрузки и нормализацию пары."""
+    raw_report = Path(work) / "compare.report.txt"
+    if raw_report.is_file():
+        shutil.copy2(raw_report, Path(pair_dir) / "compare.report.txt")
+    cf = keep_cf(work, pair_dir)
+    platform_dirs = keep_platform(work, pair_dir)
+    normalization = {
+        side: compare_platform(pair_dir / side,
+                               pair_dir / ("%s_platform" % side))
+        for side in ("left", "right")
+        if (pair_dir / ("%s_platform" % side)).is_dir()
+    }
+    clean = all(item["clean"] for item in normalization.values())
+    (Path(pair_dir) / "normalization.json").write_text(
+        json.dumps({"schema_version": 1, "kind": "pair-normalization",
+                    "sides": normalization, "clean": clean},
+                   ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    return cf, platform_dirs, normalization, clean
+
+
+def _configuration_case_entry(case: dict) -> dict:
+    return {
+        "name": case.get("name"),
+        "property": case.get("property"),
+        "expected": case.get("expected", "changed"),
+        "status": "error",
+        "clean": False,
+        "properties": [],
+    }
+
+
+def _configuration_case_result(case: dict, entry: dict, report: dict, *,
+                               platform_version: str, xml_version: str,
+                               mapping: str, report_type: str) -> dict:
+    return {
+        "schema_version": 1,
+        "kind": "configuration-pair",
+        "set": case["name"],
+        "evidence": {
+            "status": ("platform_proven" if entry.get("clean")
+                       else "platform_normalized"),
+            "platform_version": platform_version,
+            "source_version": xml_version,
+            "mapping": mapping,
+            "report_type": report_type,
+        },
+        "compare": entry,
+        "report": report,
+    }
+
+
+def _configuration_body_differs(case_dir: Path, case: dict) -> bool:
+    relatives = set(case.get("left_files") or {}) | set(
+        case.get("right_files") or {})
+    for relative in relatives:
+        left = case_dir / "left" / relative
+        right = case_dir / "right" / relative
+        left_bytes = left.read_bytes() if left.is_file() else None
+        right_bytes = right.read_bytes() if right.is_file() else None
+        if left_bytes != right_bytes:
+            return True
+    return False
+
+
+def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
+                               case: dict, work: Path, *,
+                               platform_version: str, xml_version: str,
+                               mapping: str, report_type: str,
+                               language: str | None) -> dict:
+    entry = _configuration_case_entry(case)
+    if case.get("error"):
+        entry["error"] = str(case["error"])
+        return entry
+    case_dir = set_dir / case["name"]
+    case_work = work / case["name"]
+    if case_work.exists():
+        shutil.rmtree(case_work)
+    case_work.mkdir(parents=True)
+    try:
+        report = _sides_with_retry(
+            ibcmd, designer_exe, case_dir / "left", case_dir / "right",
+            case_work, mapping=mapping, report_type=report_type,
+            language=language)
+        cf, platform_dirs, normalization, clean = _save_pair_artifacts(
+            case_work, case_dir, report)
+        root = report.get("configuration") or {}
+        properties = root.get("properties") or []
+        changed = bool(properties) or root.get("state") == "changed"
+        if entry["expected"] == "equal":
+            if changed:
+                raise PairVerifyError(
+                    "Configuration изменилась, ожидалось равенство")
+            status = "equal"
+        elif changed or (case.get("body")
+                         and _configuration_body_differs(case_dir, case)):
+            status = "changed"
+        else:
+            raise PairVerifyError("Configuration не изменилась")
+        entry.update({
+            "status": status,
+            "clean": clean,
+            "properties": [
+                {"name": prop.get("name"), "state": prop.get("state")}
+                for prop in properties
+            ],
+            "cf": cf,
+            "platform": platform_dirs,
+            "normalization": normalization,
+        })
+        case_result = _configuration_case_result(
+            case, entry, report, platform_version=platform_version,
+            xml_version=xml_version, mapping=mapping,
+            report_type=report_type)
+        (case_dir / "compare.json").write_text(
+            json.dumps(case_result, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+    except Exception as error:  # noqa: BLE001 - ошибка конкретной пары
+        entry["status"] = "error"
+        entry["error"] = str(error)
+    return entry
+
+
+def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
+                               platform_version: str, xml_version: str,
+                               mapping: str = "ByObjectIDs",
+                               report_type: str = "Brief",
+                               language: str | None = None) -> dict:
+    """Проверить каждую корневую пару Configuration/<case>/left|right."""
+    set_dir = Path(set_dir)
+    work = Path(work).resolve()
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    document = json.loads(
+        (set_dir / "pairs.json").read_text(encoding="utf-8"))
+    if document.get("case") != "configuration/pair":
+        raise PairVerifyError(
+            "это не пары Configuration: %s" % (set_dir / "pairs.json"))
+    cases = document.get("cases") or []
+    if not cases:
+        raise PairVerifyError("в наборе нет пар Configuration")
+    entries = [
+        _verify_configuration_case(
+            ibcmd, designer_exe, set_dir, case, work,
+            platform_version=platform_version, xml_version=xml_version,
+            mapping=mapping, report_type=report_type, language=language)
+        for case in cases
+    ]
+    errors = sum(1 for item in entries if item["status"] == "error")
+    normalized = sum(1 for item in entries
+                     if item["status"] != "error" and not item["clean"])
+    status = ("platform_refused" if errors
+              else "platform_normalized" if normalized
+              else "platform_proven")
+    result = {
+        "schema_version": 1,
+        "kind": "configuration-pairs",
+        "set": set_dir.name,
+        "objects": len(cases),
+        "excluded": len(document.get("excluded") or []),
+        "cases": entries,
+        "errors": errors,
+        "normalized": normalized,
+        "evidence": {
+            "status": status,
+            "platform_version": platform_version,
+            "source_version": xml_version,
+            "mapping": mapping,
+            "report_type": report_type,
+            "rounds": "left cf + right cf -> /CompareCfg + re-export per case",
+        },
+    }
+    (set_dir / "compare.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
     return result
 
 

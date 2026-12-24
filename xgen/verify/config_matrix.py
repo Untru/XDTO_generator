@@ -16,6 +16,16 @@ def read_manifest(set_dir: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _stored_external_present(set_dir: Path, item: dict) -> bool:
+    root_files = item.get("root_files") or []
+    if root_files:
+        return all((set_dir / item["name"] / relative).is_file()
+                   for relative in root_files)
+    body = (set_dir / item["name"] / "Ext"
+            / "StandaloneConfigurationContent.bin")
+    return body.is_file()
+
+
 def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
                   property_name: str | None = None,
                   report_type: str = "Brief") -> dict:
@@ -42,6 +52,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
             "value": item.get("value"),
             "expected": item.get("expected", "stored"),
             "root_field": item.get("root_field"),
+            "root_files": list(item.get("root_files") or []),
             "status": "error",
             "properties": [],
         }
@@ -62,10 +73,10 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
             elif item.get("value") == "empty" or entry["expected"] == "absent":
                 entry["status"] = "equal"
             elif entry["expected"] == "stored_external":
-                body = (set_dir / item["name"] / "Ext"
-                        / "StandaloneConfigurationContent.bin")
-                entry["status"] = ("stored_external" if body.is_file()
-                                   else "ignored")
+                entry["status"] = (
+                    "stored_external"
+                    if _stored_external_present(set_dir, item)
+                    else "ignored")
             elif entry["expected"] in ("dropped", "input_only"):
                 entry["status"] = entry["expected"]
             else:

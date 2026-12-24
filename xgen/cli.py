@@ -408,6 +408,12 @@ def _cmd_coverage(args) -> int:
         if not Path(args.set).is_dir():
             print("нет набора: %s" % args.set, file=sys.stderr)
             return 2
+        if args.json:
+            try:
+                coverage_set.validate_report_path(args.set, args.json)
+            except ValueError as error:
+                print("отчёт не записан: %s" % error, file=sys.stderr)
+                return 2
         document = coverage_set.report(model, args.set)
         for line in coverage_set.summary_lines(document):
             print(line)

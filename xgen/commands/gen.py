@@ -297,6 +297,30 @@ def _attach_configuration_pair(target: Path, model, args, document) -> int:
     return 0
 
 
+def _finish_ram(args, target, final_target, code: int) -> int:
+    """Опубликовать RAM-результат только после успешной проверки."""
+    if not getattr(args, "ram", False):
+        return code
+    from .. import ramdisk
+
+    if code == 0:
+        try:
+            copied = ramdisk.publish(target, final_target)
+        except Exception as error:  # noqa: BLE001 - не удалять staging
+            print("RAM: публикация не удалась: %s; staging %s"
+                  % (error, target), file=sys.stderr)
+            code = 2
+        else:
+            print("RAM: опубликовано %s -> %s"
+                  % (", ".join(copied), final_target), flush=True)
+            ramdisk.cleanup_run(target, args.work)
+    else:
+        print("RAM: не опубликовано; staging %s, work %s"
+              % (target, getattr(args, "work", "")), file=sys.stderr)
+    ramdisk.cleanup_service()
+    return code
+
+
 def pair(args) -> int:
     """Две конфигурации: все выбранные виды, по одной дельте на объект."""
     from ..pair import matrix as pair_matrix
@@ -359,6 +383,9 @@ def pair(args) -> int:
             return 2
         print("Configuration: %d свойств -> %s" % (document["objects"],
                                                    target))
+        if getattr(args, "verify", False):
+            code = verify_set.run_configuration_pairs(args, target)
+            return _finish_ram(args, target, final_target, code)
         return 0
     from ..progress import stage
 
@@ -381,18 +408,12 @@ def pair(args) -> int:
              len(document["excluded"]),
              final_target if ram_root is None else target))
     if getattr(args, "verify", False):
-        code = verify_set.run(args, target, pair_mode=True)
-        if ram_root is not None:
-            if code == 0:
-                copied = ramdisk.publish(target, final_target)
-                print("RAM: опубликовано %s -> %s"
-                      % (", ".join(copied), final_target), flush=True)
-                ramdisk.cleanup_run(target, args.work)
-            else:
-                print("RAM: не опубликовано; staging %s, work %s"
-                      % (target, args.work), file=sys.stderr)
-            ramdisk.cleanup_service()
-        return code
+        config_dir = (target / "Configuration"
+                      if not args.kind or str(args.kind).lower() == "all"
+                      else None)
+        code = verify_set.run(args, target, pair_mode=True,
+                              configuration_dir=config_dir)
+        return _finish_ram(args, target, final_target, code)
     return 0
 
 
@@ -622,18 +643,20 @@ def _run(args) -> int:
     }
     if args.what == "object":
         try:
-            text = generate.render_object(
-                args.kind, args.name, uuid=args.uuid,
-                xml_version=args.xml_version)
+            with versioning.use(args.xml_version):
+                text = generate.render_object(
+                    args.kind, args.name, uuid=args.uuid,
+                    xml_version=args.xml_version)
+                if args.out:
+                    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+                    textio.write_xml(Path(args.out), text)
+                else:
+                    sys.stdout.write(text)
         except (generate.GenerateError, KeyError) as error:
             print("не собралось: %s" % error, file=sys.stderr)
             return 2
         if args.out:
-            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-            textio.write_xml(Path(args.out), text)
             print("%s.%s -> %s" % (args.kind, args.name, args.out))
-        else:
-            sys.stdout.write(text)
         return 0
     handler = handlers.get(args.what)
     if handler is None:

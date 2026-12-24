@@ -343,6 +343,129 @@ class ConfigurationMatrix(unittest.TestCase):
             config_build.assert_not_called()
             self.assertFalse(stale.exists())
 
+    def test_minimal_root_body_files_are_checked_in_verify_matrix(self):
+        import json
+        from unittest import mock
+
+        from xgen.verify import config_matrix
+
+        base = configuration.specs(self.model, limit=1)[0]
+        cases = []
+        for prop in ("ParentConfigurations", "MobileClientSignature"):
+            specs = configuration.specs(
+                self.model, limit=2, bodies=True, body=prop)
+            cases.append(next(item for item in specs
+                              if item.get("body", {}).get("state")
+                              == "minimal"))
+        content = next(
+            item for item in configuration.specs(self.model, limit=4)
+            if item["property"] == "Content"
+            and item["described"] == "filled")
+        cases.append(content)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {"cases": [{
+                "name": base["name"], "property": None}]}
+            for case in cases:
+                root_files = sorted(case["root_files"])
+                manifest["cases"].append({
+                    "name": case["name"],
+                    "property": case["property"],
+                    "value": case["described"],
+                    "expected": case["expected"],
+                    "root_field": case["root_field"],
+                    "root_files": root_files,
+                })
+                for relative in root_files:
+                    target = root / case["name"] / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(b"body")
+            (root / "_manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8")
+            empty = {"configuration": {"properties": []}}
+            with mock.patch.object(config_matrix.pair, "compare_sides"), \
+                    mock.patch.object(
+                        config_matrix.compare_report, "read_report",
+                        return_value=empty):
+                result = config_matrix.verify_matrix(
+                    Path("ib"), Path("designer"), root, root / "work")
+                self.assertEqual(
+                    [item["status"] for item in result["cases"]],
+                    ["stored_external"] * 3)
+                self.assertEqual(result["stored_external"], 3)
+                self.assertEqual(result["ignored"], 0)
+                missing = root / cases[1]["name"] / next(
+                    iter(cases[1]["root_files"]))
+                missing.unlink()
+                result = config_matrix.verify_matrix(
+                    Path("ib"), Path("designer"), root, root / "work")
+                self.assertEqual(result["ignored"], 1)
+                self.assertEqual(result["stored_external"], 2)
+
+    def test_cli_configuration_pair_verify_runs_root_verifier(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.commands import gen
+        from xgen.pair import configuration as pair_configuration
+
+        args = SimpleNamespace(
+            what="pair", kind="Configuration", name=None,
+            dst=Path("unused"), version="8.3.27.2170",
+            xml_version="2.20", limit=1, compatibility=None,
+            bodies=False, body="Logo", property=None,
+            left=None, right=None, ram=False, verify=True,
+            edge_values=False, out=None)
+        with mock.patch.object(gen, "_model", return_value=self.model), \
+                mock.patch.object(
+                    pair_configuration, "build",
+                    return_value={"objects": 1}) as build, \
+                mock.patch.object(
+                    gen.verify_set, "run_configuration_pairs",
+                    return_value=0) as verify, \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = gen.run(args)
+        self.assertEqual(code, 0)
+        self.assertEqual(build.call_args.args[0], Path("unused"))
+        verify.assert_called_once_with(args, Path("unused"))
+
+    def test_cli_all_pair_verify_passes_configuration_dir(self):
+        import contextlib
+        import io
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen.commands import gen
+        from xgen.pair import matrix as pair_matrix
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            args = SimpleNamespace(
+                what="pair", kind="all", name=None, dst=target,
+                version="8.3.27.2170", xml_version="2.20", limit=1,
+                compatibility=None, bodies=False, body=None, property=None,
+                left=None, right=None, ram=False, verify=True,
+                edge_values=False, out=None)
+            document = {"objects": 1, "excluded": [],
+                        "cases": [], "schema_version": 1}
+            with mock.patch.object(gen, "_model", return_value=self.model), \
+                    mock.patch.object(
+                        pair_matrix, "build",
+                        return_value=document), \
+                    mock.patch.object(
+                        gen, "_attach_configuration_pair",
+                        return_value=0), \
+                    mock.patch.object(
+                        gen.verify_set, "run", return_value=0) as verify, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = gen.run(args)
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                verify.call_args.kwargs["configuration_dir"],
+                target / "Configuration")
+
 
 if __name__ == "__main__":
     unittest.main()

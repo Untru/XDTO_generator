@@ -78,6 +78,36 @@ class CatalogObject(unittest.TestCase):
         self.assertRegex(
             text, r'<MetaDataObject\b[^>]*\bversion="2\.21"')
 
+    def test_object_cli_out_matches_stdout_with_xml_version(self):
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+
+        from xgen import textio
+        from xgen.commands import gen
+
+        def run(out):
+            output = io.StringIO()
+            args = SimpleNamespace(
+                what="object", kind="PaletteColor", name="Тест", uuid=None,
+                out=out, xml_version="2.21", edge_values=False)
+            with contextlib.redirect_stdout(output):
+                code = gen.run(args)
+            self.assertEqual(code, 0)
+            return output.getvalue()
+
+        stdout = run(None)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "PaletteColor.xml"
+            run(path)
+            data = path.read_bytes()
+        self.assertIn("xmlns:pal=", stdout)
+        self.assertRegex(
+            stdout, r'<MetaDataObject\b[^>]*\bversion="2\.21"')
+        self.assertEqual(data, textio.encode_xml(stdout, "2.21"))
+
 
 class FormCompatibility(unittest.TestCase):
     def test_no_model_common_form_follows_xml_version(self):

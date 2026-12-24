@@ -41,7 +41,7 @@ def _work(args, target: Path) -> Path:
 
 
 def run(args, target, *, collection: str | None = None,
-        pair_mode: bool = False) -> int:
+        pair_mode: bool = False, configuration_dir: Path | None = None) -> int:
     """Доказать набор. 0 — доказано, 2 — отказ/ошибка (набор сохранён)."""
     from ..proof import manifest as evidence
     from ..verify import pair as pair_verify
@@ -64,6 +64,16 @@ def run(args, target, *, collection: str | None = None,
                 import shutil
 
                 shutil.copy2(report, target / "compare.report.txt")
+            configuration = None
+            if configuration_dir is not None:
+                config_root = Path(configuration_dir)
+                if (config_root / "pairs.json").is_file():
+                    configuration = pair_verify.verify_configuration_pairs(
+                        ibcmd, designer, config_root, work / "configuration",
+                        platform_version=args.version or "unknown",
+                        xml_version=args.xml_version,
+                        report_type=getattr(args, "verify_report_type",
+                                            "Full"))
             document = {
                 "schema_version": 1,
                 "kind": "pair_matrix",
@@ -76,11 +86,19 @@ def run(args, target, *, collection: str | None = None,
                 "platform": result.get("platform") or {},
                 "normalization": result.get("normalization") or {},
             }
+            if configuration is not None:
+                document["configuration"] = configuration
             evidence.write(target / "manifest.json", document)
+            status = result["evidence"]["status"]
+            if configuration is not None:
+                status = "%s/Configuration:%s" % (
+                    status, configuration["evidence"]["status"])
             print("доказательство: %s, объектов %d, манифест %s"
-                  % (result["evidence"]["status"], result["objects"],
-                     target / "manifest.json"))
-            proven = result["evidence"]["status"] == "platform_proven"
+                  % (status, result["objects"], target / "manifest.json"))
+            proven = (result["evidence"]["status"] == "platform_proven"
+                      and (configuration is None
+                           or configuration["evidence"]["status"]
+                           == "platform_proven"))
         else:
             document = round_trip.round_trip(
                 ibcmd, target, work, set_name=target.name,
@@ -115,6 +133,52 @@ def run(args, target, *, collection: str | None = None,
 
     if proven:
         # Уборка только после доказательства: при отказе каталог оставляем.
+        workdir.remove(work, protect=(target,),
+                       keep=getattr(args, "keep_work", False),
+                       label="рабочий каталог")
+    else:
+        print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
+    return 0 if proven else 2
+
+
+def run_configuration_pairs(args, target) -> int:
+    """Доказать только пары корня Configuration, записать manifest.json."""
+    from ..proof import manifest as evidence
+    from ..verify import pair as pair_verify
+
+    target = Path(target)
+    work = _work(args, target)
+    try:
+        ibcmd, designer = _executables(args)
+        result = pair_verify.verify_configuration_pairs(
+            ibcmd, designer, target, work,
+            platform_version=args.version or "unknown",
+            xml_version=args.xml_version,
+            report_type=getattr(args, "verify_report_type", "Full"))
+        document = {
+            "schema_version": 1,
+            "kind": "configuration_pair_matrix",
+            "set": target.name,
+            "evidence": result["evidence"],
+            "objects": result["objects"],
+            "excluded": result.get("excluded", 0),
+            "cases": result["cases"],
+            "errors": result["errors"],
+            "normalized": result.get("normalized", 0),
+            "compare": "compare.json",
+        }
+        evidence.write(target / "manifest.json", document)
+        print("доказательство Configuration: %s, пар %d, ошибок %d, "
+              "манифест %s"
+              % (result["evidence"]["status"], result["objects"],
+                 result["errors"], target / "manifest.json"))
+        proven = result["evidence"]["status"] == "platform_proven"
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("пары Configuration не доказаны: %s" % error, file=sys.stderr)
+        print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
+        return 2
+
+    if proven:
         workdir.remove(work, protect=(target,),
                        keep=getattr(args, "keep_work", False),
                        label="рабочий каталог")

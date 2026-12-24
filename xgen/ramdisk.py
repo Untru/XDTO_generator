@@ -34,6 +34,7 @@ PUBLISHED = (
     "manifest.json",
     "normalization.json",
     "pairs.json",
+    "Configuration",
 )
 
 
@@ -138,12 +139,60 @@ def cleanup_run(staging_dir: Path, work: Path) -> None:
         shutil.rmtree(Path(work), ignore_errors=True)
 
 
+def _safe_relative(name: str) -> bool:
+    path = Path(name)
+    return bool(name) and not path.is_absolute() and ".." not in path.parts
+
+
+def _indexed_paths(staging_dir: Path) -> list[str]:
+    """Пути, на которые ссылается pairs.json набора."""
+    pairs = staging_dir / "pairs.json"
+    if not pairs.is_file():
+        return []
+    import json
+
+    try:
+        document = json.loads(pairs.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise RamDiskError("не читается pairs.json: %s" % error) from error
+    result = []
+
+    def add(name: str) -> None:
+        if not name:
+            return
+        if not _safe_relative(name):
+            raise RamDiskError("недопустимый путь публикации: %s" % name)
+        if name not in result:
+            result.append(name)
+
+    configuration = document.get("configuration")
+    if isinstance(configuration, dict):
+        add(str(configuration.get("path") or ""))
+    if document.get("case") == "configuration/pair":
+        for case in document.get("cases") or []:
+            if not isinstance(case, dict):
+                continue
+            for side in ("left", "right"):
+                relative = str(case.get(side) or "")
+                if relative:
+                    add(relative.split("/", 1)[0])
+    return result
+
+
+def _remove_path(path: Path) -> None:
+    if path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+
 def publish(staging_dir: Path, final: Path) -> list[str]:
-    """Скопировать в `final` только финальные артефакты.
+    """Скопировать в `final` только финальные артефакты и корневые пары.
 
     Публикуем только доказанный набор: без `manifest.json` со статусом
-    `platform_proven` в `final` не попадает ничего. Иначе недопроверенный
-    набор выглядит как готовый.
+    `platform_proven` в `final` не попадает ничего. Все пути, на которые
+    ссылается `pairs.json`, проверяются до изменения `final`; каталоги
+    заменяются целиком, чтобы не смешивать новый индекс со старыми кейсами.
     """
     import json
 
@@ -156,16 +205,26 @@ def publish(staging_dir: Path, final: Path) -> list[str]:
     if status != "platform_proven":
         raise RamDiskError(
             "нечего публиковать: статус набора %s" % (status or "неизвестен"))
+    indexed = _indexed_paths(staging_dir)
+    names = list(dict.fromkeys([*PUBLISHED, *indexed]))
+    for name in indexed:
+        if not (staging_dir / name).exists():
+            raise RamDiskError(
+                "индекс ссылается на отсутствующий путь: %s" % name)
     final = Path(final)
     final.mkdir(parents=True, exist_ok=True)
     copied = []
-    for name in PUBLISHED:
+    for name in names:
         source = staging_dir / name
         target = final / name
         if source.is_dir():
-            shutil.copytree(source, target, dirs_exist_ok=True)
+            if target.exists():
+                _remove_path(target)
+            shutil.copytree(source, target)
             copied.append(name)
         elif source.is_file():
+            if target.exists():
+                _remove_path(target)
             shutil.copy2(source, target)
             copied.append(name)
     return copied

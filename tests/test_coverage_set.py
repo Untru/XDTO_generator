@@ -239,6 +239,50 @@ class SetReport(unittest.TestCase):
         self.assertTrue(document["proven"])
         self.assertEqual(document["notes"], [])
 
+    def test_report_cannot_overwrite_tracked_file(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        from xgen import cli, coverage
+
+        self.write_object("Cat_Proven", "ObjectModule", "filled",
+                          relative="Ext/ObjectModule.bsl")
+        tracked = self.root / "coverage.json"
+        coverage.write(coverage_set.report(Model(), self.root), tracked)
+        self.prove()
+        before = tracked.read_bytes()
+        output = io.StringIO()
+        with mock.patch("xgen.model.xdto.XDToModel.from_source",
+                        return_value=Model()):
+            with contextlib.redirect_stdout(output), \
+                    contextlib.redirect_stderr(output):
+                code = cli.main([
+                    "coverage", "--set", str(self.root),
+                    "--json", str(tracked)])
+        self.assertEqual(code, 2)
+        self.assertEqual(tracked.read_bytes(), before)
+        self.assertIn("не может перезаписывать", output.getvalue())
+        self.assertTrue(coverage_set.report(Model(), self.root)["proven"])
+
+    def test_report_inside_case_does_not_break_proven(self):
+        from xgen import coverage
+
+        self.write_object("Cat_Proven", "ObjectModule", "filled",
+                          relative="Ext/ObjectModule.bsl")
+        self.prove()
+        report_path = (self.catalogs / "Cat_Proven" / "coverage.json")
+        coverage.write(coverage_set.report(Model(), self.root), report_path)
+        facts = coverage_set.scan(self.root)
+        record = next(item for item in facts["records"]
+                      if item["property"] == "ObjectModule")
+        self.assertNotIn("coverage.json", record["present"])
+        self.assertNotIn("coverage.json", record["required"])
+        document = coverage_set.report(Model(), self.root)
+        self.assertTrue(document["proven"])
+        row = document["rows"][0]
+        self.assertEqual(row["external"]["ObjectModule"]["status"], "proven")
+
 
 if __name__ == "__main__":
     unittest.main()
