@@ -185,6 +185,30 @@ def _build_document(root: Path, model, *, version: str | None,
     return document
 
 
+def _replace_root(staging: Path, root: Path) -> None:
+    """Заменить root подготовленным staging с backup и откатом."""
+    if not root.exists():
+        staging.rename(root)
+        return
+    backup = Path(tempfile.mkdtemp(
+        prefix=root.name + ".old-", dir=str(root.parent)))
+    old = backup / "tree"
+    shutil.move(str(root), str(old))
+    try:
+        staging.rename(root)
+    except BaseException:
+        if root.exists():
+            shutil.rmtree(root, ignore_errors=True)
+        try:
+            shutil.move(str(old), str(root))
+        except BaseException:
+            pass
+        else:
+            shutil.rmtree(backup, ignore_errors=True)
+        raise
+    shutil.rmtree(backup, ignore_errors=True)
+
+
 def build(dst, model, *, version: str | None = None,
           xml_version: str = "2.20", limit: int | None = None,
           compatibility: str | None = None,
@@ -205,10 +229,8 @@ def build(dst, model, *, version: str | None = None,
                 limit=limit, compatibility=compatibility, base=base,
                 property_wanted=property_wanted,
                 body_selected=body_selected)
-            if root.exists():
-                shutil.rmtree(root)
-            staging.rename(root)
+            _replace_root(staging, root)
             return document
-        except Exception:
+        except BaseException:
             shutil.rmtree(staging, ignore_errors=True)
             raise

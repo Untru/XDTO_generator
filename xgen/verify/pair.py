@@ -263,6 +263,16 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
     return result
 
 
+def _move_current_platform(work: Path, target: Path) -> dict:
+    work = Path(work)
+    for side in ("left", "right"):
+        source = work / ("%s_platform" % side)
+        if not source.is_dir():
+            raise PairVerifyError(
+                "нет платформенной выгрузки текущего запуска: %s" % side)
+    return keep_platform(work, target)
+
+
 def _platform_normalization(pair_dir: Path):
     """Сравнить обе стороны с обязательными платформенными выгрузками."""
     pair_dir = Path(pair_dir)
@@ -285,7 +295,7 @@ def _save_pair_artifacts(work: Path, pair_dir: Path, report: dict):
     if raw_report.is_file():
         shutil.copy2(raw_report, Path(pair_dir) / "compare.report.txt")
     cf = keep_cf(work, pair_dir)
-    platform_dirs = keep_platform(work, pair_dir)
+    platform_dirs = _move_current_platform(work, pair_dir)
     normalization, clean = _platform_normalization(pair_dir)
     (Path(pair_dir) / "normalization.json").write_text(
         json.dumps({"schema_version": 1, "kind": "pair-normalization",
@@ -326,6 +336,28 @@ def _configuration_case_result(case: dict, entry: dict, report: dict, *,
     }
 
 
+def _configuration_body_confirmed(case_dir: Path, case: dict) -> bool:
+    left_files = set(case.get("left_files") or [])
+    right_files = set(case.get("right_files") or [])
+    relatives = left_files | right_files
+    if not relatives:
+        return True
+    for side, expected in (("left", left_files), ("right", right_files)):
+        input_root = case_dir / side
+        platform_root = case_dir / ("%s_platform" % side)
+        for relative in relatives:
+            exported = platform_root / relative
+            if relative in expected:
+                source = input_root / relative
+                if not source.is_file() or not exported.is_file():
+                    return False
+                if source.read_bytes() != exported.read_bytes():
+                    return False
+            elif exported.exists():
+                return False
+    return True
+
+
 def _configuration_body_differs(case_dir: Path, case: dict) -> bool:
     relatives = set(case.get("left_files") or {}) | set(
         case.get("right_files") or {})
@@ -337,6 +369,25 @@ def _configuration_body_differs(case_dir: Path, case: dict) -> bool:
         if left_bytes != right_bytes:
             return True
     return False
+
+
+def _configuration_case_status(case_dir: Path, case: dict,
+                               report: dict) -> str:
+    root = report.get("configuration") or {}
+    properties = root.get("properties") or []
+    changed = bool(properties) or root.get("state") == "changed"
+    if case.get("expected", "changed") == "equal":
+        if changed:
+            raise PairVerifyError(
+                "Configuration изменилась, ожидалось равенство")
+        return "equal"
+    if not (changed or (case.get("body")
+                        and _configuration_body_differs(case_dir, case))):
+        raise PairVerifyError("Configuration не изменилась")
+    if case.get("body") and not _configuration_body_confirmed(
+            case_dir, case):
+        raise PairVerifyError("тело не подтверждено платформенной выгрузкой")
+    return "changed"
 
 
 def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
@@ -360,19 +411,9 @@ def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
             language=language)
         cf, platform_dirs, normalization, clean = _save_pair_artifacts(
             case_work, case_dir, report)
+        status = _configuration_case_status(case_dir, case, report)
         root = report.get("configuration") or {}
         properties = root.get("properties") or []
-        changed = bool(properties) or root.get("state") == "changed"
-        if entry["expected"] == "equal":
-            if changed:
-                raise PairVerifyError(
-                    "Configuration изменилась, ожидалось равенство")
-            status = "equal"
-        elif changed or (case.get("body")
-                         and _configuration_body_differs(case_dir, case)):
-            status = "changed"
-        else:
-            raise PairVerifyError("Configuration не изменилась")
         entry.update({
             "status": status,
             "clean": clean,
@@ -430,6 +471,24 @@ def _configuration_cf_digest(set_dir: Path) -> dict:
     }
 
 
+def read_configuration_index(set_dir) -> dict:
+    set_dir = Path(set_dir)
+    index = set_dir / "pairs.json"
+    if not index.is_file():
+        raise PairVerifyError("нет пар Configuration: %s" % index)
+    try:
+        document = json.loads(index.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise PairVerifyError(
+            "не читается pairs.json Configuration: %s" % error) from error
+    if not isinstance(document, dict) \
+            or document.get("case") != "configuration/pair":
+        raise PairVerifyError("это не пары Configuration: %s" % index)
+    if not isinstance(document.get("cases"), list) or not document["cases"]:
+        raise PairVerifyError("в наборе нет пар Configuration")
+    return document
+
+
 def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
                                platform_version: str, xml_version: str,
                                mapping: str = "ByObjectIDs",
@@ -441,14 +500,8 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    document = json.loads(
-        (set_dir / "pairs.json").read_text(encoding="utf-8"))
-    if document.get("case") != "configuration/pair":
-        raise PairVerifyError(
-            "это не пары Configuration: %s" % (set_dir / "pairs.json"))
-    cases = document.get("cases") or []
-    if not cases:
-        raise PairVerifyError("в наборе нет пар Configuration")
+    document = read_configuration_index(set_dir)
+    cases = document["cases"]
     inputs = _configuration_inputs_digest(set_dir, cases)
     entries = [
         _verify_configuration_case(
@@ -823,7 +876,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
     with stage("копирование .cf в набор"):
         cf = keep_cf(work, set_dir)
     with stage("копирование платформенных выгрузок"):
-        platform_dirs = keep_platform(work, set_dir)
+        platform_dirs = _move_current_platform(work, set_dir)
     platform_roots = {side: set_dir / name
                       for side, name in platform_dirs.items()}
     with stage("сверка отчёта /CompareCfg"):

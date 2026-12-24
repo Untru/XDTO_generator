@@ -48,6 +48,41 @@ def _combined_status(statuses: list[str]) -> str:
     return "platform_proven"
 
 
+def _config_relative(target: Path, config_root: Path) -> str:
+    try:
+        return Path(config_root).resolve().relative_to(
+            Path(target).resolve()).as_posix()
+    except ValueError:
+        return Path(config_root).name
+
+
+def _refused_configuration_manifest(target, config_root, error) -> dict:
+    message = str(error)
+    relative = _config_relative(target, config_root)
+    return {
+        "schema_version": 1,
+        "kind": "pair_matrix",
+        "set": Path(target).name,
+        "evidence": {
+            "status": "platform_refused",
+            "refusal": message,
+            "components": {"configuration": "platform_refused"},
+        },
+        "objects": 0,
+        "excluded": 0,
+        "compare": "compare.json",
+        "cf": {},
+        "platform": {},
+        "normalization": {},
+        "configuration": {
+            "path": relative,
+            "evidence": {"status": "platform_refused", "refusal": message},
+            "files": [],
+            "error": message,
+        },
+    }
+
+
 def run(args, target, *, collection: str | None = None,
         pair_mode: bool = False, configuration_dir: Path | None = None) -> int:
     """Доказать набор. 0 — доказано, 2 — отказ/ошибка (набор сохранён)."""
@@ -58,6 +93,18 @@ def run(args, target, *, collection: str | None = None,
     target = Path(target)
     work = _work(args, target)
     try:
+        configuration = None
+        config_root = None
+        if pair_mode and configuration_dir is not None:
+            config_root = Path(configuration_dir)
+            try:
+                pair_verify.read_configuration_index(config_root)
+            except Exception as error:  # noqa: BLE001 - отказ без пропуска
+                document = _refused_configuration_manifest(
+                    target, config_root, error)
+                evidence.write(target / "manifest.json", document)
+                print("набор не доказан: %s" % error, file=sys.stderr)
+                return 2
         ibcmd, designer = _executables(args)
         if pair_mode:
             result = pair_verify.verify_matrix(
@@ -72,21 +119,29 @@ def run(args, target, *, collection: str | None = None,
                 import shutil
 
                 shutil.copy2(report, target / "compare.report.txt")
-            configuration = None
-            config_root = None
-            if configuration_dir is not None:
-                config_root = Path(configuration_dir)
-                if (config_root / "pairs.json").is_file():
-                    configuration = dict(pair_verify.verify_configuration_pairs(
-                        ibcmd, designer, config_root, work / "configuration",
-                        platform_version=args.version or "unknown",
-                        xml_version=args.xml_version,
-                        report_type=getattr(args, "verify_report_type",
-                                            "Full")))
-                    configuration["path"] = config_root.relative_to(
-                        target).as_posix()
+            if config_root is not None:
+                relative = _config_relative(target, config_root)
+                try:
+                    configuration = dict(
+                        pair_verify.verify_configuration_pairs(
+                            ibcmd, designer, config_root,
+                            work / "configuration",
+                            platform_version=args.version or "unknown",
+                            xml_version=args.xml_version,
+                            report_type=getattr(
+                                args, "verify_report_type", "Full")))
+                    configuration["path"] = relative
                     configuration["files"] = evidence.collect_files(
                         config_root)
+                except Exception as error:  # noqa: BLE001
+                    configuration = {
+                        "path": relative,
+                        "evidence": {"status": "platform_refused",
+                                     "refusal": str(error)},
+                        "files": (evidence.collect_files(config_root)
+                                  if config_root.is_dir() else []),
+                        "error": str(error),
+                    }
             statuses = [result["evidence"]["status"]]
             if configuration is not None:
                 statuses.append(configuration["evidence"]["status"])
@@ -158,6 +213,23 @@ def run(args, target, *, collection: str | None = None,
     return 0 if proven else 2
 
 
+def _refused_configuration_pairs_document(target, error) -> dict:
+    message = str(error)
+    return {
+        "schema_version": 1,
+        "kind": "configuration_pair_matrix",
+        "set": Path(target).name,
+        "evidence": {"status": "platform_refused", "refusal": message},
+        "objects": 0,
+        "excluded": 0,
+        "cases": [],
+        "errors": 1,
+        "normalized": 0,
+        "compare": "compare.json",
+        "files": [],
+    }
+
+
 def run_configuration_pairs(args, target) -> int:
     """Доказать только пары корня Configuration, записать manifest.json."""
     from ..proof import manifest as evidence
@@ -194,7 +266,12 @@ def run_configuration_pairs(args, target) -> int:
                  result["errors"], target / "manifest.json"))
         proven = result["evidence"]["status"] == "platform_proven"
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
-        print("пары Configuration не доказаны: %s" % error, file=sys.stderr)
+        message = str(error)
+        evidence.write(
+            target / "manifest.json",
+            _refused_configuration_pairs_document(target, message))
+        print("пары Configuration не доказаны: %s" % message,
+              file=sys.stderr)
         print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
         return 2
 

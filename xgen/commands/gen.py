@@ -522,6 +522,9 @@ def validate(args) -> str | None:
         # `--kind` не обязателен: без него режим берёт все виды (all).
         if args.name:
             return "имя вычисляется из маркера; --name не используется"
+        if args.what in ("pair", "pairs") and getattr(
+                args, "ram", False) and not getattr(args, "verify", False):
+            return "--ram без --verify недопустим: RAM-результат публикуется только после проверки"
         return None
     if args.what == "pair-case":
         if not args.kind:

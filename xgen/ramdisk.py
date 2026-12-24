@@ -220,8 +220,43 @@ def _prepare_publish(staging_dir: Path, names: list[str], final: Path):
     return work, prepared, backup
 
 
-def _install_published(prepared: Path, backup: Path, final: Path,
-                       names: list[str]) -> list[str]:
+def _rollback_published(backup: Path, final: Path, installed: list[str],
+                        backed: list[str], existed: bool) -> list[str]:
+    errors = []
+    for name in reversed(installed):
+        target = final / name
+        try:
+            if target.exists():
+                _remove_path(target)
+        except BaseException as error:  # noqa: BLE001 - собрать все ошибки
+            errors.append("удалить %s: %s" % (name, error))
+    for name in reversed(backed):
+        saved = backup / name
+        target = final / name
+        try:
+            if target.exists():
+                _remove_path(target)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if saved.exists():
+                _move_path(saved, target)
+        except BaseException as error:  # noqa: BLE001
+            errors.append("восстановить %s: %s" % (name, error))
+    if not existed and final.exists():
+        try:
+            shutil.rmtree(final)
+        except BaseException as error:  # noqa: BLE001
+            errors.append("удалить %s: %s" % (final, error))
+    return errors
+
+
+def _install_published(work: Path, prepared: Path, backup: Path,
+                       final: Path, names: list[str]) -> list[str]:
+    """Установить подготовленные пути с backup и откатом при ошибке.
+
+    Замена выполняется по одному пути, поэтому промежуточное состояние
+    `final` видно читателям; при сбое старые пути восстанавливаются из
+    backup, а незавершённый откат сохраняет каталог backup для разбора.
+    """
     existed = final.exists()
     final.mkdir(parents=True, exist_ok=True)
     installed, backed, copied = [], [], []
@@ -240,28 +275,29 @@ def _install_published(prepared: Path, backup: Path, final: Path,
             _move_path(source, target)
             installed.append(name)
             copied.append(name)
-    except Exception as error:  # noqa: BLE001
-        for name in reversed(installed):
-            target = final / name
-            if target.exists():
-                _remove_path(target)
-        for name in reversed(backed):
-            saved = backup / name
-            target = final / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if saved.exists():
-                _move_path(saved, target)
-        if not existed and final.exists():
-            shutil.rmtree(final, ignore_errors=True)
-        raise RamDiskError("публикация не удалась: %s" % error) from error
+    except BaseException as error:
+        errors = _rollback_published(
+            backup, final, installed, backed, existed)
+        if errors:
+            message = (
+                "публикация прервана; откат не завершён: %s; "
+                "резервные копии сохранены: %s"
+                % ("; ".join(errors), work))
+            raise RamDiskError(message) from error
+        shutil.rmtree(work, ignore_errors=True)
+        if isinstance(error, Exception):
+            raise RamDiskError("публикация не удалась: %s" % error) from error
+        raise
+    shutil.rmtree(work, ignore_errors=True)
     return copied
 
 
 def publish(staging_dir: Path, final: Path) -> list[str]:
-    """Атомарно опубликовать доказанный набор и корневые пары.
+    """Опубликовать доказанный набор с резервированием и откатом.
 
-    Сначала полный набор готовится рядом с `final`; затем каталоги и файлы
-    заменяются с backup/rollback, а `pairs.json` и `manifest.json` — последними.
+    Полный набор готовится рядом с `final`; затем пути заменяются по одному
+    с backup/rollback, а `pairs.json` и `manifest.json` — последними.
+    Промежуточное состояние `final` доступно внешним читателям.
     """
     import json
 
@@ -285,7 +321,4 @@ def publish(staging_dir: Path, final: Path) -> list[str]:
     final = Path(final)
     final.parent.mkdir(parents=True, exist_ok=True)
     work, prepared, backup = _prepare_publish(staging_dir, names, final)
-    try:
-        return _install_published(prepared, backup, final, names)
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    return _install_published(work, prepared, backup, final, names)

@@ -616,8 +616,9 @@ def main(argv=None) -> int:
     p_gen.add_argument("--work", type=Path,
                        help="рабочий каталог доказательства (по умолчанию scratch/verify/<набор>)")
     p_gen.add_argument("--ram", action="store_true",
-                       help="сборка/проверка на RAM-диске; в --dst только .cf, "
-                            "платформенные XML и манифесты после успеха")
+                       help="сборка/проверка на RAM-диске (для pair только "
+                            "с --verify); в --dst только .cf, платформенные "
+                            "XML и манифесты после успеха")
     p_gen.add_argument("--keep-work", action="store_true",
                        help="не удалять рабочий каталог после доказательства")
     p_gen.add_argument("--verify-report-type", choices=("Brief", "Full"),

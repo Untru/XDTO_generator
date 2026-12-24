@@ -549,6 +549,44 @@ class ConfigurationMatrix(unittest.TestCase):
             self.assertEqual(result["stored_external"], 0)
             self.assertEqual(result["errors"], 1)
 
+    def test_configuration_pair_replacement_failure_keeps_previous(self):
+        import shutil
+        from unittest import mock
+
+        from xgen.pair import configuration as pair_configuration
+
+        def snapshot(root):
+            return {
+                path.relative_to(root).as_posix(): path.read_bytes()
+                for path in sorted(root.rglob("*")) if path.is_file()
+            }
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "Configuration"
+            pair_configuration.build(
+                target, self.model, limit=1, properties=["Logo"])
+            before = snapshot(target)
+            with mock.patch.object(
+                    pair_configuration, "_build_document",
+                    side_effect=RuntimeError("сборка упала")):
+                with self.assertRaises(RuntimeError):
+                    pair_configuration.build(
+                        target, self.model, limit=1, properties=["Logo"])
+            self.assertEqual(snapshot(target), before)
+            def fail_rename(current, new):
+                raise OSError("замена не удалась")
+
+            with mock.patch.object(Path, "rename", new=fail_rename):
+                with self.assertRaises(OSError):
+                    pair_configuration.build(
+                        target, self.model, limit=1, properties=["Logo"])
+            self.assertEqual(snapshot(target), before)
+            leftovers = [
+                path.name for path in Path(directory).iterdir()
+                if path.name.startswith("Configuration.")]
+            self.assertEqual(leftovers, [])
+            shutil.rmtree(target)
+
     def test_cli_configuration_pair_verify_runs_root_verifier(self):
         import contextlib
         import io

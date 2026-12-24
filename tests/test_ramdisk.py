@@ -123,6 +123,153 @@ class Publish(unittest.TestCase):
             path.name.startswith(self.final.name + ".publish-")
             for path in self.final.parent.iterdir()))
 
+    def prepare_existing(self):
+        self.write("pairs.json", json.dumps({
+            "case": "matrix/pair",
+            "configuration": {"path": "Configuration"},
+        }))
+        self.write("Configuration/New/left/Configuration.xml", "new-left")
+        self.write("manifest.json", json.dumps({
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+        }), root=self.final)
+        self.write("pairs.json", '{"old":"pairs"}', root=self.final)
+        self.write("Configuration/Old/left/Configuration.xml", "old-left",
+                   root=self.final)
+
+    def test_publish_keyboard_interrupt_rolls_back_final(self):
+        self.prepare_existing()
+        before = self.snapshot(self.final)
+        real_move = ramdisk._move_path
+        calls = {"count": 0}
+
+        def interrupt_on_second(source, target):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise KeyboardInterrupt()
+            return real_move(source, target)
+
+        with mock.patch.object(ramdisk, "_move_path",
+                               side_effect=interrupt_on_second):
+            with self.assertRaises(KeyboardInterrupt):
+                ramdisk.publish(self.staging, self.final)
+        self.assertEqual(self.snapshot(self.final), before)
+        self.assertTrue(self.staging.is_dir())
+        self.assertFalse(any(
+            path.name.startswith(self.final.name + ".publish-")
+            for path in self.final.parent.iterdir()))
+
+    def test_incomplete_rollback_keeps_backup_and_reports_path(self):
+        self.prepare_existing()
+        real_move = ramdisk._move_path
+        calls = {"count": 0}
+
+        def fail_install_and_restore(source, target):
+            calls["count"] += 1
+            if calls["count"] in (2, 3):
+                raise OSError("смоделированный сбой")
+            return real_move(source, target)
+
+        with mock.patch.object(ramdisk, "_move_path",
+                               side_effect=fail_install_and_restore):
+            with self.assertRaises(ramdisk.RamDiskError) as caught:
+                ramdisk.publish(self.staging, self.final)
+        message = str(caught.exception)
+        works = [
+            path for path in self.final.parent.iterdir()
+            if path.name.startswith(self.final.name + ".publish-")]
+        self.assertEqual(len(works), 1)
+        self.assertIn(str(works[0]), message)
+        old = works[0] / "backup" / "Configuration" / "Old" / "left" \
+            / "Configuration.xml"
+        self.assertTrue(old.is_file())
+        self.assertTrue(self.staging.is_dir())
+        self.assertEqual(
+            (self.final / "pairs.json").read_text(encoding="utf-8"),
+            '{"old":"pairs"}')
+
+    def test_keyboard_interrupt_incomplete_rollback_keeps_backup(self):
+        self.prepare_existing()
+        real_move = ramdisk._move_path
+        calls = {"count": 0}
+
+        def interrupt_then_fail_restore(source, target):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                raise KeyboardInterrupt()
+            if calls["count"] == 3:
+                raise OSError("восстановление не удалось")
+            return real_move(source, target)
+
+        with mock.patch.object(ramdisk, "_move_path",
+                               side_effect=interrupt_then_fail_restore):
+            with self.assertRaises(ramdisk.RamDiskError) as caught:
+                ramdisk.publish(self.staging, self.final)
+        works = [
+            path for path in self.final.parent.iterdir()
+            if path.name.startswith(self.final.name + ".publish-")]
+        self.assertEqual(len(works), 1)
+        self.assertIn(str(works[0]), str(caught.exception))
+        self.assertTrue(
+            (works[0] / "backup" / "Configuration" / "Old" / "left"
+             / "Configuration.xml").is_file())
+        self.assertTrue(self.staging.is_dir())
+
+    def test_pair_ram_without_verify_is_rejected(self):
+        import io
+        from contextlib import redirect_stderr
+
+        args = SimpleNamespace(
+            what="pair", name=None, ram=True, verify=False,
+            edge_values=False)
+        output = io.StringIO()
+        with redirect_stderr(output):
+            code = gen.run(args)
+        self.assertEqual(code, 2)
+        self.assertIn("--ram без --verify", output.getvalue())
+
+    def test_pair_ram_with_verify_still_publishes(self):
+        import io
+        from contextlib import redirect_stdout
+
+        staging = self.root / "pair-staging"
+        final = self.root / "pair-final"
+        args = SimpleNamespace(
+            what="pair", kind="Configuration", name=None, dst=final,
+            version="8.3.27.2170", xml_version="2.20", limit=1,
+            compatibility=None, bodies=False, body="Logo", property=None,
+            left=None, right=None, ram=True, verify=True,
+            edge_values=False, out=None)
+
+        def fake_verify(args_arg, target_arg):
+            self.assertEqual(target_arg, staging)
+            return 0
+
+        with mock.patch.object(gen, "_model", return_value=object()), \
+                mock.patch.object(ramdisk, "ensure",
+                                  return_value=self.root / "ram"), \
+                mock.patch.object(ramdisk, "prepare_environment"), \
+                mock.patch.object(ramdisk, "staging",
+                                  return_value=staging), \
+                mock.patch.object(ramdisk, "workdir",
+                                  return_value=self.root / "work"), \
+                mock.patch("xgen.pair.configuration.build",
+                           return_value={"objects": 1}), \
+                mock.patch.object(gen.verify_set,
+                                  "run_configuration_pairs",
+                                  side_effect=fake_verify), \
+                mock.patch.object(ramdisk, "publish",
+                                  return_value=["manifest.json"]) as publish, \
+                mock.patch.object(ramdisk, "cleanup_run") as cleanup, \
+                mock.patch.object(ramdisk, "cleanup_service") as service, \
+                mock.patch.dict("os.environ", {}, clear=False), \
+                redirect_stdout(io.StringIO()):
+            code = gen.run(args)
+        self.assertEqual(code, 0)
+        publish.assert_called_once_with(staging, final)
+        cleanup.assert_called_once()
+        service.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

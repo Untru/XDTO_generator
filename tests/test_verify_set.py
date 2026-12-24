@@ -163,7 +163,10 @@ class VerifySet(unittest.TestCase):
     def test_pair_verification_includes_configuration_results(self):
         config_root = self.target / "Configuration"
         config_root.mkdir()
-        (config_root / "pairs.json").write_text("{}", encoding="utf-8")
+        (config_root / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "Case_1"}],
+        }), encoding="utf-8")
         config = {
             "evidence": {"status": "platform_refused"},
             "objects": 1,
@@ -203,8 +206,10 @@ class VerifySet(unittest.TestCase):
                 target = self.root / ("combined-%d" % index)
                 config_root = target / "Configuration"
                 config_root.mkdir(parents=True)
-                (config_root / "pairs.json").write_text(
-                    "{}", encoding="utf-8")
+                (config_root / "pairs.json").write_text(json.dumps({
+                    "case": "configuration/pair",
+                    "cases": [{"name": "Case_1"}],
+                }), encoding="utf-8")
                 result = {
                     "evidence": {"status": config},
                     "objects": 1, "excluded": 0, "cases": [],
@@ -299,6 +304,98 @@ class VerifySet(unittest.TestCase):
                                  "platform_refused")
                 self.assertIn("нет платформенной выгрузки",
                               result["cases"][0]["error"])
+
+    def test_missing_configuration_index_is_refused(self):
+        config_root = self.target / "Configuration"
+        with mock.patch("xgen.verify.pair.verify_matrix") as verify:
+            code = verify_set.run(
+                args(self.work), self.target, pair_mode=True,
+                configuration_dir=config_root)
+        self.assertEqual(code, 2)
+        verify.assert_not_called()
+        document = manifest.read(self.target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertEqual(
+            document["configuration"]["evidence"]["status"],
+            "platform_refused")
+        self.assertIn("нет пар Configuration",
+                      document["configuration"]["error"])
+
+    def test_missing_index_for_configuration_pairs_is_refused(self):
+        code = verify_set.run_configuration_pairs(
+            args(self.work), self.target)
+        self.assertEqual(code, 2)
+        document = manifest.read(self.target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertIn("нет пар Configuration", document["evidence"]["refusal"])
+
+    def test_configuration_body_requires_platform_export(self):
+        from xgen.verify import pair as pair_verify
+
+        case_name = "Case_Body"
+        case = self.target / case_name
+        (case / "left").mkdir(parents=True)
+        right_file = case / "right" / "Ext" / "ParentConfigurations.bin"
+        right_file.parent.mkdir(parents=True)
+        right_file.write_bytes(b"body")
+        (self.target / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{
+                "name": case_name,
+                "property": "Body.ParentConfigurations",
+                "body": {"property": "ParentConfigurations",
+                         "left": "absent", "right": "minimal"},
+                "expected": "changed",
+                "left_files": [],
+                "right_files": ["Ext/ParentConfigurations.bin"],
+            }],
+        }), encoding="utf-8")
+        report = {"configuration": {"properties": []}, "objects": []}
+        with mock.patch.object(
+                pair_verify, "_sides_with_retry",
+                side_effect=fake_sides(
+                    report, omit=("Ext/ParentConfigurations.bin",))):
+            result = pair_verify.verify_configuration_pairs(
+                Path("ib"), Path("designer"), self.target,
+                self.root / "missing-body-work",
+                platform_version="8.5.1.1150", xml_version="2.21",
+                report_type="Brief")
+        self.assertEqual(result["evidence"]["status"], "platform_refused")
+        self.assertEqual(result["cases"][0]["status"], "error")
+        self.assertIn("не подтверждено платформенной выгрузкой",
+                      result["cases"][0]["error"])
+
+    def test_stale_platform_export_is_not_reused(self):
+        from xgen.verify import pair as pair_verify
+
+        case = self.target / "Case_Stale"
+        (case / "left").mkdir(parents=True)
+        (case / "right").mkdir(parents=True)
+        old_platform = case / "right_platform"
+        old_platform.mkdir()
+        (old_platform / "stale.txt").write_text("old", encoding="utf-8")
+        (self.target / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "Case_Stale", "property": "X",
+                       "expected": "changed"}],
+        }), encoding="utf-8")
+
+        def only_left(ibcmd, designer, left, right, work, **kwargs):
+            (Path(work) / "left_platform").mkdir(parents=True)
+            return {"configuration": {"properties": [{"name": "X"}]}}
+
+        with mock.patch.object(pair_verify, "_sides_with_retry",
+                               side_effect=only_left):
+            result = pair_verify.verify_configuration_pairs(
+                Path("ib"), Path("designer"), self.target,
+                self.root / "stale-work",
+                platform_version="8.5.1.1150", xml_version="2.21",
+                report_type="Brief")
+        self.assertEqual(result["evidence"]["status"], "platform_refused")
+        self.assertEqual(result["cases"][0]["status"], "error")
+        self.assertIn("текущего запуска", result["cases"][0]["error"])
+        self.assertTrue((old_platform / "stale.txt").is_file())
+        self.assertFalse((case / "normalization.json").exists())
 
     def test_configuration_body_pair_accepts_file_delta_without_property(self):
         from xgen.verify import pair as pair_verify
