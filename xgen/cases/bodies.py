@@ -29,9 +29,27 @@ def rules() -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _excluded_by_kind(kind: str) -> dict[str, str]:
+    raw = (rules().get("excluded_by_kind") or {}).get(kind) or {}
+    if isinstance(raw, dict):
+        return dict(raw)
+    return {name: "платформа не печатает тело у вида (измерено)"
+            for name in raw}
+
+
+def excluded(model, kind: str) -> list[dict]:
+    """Тела вида, которые платформа не сохраняет: свойство и причина."""
+    skipped = _excluded_by_kind(kind)
+    result = []
+    for name in body_files.external_properties(model, kind):
+        if name in skipped:
+            result.append({"property": name, "reason": skipped[name]})
+    return result
+
+
 def properties(model, kind: str) -> list[str]:
     """Внешние свойства вида, для которых есть продюсер тела."""
-    excluded = set((rules().get("excluded_by_kind") or {}).get(kind) or [])
+    excluded = set(_excluded_by_kind(kind))
     supported = []
     for name in body_files.external_properties(model, kind):
         if name in excluded:

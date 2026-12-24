@@ -118,6 +118,77 @@ class Recalculation(unittest.TestCase):
         self.assertIn("ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg",
                       text)
 
+    def pair_items(self, limit=2):
+        from xgen.pair import matrix as pair_matrix
+
+        excluded = []
+        with versioning.use("2.21"), versioning.use_model(self.model):
+            items = pair_matrix.child_pairs(
+                self.model, "CalculationRegister", rules=self.rules,
+                limit=limit, excluded=excluded)
+        return [item for item in items
+                if item["property"].startswith("Recalculation.")], excluded
+
+    def test_pair_cases_cover_recalculation_and_exclude_single_value(self):
+        items, excluded = self.pair_items()
+        properties = {item["property"] for item in items}
+        self.assertIn("Recalculation.DataLockControlMode", properties)
+        self.assertIn("Recalculation.Dimension.LeadingRegisterData",
+                      properties)
+        self.assertNotIn("Recalculation.Dimension.RegisterDimension",
+                         properties)
+        reason = next((item["reason"] for item in excluded
+                       if item["property"] ==
+                       "Recalculation.Dimension.RegisterDimension"), "")
+        self.assertIn("единственное допустимое значение", reason)
+        for item in items:
+            self.assertEqual(item["family"], "child")
+            self.assertTrue(item["child"]["recalculation"])
+            self.assertNotIn("@OWNER@", item["marker"])
+            self.assertNotIn("@OWNER@", item["child"]["left"])
+            self.assertNotIn("@OWNER@", item["child"]["right"])
+            self.assertEqual(
+                set(item["left_extra_files"]),
+                {recalculations.RECALC_PATH})
+            self.assertEqual(
+                set(item["right_extra_files"]),
+                {recalculations.RECALC_PATH})
+            left = item["left_extra_files"][recalculations.RECALC_PATH]
+            right = item["right_extra_files"][recalculations.RECALC_PATH]
+            self.assertNotEqual(left, right)
+            self.assertNotIn("@OWNER@", left)
+            self.assertNotIn("@OWNER@", right)
+            self.assertIn("<Name>Перерасчет1</Name>", left)
+            self.assertIn("CalculationRegister.%s." % item["name"], left)
+            self.assertEqual(
+                item["children"].get("recalculations"),
+                [{"name": recalculations.RECALC_NAME}])
+
+    def test_pair_variants_differ_only_by_declared_property(self):
+        import difflib
+
+        items, _ = self.pair_items()
+        for item in items:
+            left = item["left_extra_files"][recalculations.RECALC_PATH]
+            right = item["right_extra_files"][recalculations.RECALC_PATH]
+            changed = [line[1:].strip()
+                       for line in difflib.unified_diff(
+                           left.splitlines(), right.splitlines(), n=0)
+                       if line.startswith(("+", "-"))
+                       and not line.startswith(("+++", "---"))]
+            self.assertTrue(changed)
+            prop = item["child"]["property"]
+            if prop == "DataLockControlMode":
+                self.assertTrue(all("<DataLockControlMode>" in line
+                                    for line in changed))
+            else:
+                self.assertTrue(all("LeadingRegisterData" in line
+                                    or "<xr:Item" in line
+                                    for line in changed))
+            self.assertEqual(item["child"]["kind"],
+                             "Dimension" if prop == "LeadingRegisterData"
+                             else "Recalculation")
+
 
 if __name__ == "__main__":
     unittest.main()

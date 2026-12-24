@@ -152,6 +152,49 @@ class CheckMatrix(unittest.TestCase):
         self.assertEqual(checked["objects"], 1)
         self.assertEqual(checked["properties"], [])
 
+    def test_body_case_confirmed_by_platform_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left = root / "left"
+            right = root / "right"
+            relative = "Interfaces/A/Ext/Interface.bin"
+            for side, data in ((left, b"left"), (right, b"right")):
+                target = side / relative
+                target.parent.mkdir(parents=True)
+                target.write_bytes(data)
+            doc = document([("A", "Body.Interface")])
+            doc["cases"][0].update({
+                "family": "body",
+                "expected": "changed",
+                "files": [relative],
+            })
+            checked = verify_pair.check_matrix(
+                doc, {"objects": [], "summary": {}},
+                platform={"left": left, "right": right})
+        self.assertEqual(checked["objects"], 1)
+        self.assertEqual(checked["platform_body"], ["A"])
+
+    def test_body_case_without_report_or_export_delta_is_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left = root / "left"
+            right = root / "right"
+            relative = "Interfaces/A/Ext/Interface.bin"
+            for side in (left, right):
+                target = side / relative
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b"same")
+            doc = document([("A", "Body.Interface")])
+            doc["cases"][0].update({
+                "family": "body",
+                "expected": "changed",
+                "files": [relative],
+            })
+            with self.assertRaises(verify_pair.PairVerifyError):
+                verify_pair.check_matrix(
+                    doc, {"objects": [], "summary": {}},
+                    platform={"left": left, "right": right})
+
     def test_repeated_same_property_is_one_delta(self):
         parsed = report([("A", 1)])
         parsed["objects"][0]["properties"] = [
@@ -322,6 +365,65 @@ class ChildPairs(unittest.TestCase):
         self.assertIn(("EnumValue", "1-2"), modes)
         self.assertFalse(any("EnumValue.absent-present" in item["property"]
                              for item in excluded))
+
+
+class NewValuePairs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from xgen.model import platform, versions, xdto
+
+        if not platform.candidates():
+            raise unittest.SkipTest("платформа 1С не установлена")
+        binary = platform.find()
+        cls.model = xdto.XDToModel.from_platform_bin(binary)
+        cls.xml_version = (versions.xml_version(binary.parent.name)
+                           or "2.20")
+
+    def test_palette_color_color_pairs(self):
+        from xgen import versioning
+
+        if "PaletteColor" not in self.model.kinds:
+            self.skipTest("нет вида PaletteColor")
+        color_prop = next((prop for prop in self.model.properties("PaletteColor")
+                           if prop.name == "Color"), None)
+        if color_prop is None:
+            self.skipTest("нет PaletteColor.Color")
+        with versioning.use(self.xml_version), \
+                versioning.use_model(self.model):
+            items, excluded = matrix.cases(
+                self.model, "PaletteColor", limit=6)
+        cases = [item for item in items if item["property"] == "Color"]
+        self.assertEqual(len(cases), 5)
+        self.assertFalse([item for item in excluded
+                          if item.get("property") == "Color"])
+        self.assertEqual(
+            {(item["left_text"], item["right_text"]) for item in cases},
+            {("#000000", "#FFFFFF"), ("#FFFFFF", "auto"),
+             ("auto", "style:FormBackColor"),
+             ("style:FormBackColor", "web:AliceBlue"),
+             ("web:AliceBlue", "win:ButtonFace")})
+
+    def test_enum_value_color_pairs(self):
+        from xgen import versioning
+
+        color_prop = next((prop
+                           for prop in self.model.properties("EnumValue")
+                           if prop.name == "Color"), None)
+        if color_prop is None:
+            self.skipTest("нет EnumValue.Color")
+        with versioning.use(self.xml_version), \
+                versioning.use_model(self.model):
+            items = matrix.child_pairs(self.model, "Enum", limit=6)
+        cases = [item for item in items
+                 if item["property"] == "EnumValue.Color"]
+        self.assertEqual(len(cases), 5)
+        self.assertEqual(
+            {(item["child"]["left"], item["child"]["right"])
+             for item in cases},
+            {("#000000", "#FFFFFF"), ("#FFFFFF", "auto"),
+             ("auto", "style:FormBackColor"),
+             ("style:FormBackColor", "web:AliceBlue"),
+             ("web:AliceBlue", "win:ButtonFace")})
 
 
 class ReferencePairs(unittest.TestCase):

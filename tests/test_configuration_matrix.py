@@ -65,7 +65,7 @@ class ConfigurationMatrix(unittest.TestCase):
         self.assertIn("Logo", properties)
         self.assertIn("HomePageWorkArea", properties)
         self.assertIn("ParentConfigurations", properties)
-        self.assertEqual(len(properties) - 1, 74)
+        self.assertEqual(len(properties) - 1, 73)
         self.assertEqual(
             sum(1 for item in specs
                 if item["property"] == "MobileApplicationURLs"), 3)
@@ -195,6 +195,64 @@ class ConfigurationMatrix(unittest.TestCase):
             self.assertEqual(pairs.read_bytes(), before)
             self.assertTrue(
                 (Path(directory) / document["cases"][0]["left"]).is_dir())
+
+    def test_pair_all_root_bodies_and_interface(self):
+        from xgen.pair import configuration as pair_configuration
+        from xgen.pair import matrix as pair_matrix
+
+        expected = {
+            "ParentConfigurations", "MobileClientSignature",
+            "MobileClientSign", "HomePageWorkArea",
+            "StartPageWorkingArea", "MainSectionCommandInterface",
+            "MainSectionPicture", "ClientApplicationInterface",
+            "Logo", "Splash",
+        }
+        aliases = {
+            "MobileClientSign": "Ext/MobileClientSignature.bin",
+            "StartPageWorkingArea": "Ext/HomePageWorkArea.xml",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = pair_configuration.build(
+                root / "configuration", self.model, limit=1, bodies=True)
+            property_names = {item["property"] for item in config["cases"]}
+            self.assertTrue({f"Body.{name}" for name in expected}
+                            <= property_names)
+            for name, canonical in aliases.items():
+                cases = [item for item in config["cases"]
+                         if item["property"] == f"Body.{name}"]
+                self.assertTrue(cases)
+                for item in cases:
+                    self.assertIn(canonical, item["files"])
+            interface = pair_matrix.build(
+                self.model, "Interface", root / "interface",
+                limit=2, xml_version="2.20", bodies=True)
+            body_cases = [item for item in interface["cases"]
+                          if item.get("property") == "Body.Interface"]
+            self.assertTrue(body_cases)
+            for item in body_cases:
+                self.assertTrue(item["file"].endswith("Ext/Interface.bin"))
+                self.assertTrue(item["files"])
+                self.assertNotIn("Interface.xml", item["file"])
+
+    def test_pair_configuration_excludes_unsupported_root_body(self):
+        from xgen.pair import configuration as pair_configuration
+
+        with tempfile.TemporaryDirectory() as directory:
+            document = pair_configuration.build(
+                Path(directory) / "configuration", self.model,
+                limit=2, bodies=True)
+        properties = {item["property"] for item in document["cases"]}
+        self.assertNotIn("Body.ApplicationModule", properties)
+        self.assertTrue(all("error" not in item
+                            for item in document["cases"]))
+        self.assertEqual(document["objects"], len(document["cases"]))
+        skipped = [item for item in document["excluded"]
+                   if item.get("property") == "Body.ApplicationModule"]
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("ApplicationModule", skipped[0]["reason"])
+        self.assertTrue(any(item.get("error") == "пустая дельта"
+                            for item in document["excluded"]))
 
     def test_absent_root_bodies_are_equal(self):
         import json

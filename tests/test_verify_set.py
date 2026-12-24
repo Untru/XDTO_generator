@@ -348,6 +348,40 @@ class VerifySet(unittest.TestCase):
         self.assertEqual(document["evidence"]["status"], "platform_refused")
         self.assertIn("нет пар Configuration", document["evidence"]["refusal"])
 
+    def test_configuration_excluded_case_is_not_an_error(self):
+        from xgen.verify import pair as pair_verify
+
+        case = self.target / "Case_1"
+        (case / "left").mkdir(parents=True)
+        (case / "right").mkdir(parents=True)
+        (self.target / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "objects": 1,
+            "excluded": [{"name": "Case_X", "property": "P",
+                          "error": "пустая дельта"}],
+            "cases": [
+                {"name": "Case_1", "property": "P", "expected": "changed"},
+                {"name": "Case_X", "property": "P", "error": "пустая дельта"},
+            ],
+        }), encoding="utf-8")
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "P", "state": "Изменено"}],
+        }}
+        with mock.patch.object(pair_verify, "_sides_with_retry",
+                               side_effect=fake_sides(report)):
+            result = pair_verify.verify_configuration_pairs(
+                Path("ib"), Path("designer"), self.target,
+                self.root / "excluded-work",
+                platform_version="8.3.27.2170", xml_version="2.20",
+                report_type="Brief")
+        self.assertEqual(result["evidence"]["status"], "platform_proven")
+        self.assertEqual(result["errors"], 0)
+        self.assertEqual(result["objects"], 1)
+        self.assertEqual(result["excluded"], 1)
+        self.assertEqual([item["name"] for item in result["cases"]],
+                         ["Case_1"])
+
     def test_configuration_body_requires_platform_export(self):
         from xgen.verify import pair as pair_verify
 
