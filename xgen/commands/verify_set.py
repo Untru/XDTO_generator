@@ -4,15 +4,21 @@
 оракулом, что и `verify corpus`/`verify pairs`, манифест пишется внутрь
 набора, рабочий каталог удаляется только при успехе и только если он
 внутри `scratch/` или временного каталога.
+
+Сверка входов и снимков перед записью манифеста — best-effort: она
+обнаруживает изменения уже учтённых файлов, но не защищает от добавления
+произвольных новых файлов в оставшееся окно до записи `manifest.json`.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
 
 from .. import workdir
+
 
 def _executables(args):
     from ..model import platform
@@ -56,6 +62,28 @@ def _config_relative(target: Path, config_root: Path) -> str:
         return Path(config_root).name
 
 
+def _refused_pair_manifest(target, error) -> dict:
+    message = str(error)
+    return {
+        "schema_version": 1,
+        "kind": "pair_matrix",
+        "set": Path(target).name,
+        "evidence": {
+            "status": "platform_refused",
+            "refusal": message,
+            "error": message,
+            "components": {"pair_matrix": "platform_refused"},
+        },
+        "objects": 0,
+        "excluded": 0,
+        "compare": "compare.json",
+        "cf": {},
+        "platform": {},
+        "normalization": {},
+        "files": [],
+    }
+
+
 def _refused_configuration_manifest(target, config_root, error) -> dict:
     message = str(error)
     relative = _config_relative(target, config_root)
@@ -66,6 +94,7 @@ def _refused_configuration_manifest(target, config_root, error) -> dict:
         "evidence": {
             "status": "platform_refused",
             "refusal": message,
+            "error": message,
             "components": {"configuration": "platform_refused"},
         },
         "objects": 0,
@@ -83,6 +112,92 @@ def _refused_configuration_manifest(target, config_root, error) -> dict:
     }
 
 
+def _main_files_snapshot(target: Path,
+                         config_relative: str | None) -> list[dict]:
+    """Снимок файлов основной матрицы без вложенной Configuration."""
+    from ..proof import digest
+
+    prefix = ((config_relative.rstrip("/") + "/")
+              if config_relative else "Configuration/")
+    records = []
+    for relative, data in sorted(digest.tree_files(target).items()):
+        if relative == "manifest.json" or relative.startswith(prefix):
+            continue
+        records.append({
+            "path": relative,
+            "size": len(data),
+            "sha256": digest.sha256(data),
+        })
+    return records
+
+
+def _main_matrix_error(target, main_inputs, main_files,
+                       pair_verify, evidence) -> str | None:
+    try:
+        current = pair_verify.pair_inputs_digest(target)
+    except Exception as error:  # noqa: BLE001 - входы изменились/исчезли
+        return "входы основной матрицы недоступны: %s" % error
+    if current != main_inputs:
+        return "входы основной матрицы изменены во время проверки"
+    try:
+        evidence.verify_files(target, {"files": main_files})
+    except Exception as error:  # noqa: BLE001 - снимок файлов не совпал
+        return "файлы основной матрицы изменены: %s" % error
+    return None
+
+
+def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
+                             evidence) -> tuple[Path | None, int]:
+    """Проверить индекс и привязку Configuration по декларации pairs.json."""
+    try:
+        pair_document = pair_verify.read_pair_index(target)
+    except Exception as error:  # noqa: BLE001 - отказ без пропуска
+        evidence.write(target / "manifest.json",
+                       _refused_pair_manifest(target, error))
+        print("набор не доказан: %s" % error, file=sys.stderr)
+        return None, 2
+    if pair_document.get("case") == "configuration/pair":
+        error = pair_verify.PairVerifyError(
+            "пары Configuration проверяются отдельным режимом")
+        evidence.write(target / "manifest.json",
+                       _refused_pair_manifest(target, error))
+        print("набор не доказан: %s" % error, file=sys.stderr)
+        return None, 2
+    declaration = pair_document.get("configuration")
+    config_root = (target / declaration["path"]
+                   if declaration is not None else None)
+    if configuration_dir is not None:
+        passed = Path(configuration_dir)
+        if config_root is None:
+            error = pair_verify.PairVerifyError(
+                "Configuration передана, но не объявлена в pairs.json")
+            evidence.write(target / "manifest.json",
+                           _refused_pair_manifest(target, error))
+            print("набор не доказан: %s" % error, file=sys.stderr)
+            return None, 2
+        if passed.resolve() != config_root.resolve():
+            error = pair_verify.PairVerifyError(
+                "путь Configuration не совпадает с pairs.json: %s"
+                % config_root)
+            evidence.write(
+                target / "manifest.json",
+                _refused_configuration_manifest(target, config_root, error))
+            print("набор не доказан: %s" % error, file=sys.stderr)
+            return None, 2
+    if config_root is not None:
+        try:
+            nested = pair_verify.read_configuration_index(config_root)
+            pair_verify.validate_configuration_declaration(
+                declaration, nested)
+        except Exception as error:  # noqa: BLE001 - отказ без пропуска
+            evidence.write(
+                target / "manifest.json",
+                _refused_configuration_manifest(target, config_root, error))
+            print("набор не доказан: %s" % error, file=sys.stderr)
+            return None, 2
+    return config_root, 0
+
+
 def run(args, target, *, collection: str | None = None,
         pair_mode: bool = False, configuration_dir: Path | None = None) -> int:
     """Доказать набор. 0 — доказано, 2 — отказ/ошибка (набор сохранён)."""
@@ -95,23 +210,20 @@ def run(args, target, *, collection: str | None = None,
     try:
         configuration = None
         config_root = None
-        if pair_mode and configuration_dir is not None:
-            config_root = Path(configuration_dir)
-            try:
-                pair_verify.read_configuration_index(config_root)
-            except Exception as error:  # noqa: BLE001 - отказ без пропуска
-                document = _refused_configuration_manifest(
-                    target, config_root, error)
-                evidence.write(target / "manifest.json", document)
-                print("набор не доказан: %s" % error, file=sys.stderr)
-                return 2
+        if pair_mode:
+            config_root, refused = _bind_pair_configuration(
+                target, pair_verify, configuration_dir, evidence)
+            if refused:
+                return refused
         ibcmd, designer = _executables(args)
         if pair_mode:
+            main_inputs = pair_verify.pair_inputs_digest(target)
             result = pair_verify.verify_matrix(
                 ibcmd, designer, target, work,
                 platform_version=args.version or "unknown",
                 xml_version=args.xml_version,
-                report_type=getattr(args, "verify_report_type", "Full"))
+                report_type=getattr(args, "verify_report_type", "Full"),
+                language=getattr(args, "language", None))
             # Отчёт `/CompareCfg` живёт в рабочем каталоге, который на
             # успехе удаляется: копируем его в набор до очистки.
             report = Path(work) / "compare.report.txt"
@@ -119,8 +231,10 @@ def run(args, target, *, collection: str | None = None,
                 import shutil
 
                 shutil.copy2(report, target / "compare.report.txt")
+            relative = (_config_relative(target, config_root)
+                        if config_root is not None else None)
+            main_files = _main_files_snapshot(target, relative)
             if config_root is not None:
-                relative = _config_relative(target, config_root)
                 try:
                     configuration = dict(
                         pair_verify.verify_configuration_pairs(
@@ -129,7 +243,8 @@ def run(args, target, *, collection: str | None = None,
                             platform_version=args.version or "unknown",
                             xml_version=args.xml_version,
                             report_type=getattr(
-                                args, "verify_report_type", "Full")))
+                                args, "verify_report_type", "Full"),
+                            language=getattr(args, "language", None)))
                     configuration["path"] = relative
                     evidence.verify_files(config_root, configuration)
                 except Exception as error:  # noqa: BLE001
@@ -151,24 +266,32 @@ def run(args, target, *, collection: str | None = None,
                             "files": current_files,
                             "error": str(error),
                         }
-            statuses = [result["evidence"]["status"]]
+            main_evidence = dict(result.get("evidence") or {})
+            main_error = _main_matrix_error(
+                target, main_inputs, main_files, pair_verify, evidence)
+            if main_error:
+                main_evidence["status"] = "platform_refused"
+                main_evidence["refusal"] = main_error
+                main_evidence["error"] = main_error
+            main_status = main_evidence["status"]
+            statuses = [main_status]
             if configuration is not None:
                 statuses.append(configuration["evidence"]["status"])
             status = _combined_status(statuses)
-            evidence_doc = dict(result["evidence"])
-            evidence_doc["status"] = status
-            evidence_doc["components"] = {
-                "pair_matrix": result["evidence"]["status"]}
+            main_evidence["status"] = status
+            main_evidence["components"] = {"pair_matrix": main_status}
             if configuration is not None:
-                evidence_doc["components"]["configuration"] = (
+                main_evidence["components"]["configuration"] = (
                     configuration["evidence"]["status"])
             document = {
                 "schema_version": 1,
                 "kind": "pair_matrix",
                 "set": target.name,
-                "evidence": evidence_doc,
+                "evidence": main_evidence,
                 "objects": result["objects"],
                 "excluded": result["excluded"],
+                "inputs_sha256": main_inputs,
+                "files": main_files,
                 "compare": "compare.json",
                 "cf": result.get("cf") or {},
                 "platform": result.get("platform") or {},
@@ -239,6 +362,22 @@ def _refused_configuration_pairs_document(target, error) -> dict:
     }
 
 
+def run_pairs(args, target) -> int:
+    """`verify pairs`: выбрать отдельные пары Configuration по индексу."""
+    target = Path(target)
+    index = target / "pairs.json"
+    case_name = None
+    try:
+        document = json.loads(index.read_text(encoding="utf-8"))
+        if isinstance(document, dict):
+            case_name = document.get("case")
+    except (OSError, ValueError):
+        case_name = None
+    if case_name == "configuration/pair":
+        return run_configuration_pairs(args, target)
+    return run(args, target, pair_mode=True)
+
+
 def run_configuration_pairs(args, target) -> int:
     """Доказать только пары корня Configuration, записать manifest.json."""
     from ..proof import manifest as evidence
@@ -252,7 +391,8 @@ def run_configuration_pairs(args, target) -> int:
             ibcmd, designer, target, work,
             platform_version=args.version or "unknown",
             xml_version=args.xml_version,
-            report_type=getattr(args, "verify_report_type", "Full"))
+            report_type=getattr(args, "verify_report_type", "Full"),
+            language=getattr(args, "language", None))
         files = result.get("files")
         if files is None:
             files = evidence.collect_files(target)

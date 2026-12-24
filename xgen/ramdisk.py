@@ -141,8 +141,9 @@ def cleanup_run(staging_dir: Path, work: Path) -> None:
 
 
 def _safe_relative(name: str) -> bool:
-    path = Path(name)
-    return bool(name) and not path.is_absolute() and ".." not in path.parts
+    from .pair import index as pair_index
+
+    return pair_index.safe_relative(name)
 
 
 def _indexed_paths(staging_dir: Path) -> list[str]:
@@ -176,6 +177,9 @@ def _indexed_paths(staging_dir: Path) -> list[str]:
             for side in ("left", "right"):
                 relative = str(case.get(side) or "")
                 if relative:
+                    if not _safe_relative(relative):
+                        raise RamDiskError(
+                            "недопустимый путь публикации: %s" % relative)
                     add(relative.split("/", 1)[0])
     return result
 
@@ -188,7 +192,74 @@ def _remove_path(path: Path) -> None:
 
 
 def _move_path(source: Path, target: Path) -> None:
-    shutil.move(str(source), str(target))
+    """Атомарно переименовать путь в пределах одного тома.
+
+    Без копирующего fallback: частично скопированный backup не должен
+    считаться резервной копией оригинала.
+    """
+    if os.path.lexists(str(target)):
+        raise RamDiskError("цель переноса уже существует: %s" % target)
+    try:
+        os.rename(str(source), str(target))
+    except OSError as error:
+        raise RamDiskError(
+            "перенос не удался: %s -> %s: %s"
+            % (source, target, error)) from error
+
+
+class _PublishLock:
+    """Межпроцессная блокировка публикации рядом с `final`."""
+
+    def __init__(self, final: Path):
+        self.final = Path(final)
+        self.path = self.final.parent / (self.final.name + ".publish.lock")
+        self.handle = None
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        handle = open(self.path, "a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0, os.SEEK_END)
+                if handle.tell() == 0:
+                    handle.write(b"\0")
+                    handle.flush()
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(),
+                            fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            handle.close()
+            raise RamDiskError(
+                "публикация уже выполняется: %s" % self.path) from error
+        self.handle = handle
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        handle = self.handle
+        self.handle = None
+        if handle is None:
+            return False
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        finally:
+            handle.close()
+        return False
 
 
 def _ordered_names(names: list[str]) -> list[str]:
@@ -254,14 +325,22 @@ def _install_published(work: Path, prepared: Path, backup: Path,
                        final: Path, names: list[str]) -> list[str]:
     """Установить подготовленные пути с backup и откатом при ошибке.
 
-    Замена выполняется по одному пути, поэтому промежуточное состояние
-    `final` видно читателям; при сбое старые пути восстанавливаются из
-    backup, а незавершённый откат сохраняет каталог backup для разбора.
+    Старый `manifest.json` переносится в backup до любых замен, поэтому при
+    жёсткой остановке процесса положительный манифест не остаётся рядом с
+    частично обновлённым набором; новый манифест ставится последним.
+    Замена выполняется по одному пути: промежуточное состояние `final`
+    видно читателям; при сбое старые пути восстанавливаются из backup, а
+    незавершённый откат сохраняет каталог backup для разбора. Автоматического
+    восстановления после принудительного завершения процесса нет.
     """
     existed = final.exists()
     final.mkdir(parents=True, exist_ok=True)
     installed, backed, copied = [], [], []
     try:
+        old_manifest = final / "manifest.json"
+        if old_manifest.exists():
+            backed.append("manifest.json")
+            _move_path(old_manifest, backup / "manifest.json")
         for name in names:
             source = prepared / name
             if not source.exists():
@@ -297,8 +376,13 @@ def publish(staging_dir: Path, final: Path) -> list[str]:
     """Опубликовать доказанный набор с резервированием и откатом.
 
     Полный набор готовится рядом с `final`; затем пути заменяются по одному
-    с backup/rollback, а `pairs.json` и `manifest.json` — последними.
-    Промежуточное состояние `final` доступно внешним читателям.
+    с backup/rollback, старый `manifest.json` убирается в backup первым,
+    новый ставится последним, а `pairs.json` — предпоследним. Публикации
+    одного `final` сериализуются ОС-блокировкой lock-файла рядом с ним;
+    занятая блокировка — ошибка без изменений `final`. Промежуточное
+    состояние `final` доступно внешним читателям. Принудительная остановка
+    процесса не восстанавливает `final` автоматически: backup остаётся в
+    соседнем `<final>.publish-*`.
     """
     import json
 
@@ -321,5 +405,6 @@ def publish(staging_dir: Path, final: Path) -> list[str]:
         [name for name in names if (staging_dir / name).exists()])
     final = Path(final)
     final.parent.mkdir(parents=True, exist_ok=True)
-    work, prepared, backup = _prepare_publish(staging_dir, names, final)
-    return _install_published(work, prepared, backup, final, names)
+    with _PublishLock(final):
+        work, prepared, backup = _prepare_publish(staging_dir, names, final)
+        return _install_published(work, prepared, backup, final, names)

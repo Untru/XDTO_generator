@@ -68,6 +68,21 @@ class VerifySet(unittest.TestCase):
         (self.target / "Configuration.xml").write_text("x", encoding="utf-8")
         self.work = self.root / "work"
 
+    def write_main(self, target=None, *, config_path=None):
+        target = Path(target or self.target)
+        for side in ("left", "right"):
+            directory = target / side
+            directory.mkdir(parents=True, exist_ok=True)
+            path = directory / "Configuration.xml"
+            if not path.exists():
+                path.write_text(side, encoding="utf-8")
+        document = {"case": "matrix/pair", "cases": []}
+        if config_path is not None:
+            document["configuration"] = {"path": config_path}
+        (target / "pairs.json").write_text(
+            json.dumps(document), encoding="utf-8")
+        return document
+
     def call(self, fake, pair_mode=False):
         with mock.patch("xgen.model.platform.ibcmd", return_value=Path("ib")), \
                 mock.patch("xgen.model.platform.designer",
@@ -106,6 +121,7 @@ class VerifySet(unittest.TestCase):
 
     def test_pair_manifest_keeps_cf(self):
         self.work.mkdir()
+        self.write_main()
         fake = {
             "evidence": {"status": "platform_proven"},
             "objects": 1,
@@ -163,6 +179,7 @@ class VerifySet(unittest.TestCase):
     def test_pair_verification_includes_configuration_results(self):
         config_root = self.target / "Configuration"
         config_root.mkdir()
+        self.write_main(self.target, config_path="Configuration")
         (config_root / "pairs.json").write_text(json.dumps({
             "case": "configuration/pair",
             "cases": [{"name": "Case_1"}],
@@ -206,6 +223,7 @@ class VerifySet(unittest.TestCase):
                 target = self.root / ("combined-%d" % index)
                 config_root = target / "Configuration"
                 config_root.mkdir(parents=True)
+                self.write_main(target, config_path="Configuration")
                 (config_root / "pairs.json").write_text(json.dumps({
                     "case": "configuration/pair",
                     "cases": [{"name": "Case_1"}],
@@ -307,6 +325,7 @@ class VerifySet(unittest.TestCase):
 
     def test_missing_configuration_index_is_refused(self):
         config_root = self.target / "Configuration"
+        self.write_main(self.target, config_path="Configuration")
         with mock.patch("xgen.verify.pair.verify_matrix") as verify:
             code = verify_set.run(
                 args(self.work), self.target, pair_mode=True,
@@ -534,28 +553,34 @@ class VerifySet(unittest.TestCase):
             "state": "changed",
             "properties": [{"name": "X", "state": "Изменено"}],
         }}
-        real_collect = manifest.collect_files
+        from xgen.verify import pair as pair_verify
+
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        real_snapshot = pair_verify._configuration_snapshot
         calls = {"count": 0}
 
-        def collecting(set_dir, exclude=("manifest.json",)):
-            result = real_collect(set_dir, exclude)
+        def snapshot(set_dir):
             calls["count"] += 1
             if calls["count"] == 1:
                 right_file.write_text("changed-during-collect",
                                       encoding="utf-8")
-            return result
+            return real_snapshot(set_dir)
 
         with mock.patch.object(pair_verify, "_sides_with_retry",
                                side_effect=fake_sides(report)), \
-                mock.patch("xgen.proof.manifest.collect_files",
-                           side_effect=collecting):
+                mock.patch.object(pair_verify, "_configuration_snapshot",
+                                  side_effect=snapshot):
             result = pair_verify.verify_configuration_pairs(
                 Path("ib"), Path("designer"), self.target,
                 self.root / "late-race-work",
                 platform_version="8.5.1.1150", xml_version="2.21",
                 report_type="Brief")
         self.assertEqual(result["evidence"]["status"], "platform_refused")
-        self.assertIn("при сборе файлов", result["evidence"]["error"])
+        self.assertIn("изменены во время проверки",
+                      result["evidence"]["error"])
         manifest.verify_files(self.target, {"files": result["files"]})
 
     def test_configuration_changed_after_verifier_is_refused(self):
@@ -572,6 +597,7 @@ class VerifySet(unittest.TestCase):
             "cases": [{"name": "Case_Changed", "property": "X",
                        "expected": "changed"}],
         }), encoding="utf-8")
+        self.write_main(self.target, config_path="Configuration")
         snapshot = manifest.collect_files(config_root)
 
         def verifier(*args, **kwargs):
@@ -656,6 +682,7 @@ class VerifySet(unittest.TestCase):
             "cases": [{"name": "Case_Combined", "property": "X",
                        "expected": "changed"}],
         }), encoding="utf-8")
+        self.write_main(target, config_path="Configuration")
         report = {"configuration": {
             "state": "changed",
             "properties": [{"name": "X", "state": "Изменено"}],
@@ -683,7 +710,10 @@ class VerifySet(unittest.TestCase):
 
         plain = self.root / "plain"
         plain.mkdir()
-        (plain / "pairs.json").write_text("{}", encoding="utf-8")
+        self.write_main(plain)
+        (plain / "Configuration").mkdir()
+        (plain / "Configuration" / "stale.txt").write_text(
+            "stale", encoding="utf-8")
         argv_plain = [
             "verify", "pairs", "--set", str(plain),
             "--version", "8.3.27.2170", "--xml-version", "2.20",
@@ -696,23 +726,32 @@ class VerifySet(unittest.TestCase):
         plain_doc = manifest.read(plain / "manifest.json")
         self.assertEqual(plain_doc["evidence"]["status"], "platform_proven")
         self.assertNotIn("configuration", plain_doc)
+        self.assertNotIn(
+            "Configuration/stale.txt",
+            {item["path"] for item in plain_doc["files"]})
 
         missing = self.root / "missing-config"
-        (missing / "Configuration").mkdir(parents=True)
-        (missing / "pairs.json").write_text("{}", encoding="utf-8")
+        missing.mkdir()
+        (missing / "pairs.json").write_text(json.dumps({
+            "case": "matrix/pair", "cases": [],
+            "configuration": {"path": "Configuration"},
+        }), encoding="utf-8")
         argv_missing = [
             "verify", "pairs", "--set", str(missing),
             "--version", "8.3.27.2170", "--xml-version", "2.20",
             "--ibcmd", "ib", "--designer", "designer",
             "--work", str(self.root / "missing-work")]
-        with mock.patch("xgen.verify.pair.verify_matrix",
-                        return_value=main_result()), \
+        with mock.patch("xgen.verify.pair.verify_matrix") as verify_matrix, \
                 contextlib.redirect_stderr(io.StringIO()), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cli.main(argv_missing), 2)
+        verify_matrix.assert_not_called()
         missing_doc = manifest.read(missing / "manifest.json")
-        self.assertNotEqual(missing_doc["evidence"]["status"],
-                            "platform_proven")
+        self.assertEqual(missing_doc["evidence"]["status"],
+                         "platform_refused")
+        self.assertEqual(
+            missing_doc["configuration"]["evidence"]["status"],
+            "platform_refused")
 
     def test_explicit_configuration_manifest_files_and_digests(self):
         case = self.target / "Case_Files"
@@ -762,6 +801,498 @@ class VerifySet(unittest.TestCase):
         with self.assertRaises(ValueError):
             manifest.verify_files(self.target, document)
 
+    def write_configuration_index(self, config_root, case_name="Case_1",
+                                  property_name="X",
+                                  expected="changed"):
+        config_root = Path(config_root)
+        case_dir = config_root / case_name
+        for side in ("left", "right"):
+            directory = case_dir / side
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / "Configuration.xml").write_text(
+                side, encoding="utf-8")
+        case = {"name": case_name, "property": property_name,
+                "expected": expected}
+        document = {
+            "case": "configuration/pair",
+            "objects": 1,
+            "cases": [case],
+            "excluded": [],
+        }
+        (config_root / "pairs.json").write_text(
+            json.dumps(document), encoding="utf-8")
+        return case_dir, case, document
+
+    def test_main_matrix_inputs_changed_during_configuration_are_refused(self):
+        mutations = (
+            ("pairs", lambda target: (
+                target / "pairs.json").write_text(
+                    json.dumps({
+                        "case": "matrix/pair", "cases": [],
+                        "configuration": {"path": "Configuration"},
+                    }) + "\n", encoding="utf-8")),
+            ("left", lambda target: (
+                target / "left" / "Configuration.xml").write_text(
+                    "changed", encoding="utf-8")),
+            ("new", lambda target: (
+                target / "left" / "New.xml").write_text(
+                    "new", encoding="utf-8")),
+        )
+        for label, mutate in mutations:
+            with self.subTest(label=label):
+                target = self.root / ("main-race-" + label)
+                config_root = target / "Configuration"
+                self.write_main(target, config_path="Configuration")
+                self.write_configuration_index(config_root, "Case_Race")
+                result = {
+                    "evidence": {"status": "platform_proven"},
+                    "objects": 1, "excluded": 0, "cases": [],
+                    "errors": 0, "normalized": 0,
+                    "inputs_sha256": "inputs",
+                    "configuration_cf": {"files": []},
+                    "files": [],
+                }
+
+                def verifier(*a, **k):
+                    mutate(target)
+                    return result
+
+                with mock.patch("xgen.verify.pair.verify_matrix",
+                                return_value=main_result()), \
+                        mock.patch(
+                            "xgen.verify.pair.verify_configuration_pairs",
+                            side_effect=verifier):
+                    code = verify_set.run(
+                        args(self.root / ("main-race-work-" + label)),
+                        target, pair_mode=True,
+                        configuration_dir=config_root)
+                self.assertEqual(code, 2)
+                document = manifest.read(target / "manifest.json")
+                self.assertEqual(document["evidence"]["status"],
+                                 "platform_refused")
+                self.assertEqual(
+                    document["evidence"]["components"]["pair_matrix"],
+                    "platform_refused")
+                self.assertIn("основной матрицы",
+                              document["evidence"]["refusal"])
+                self.assertTrue(document["inputs_sha256"])
+                self.assertTrue(document["files"])
+
+    def test_main_matrix_output_change_during_configuration_is_refused(self):
+        target = self.root / "main-output-race"
+        config_root = target / "Configuration"
+        self.write_main(target, config_path="Configuration")
+        self.write_configuration_index(config_root, "Case_Output")
+
+        def fake_matrix(*a, **k):
+            (target / "left.cf").write_bytes(b"left-cf")
+            return main_result()
+
+        def verifier(*a, **k):
+            (target / "left.cf").write_bytes(b"tampered")
+            return {
+                "evidence": {"status": "platform_proven"},
+                "objects": 1, "excluded": 0, "cases": [],
+                "errors": 0, "normalized": 0,
+                "inputs_sha256": "inputs",
+                "configuration_cf": {"files": []},
+                "files": [],
+            }
+
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        side_effect=fake_matrix), \
+                mock.patch("xgen.verify.pair.verify_configuration_pairs",
+                           side_effect=verifier):
+            code = verify_set.run(
+                args(self.root / "main-output-work"), target,
+                pair_mode=True, configuration_dir=config_root)
+        self.assertEqual(code, 2)
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertIn("файлы основной матрицы изменены",
+                      document["evidence"]["refusal"])
+
+    def test_combined_manifest_main_files_and_declaration_match(self):
+        from xgen.verify import pair as pair_verify
+
+        target = self.root / "combined-files"
+        config_root = target / "Configuration"
+        self.write_main(target, config_path="Configuration")
+        _, case, nested = self.write_configuration_index(
+            config_root, "Case_Combined", "X")
+        top = json.loads((target / "pairs.json").read_text(encoding="utf-8"))
+        top["configuration"].update({
+            "objects": nested["objects"],
+            "excluded": nested["excluded"],
+            "cases": nested["cases"],
+        })
+        (target / "pairs.json").write_text(
+            json.dumps(top), encoding="utf-8")
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        return_value=main_result()), \
+                mock.patch.object(pair_verify, "_sides_with_retry",
+                                  side_effect=fake_sides(report)):
+            code = verify_set.run(
+                args(self.root / "combined-files-work"), target,
+                pair_mode=True, configuration_dir=config_root)
+        self.assertEqual(code, 0)
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_proven")
+        paths = {item["path"] for item in document["files"]}
+        self.assertIn("pairs.json", paths)
+        self.assertIn("left/Configuration.xml", paths)
+        self.assertIn("right/Configuration.xml", paths)
+        self.assertFalse(any(path.startswith("Configuration/")
+                             for path in paths))
+        self.assertTrue(document["inputs_sha256"])
+        self.assertEqual(document["configuration"]["objects"],
+                         nested["objects"])
+        manifest.verify_files(target, document)
+        left = target / "left" / "Configuration.xml"
+        original = left.read_bytes()
+        left.write_bytes(b"tampered")
+        with self.assertRaises(ValueError):
+            manifest.verify_files(target, document)
+        left.write_bytes(original)
+        manifest.verify_files(target, document)
+
+    def test_configuration_index_rejects_unsafe_names_and_paths(self):
+        from xgen.verify import pair as pair_verify
+
+        outside = self.root / "unsafe-outside"
+        outside.write_text("keep", encoding="utf-8")
+        work = self.root / "unsafe-work"
+        work.mkdir()
+        (work / "sentinel").write_text("keep", encoding="utf-8")
+        invalid_documents = [
+            {"case": "configuration/pair", "cases": [
+                {"name": "../outside", "property": "X"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": str(self.root / "outside"), "property": "X"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Bad/Name", "property": "X"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Bad\\Name", "property": "X"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "..", "property": "X"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": ".", "property": "X"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Dup", "property": "X"},
+                {"name": "Dup", "property": "Y"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Case_1", "left": "../outside/left"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Case_1", "left": "Other/left"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Case_1",
+                 "right": "Case_1/../../outside/right"}]},
+            {"case": "configuration/pair", "cases": [
+                {"name": "Case_1", "left_files": ["../secret"]}]},
+            {"case": "configuration/pair", "cases": ["not-a-case"]},
+        ]
+        for index, document in enumerate(invalid_documents):
+            with self.subTest(index=index):
+                set_dir = self.root / ("unsafe-%d" % index)
+                set_dir.mkdir()
+                (set_dir / "pairs.json").write_text(
+                    json.dumps(document), encoding="utf-8")
+                with mock.patch.object(pair_verify, "_sides_with_retry") as sides:
+                    with self.assertRaises(pair_verify.PairVerifyError):
+                        pair_verify.verify_configuration_pairs(
+                            Path("ib"), Path("designer"), set_dir, work,
+                            platform_version="8.5.1.1150",
+                            xml_version="2.21", report_type="Brief")
+                sides.assert_not_called()
+                self.assertTrue((work / "sentinel").is_file())
+                self.assertTrue(outside.is_file())
+
+    def test_cli_rejects_unsafe_configuration_index_before_work_cleanup(self):
+        import contextlib
+        import io
+
+        from xgen import cli
+
+        target = self.root / "unsafe-cli"
+        target.mkdir()
+        (target / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "../escape", "property": "X"}],
+        }), encoding="utf-8")
+        work = self.root / "unsafe-cli-work"
+        work.mkdir()
+        (work / "sentinel").write_text("keep", encoding="utf-8")
+        argv = [
+            "verify", "pairs", "--set", str(target),
+            "--version", "8.3.27.2170", "--xml-version", "2.20",
+            "--ibcmd", "ib", "--designer", "designer",
+            "--work", str(work)]
+        with mock.patch("xgen.verify.pair._sides_with_retry") as sides, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main(argv)
+        self.assertEqual(code, 2)
+        sides.assert_not_called()
+        self.assertTrue((work / "sentinel").is_file())
+        self.assertFalse((self.root / "escape").exists())
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+
+    def test_cli_declared_configuration_path_errors_are_refused(self):
+        import contextlib
+        import io
+
+        from xgen import cli
+
+        cases = (
+            ("missing", "Configuration"),
+            ("relative", "../Configuration"),
+            ("absolute", str(self.root / "Configuration")),
+        )
+        for label, path in cases:
+            with self.subTest(label=label):
+                target = self.root / ("declared-" + label)
+                target.mkdir()
+                (target / "pairs.json").write_text(json.dumps({
+                    "case": "matrix/pair", "cases": [],
+                    "configuration": {"path": path},
+                }), encoding="utf-8")
+                argv = [
+                    "verify", "pairs", "--set", str(target),
+                    "--version", "8.3.27.2170", "--xml-version", "2.20",
+                    "--ibcmd", "ib", "--designer", "designer",
+                    "--work", str(self.root / ("declared-work-" + label))]
+                with mock.patch("xgen.verify.pair.verify_matrix") as matrix, \
+                        mock.patch(
+                            "xgen.verify.pair.verify_configuration_pairs"
+                        ) as config, \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    code = cli.main(argv)
+                self.assertEqual(code, 2)
+                matrix.assert_not_called()
+                config.assert_not_called()
+                document = manifest.read(target / "manifest.json")
+                self.assertEqual(document["evidence"]["status"],
+                                 "platform_refused")
+
+    def test_explicit_configuration_dir_must_match_declaration(self):
+        target = self.root / "explicit-config"
+        config_root = target / "Configuration"
+        self.write_main(target)
+        self.write_configuration_index(config_root, "Case_Explicit")
+        with mock.patch("xgen.verify.pair.verify_matrix") as matrix:
+            code = verify_set.run(
+                args(self.root / "explicit-work-1"), target,
+                pair_mode=True, configuration_dir=config_root)
+        self.assertEqual(code, 2)
+        matrix.assert_not_called()
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+
+        self.write_main(target, config_path="Configuration")
+        other = self.root / "other-config"
+        self.write_configuration_index(other, "Case_Explicit")
+        with mock.patch("xgen.verify.pair.verify_matrix") as matrix:
+            code = verify_set.run(
+                args(self.root / "explicit-work-2"), target,
+                pair_mode=True, configuration_dir=other)
+        self.assertEqual(code, 2)
+        matrix.assert_not_called()
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertIn("не совпадает", document["configuration"]["error"])
+
+    def test_configuration_declaration_cases_must_match_nested_index(self):
+        target = self.root / "declaration-mismatch"
+        config_root = target / "Configuration"
+        self.write_main(target, config_path="Configuration")
+        self.write_configuration_index(
+            config_root, "Case_Actual", "X")
+        top = json.loads((target / "pairs.json").read_text(encoding="utf-8"))
+        top["configuration"]["cases"] = [
+            {"name": "Case_Other", "property": "Y",
+             "expected": "changed"}]
+        (target / "pairs.json").write_text(
+            json.dumps(top), encoding="utf-8")
+        with mock.patch("xgen.verify.pair.verify_matrix") as matrix, \
+                mock.patch("xgen.verify.pair.verify_configuration_pairs") \
+                as config:
+            code = verify_set.run(
+                args(self.root / "declaration-work"), target,
+                pair_mode=True, configuration_dir=config_root)
+        self.assertEqual(code, 2)
+        matrix.assert_not_called()
+        config.assert_not_called()
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertEqual(document["configuration"]["evidence"]["status"],
+                         "platform_refused")
+        self.assertIn("перечень кейсов Configuration",
+                      document["configuration"]["error"])
+
+    def test_configuration_missing_artifacts_in_snapshot_is_refused(self):
+        from xgen.verify import pair as pair_verify
+
+        _, case, _ = self.write_configuration_index(
+            self.target, "Case_Lost", "X")
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        real_case = pair_verify._verify_configuration_case
+
+        def wipe_artifacts(ibcmd, designer, set_dir, item, work, **kwargs):
+            entry = real_case(
+                ibcmd, designer, set_dir, item, work, **kwargs)
+            case_dir = Path(set_dir) / item["name"]
+            for name in ("left.cf", "right.cf", "compare.json",
+                         "normalization.json"):
+                path = case_dir / name
+                if path.exists():
+                    path.unlink()
+            for side in ("left", "right"):
+                path = case_dir / ("%s_platform" % side)
+                if path.exists():
+                    shutil.rmtree(path)
+            return entry
+
+        with mock.patch.object(pair_verify, "_sides_with_retry",
+                               side_effect=fake_sides(report)), \
+                mock.patch.object(pair_verify, "_verify_configuration_case",
+                                  side_effect=wipe_artifacts):
+            result = pair_verify.verify_configuration_pairs(
+                Path("ib"), Path("designer"), self.target,
+                self.root / "lost-artifacts-work",
+                platform_version="8.5.1.1150", xml_version="2.21",
+                report_type="Brief")
+        self.assertEqual(result["evidence"]["status"], "platform_refused")
+        self.assertIn("нет артефактов проверки Configuration",
+                      result["evidence"]["error"])
+        self.assertGreaterEqual(result["errors"], 1)
+
+    def test_configuration_replaced_after_verifier_returns_is_refused(self):
+        from xgen.verify import pair as pair_verify
+
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        real_verify = pair_verify.verify_configuration_pairs
+        for standalone in (False, True):
+            with self.subTest(standalone=standalone):
+                target = self.root / ("replace-after-%s"
+                                      % ("config" if standalone else "pair"))
+                target.mkdir()
+                config_root = (target if standalone
+                               else target / "Configuration")
+                self.write_configuration_index(config_root, "Case_Keep", "X")
+                if not standalone:
+                    self.write_main(target, config_path="Configuration")
+
+                def replace_after(*a, **k):
+                    result = real_verify(*a, **k)
+                    case_dir = config_root / "Case_Keep"
+                    for name in ("left.cf", "right.cf", "compare.json",
+                                 "normalization.json"):
+                        path = case_dir / name
+                        if path.exists():
+                            path.unlink()
+                    for side in ("left", "right"):
+                        path = case_dir / ("%s_platform" % side)
+                        if path.exists():
+                            shutil.rmtree(path)
+                    return result
+
+                with mock.patch.object(pair_verify, "_sides_with_retry",
+                                       side_effect=fake_sides(report)), \
+                        mock.patch.object(pair_verify,
+                                          "verify_configuration_pairs",
+                                          side_effect=replace_after):
+                    if standalone:
+                        code = verify_set.run_configuration_pairs(
+                            args(self.root / "replace-standalone-work"),
+                            target)
+                    else:
+                        with mock.patch(
+                                "xgen.verify.pair.verify_matrix",
+                                return_value=main_result()):
+                            code = verify_set.run(
+                                args(self.root / "replace-combined-work"),
+                                target, pair_mode=True,
+                                configuration_dir=config_root)
+                self.assertEqual(code, 2)
+                document = manifest.read(target / "manifest.json")
+                self.assertEqual(document["evidence"]["status"],
+                                 "platform_refused")
+                self.assertTrue((config_root / "Case_Keep" / "left"
+                                 / "Configuration.xml").is_file())
+                self.assertIn(
+                    "нет файла",
+                    document["evidence"].get("refusal", "")
+                    or document.get("configuration", {}).get("error", ""))
+
+    def test_cli_verify_pairs_forwards_language(self):
+        import contextlib
+        import io
+
+        from xgen import cli
+
+        config_result = {
+            "evidence": {"status": "platform_proven"},
+            "objects": 1, "excluded": 0,
+            "cases": [{"name": "Case_Lang", "status": "changed"}],
+            "errors": 0, "normalized": 0,
+            "inputs_sha256": "inputs",
+            "configuration_cf": {"files": []},
+            "files": [],
+        }
+        for language in ("en", None):
+            with self.subTest(language=language):
+                target = self.root / ("language-%s" % (language or "default"))
+                config_root = target / "Configuration"
+                self.write_main(target, config_path="Configuration")
+                self.write_configuration_index(config_root, "Case_Lang", "X")
+                argv = [
+                    "verify", "pairs", "--set", str(target),
+                    "--version", "8.3.27.2170", "--xml-version", "2.20",
+                    "--ibcmd", "ib", "--designer", "designer",
+                    "--work", str(self.root / ("language-work-%s"
+                                               % (language or "default")))]
+                if language:
+                    argv.extend(["--language", language])
+                with mock.patch("xgen.verify.pair.verify_matrix",
+                                return_value=main_result()) as matrix, \
+                        mock.patch(
+                            "xgen.verify.pair.verify_configuration_pairs",
+                            return_value=config_result) as config, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    code = cli.main(argv)
+                self.assertEqual(code, 0)
+                self.assertEqual(
+                    matrix.call_args.kwargs.get("language"), language)
+                self.assertEqual(
+                    config.call_args.kwargs.get("language"), language)
+
+        standalone = self.root / "language-standalone"
+        self.write_configuration_index(standalone, "Case_Lang", "X")
+        with mock.patch(
+                "xgen.verify.pair.verify_configuration_pairs",
+                return_value=config_result) as config, \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = cli.main([
+                "verify", "pairs", "--set", str(standalone),
+                "--version", "8.3.27.2170", "--xml-version", "2.20",
+                "--ibcmd", "ib", "--designer", "designer",
+                "--language", "en",
+                "--work", str(self.root / "language-standalone-work")])
+        self.assertEqual(code, 0)
+        self.assertEqual(config.call_args.kwargs.get("language"), "en")
+
     def test_nested_configuration_manifest_files_are_verified(self):
         config_root = self.target / "Configuration"
         case = config_root / "Case_Nested"
@@ -776,6 +1307,7 @@ class VerifySet(unittest.TestCase):
             "cases": [{"name": "Case_Nested", "property": "X",
                        "expected": "changed"}],
         }), encoding="utf-8")
+        self.write_main(self.target, config_path="Configuration")
         report = {"configuration": {
             "state": "changed",
             "properties": [{"name": "X", "state": "Изменено"}],

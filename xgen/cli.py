@@ -374,23 +374,7 @@ def _cmd_verify(args) -> int:
             args.ibcmd = ibcmd_exe
             args.designer = designer_exe
             args.verify_report_type = args.report_type
-            index = target / "pairs.json"
-            if index.is_file():
-                import json
-
-                try:
-                    document = json.loads(index.read_text(encoding="utf-8"))
-                except (OSError, ValueError):
-                    document = {}
-                if isinstance(document, dict) \
-                        and document.get("case") == "configuration/pair":
-                    return verify_set.run_configuration_pairs(args, target)
-            config_root = target / "Configuration"
-            configuration_dir = (config_root
-                                 if config_root.exists() else None)
-            return verify_set.run(
-                args, target, pair_mode=True,
-                configuration_dir=configuration_dir)
+            return verify_set.run_pairs(args, target)
         result = pair.verify(ibcmd_exe, designer_exe, args.set, work,
                              platform_version=args.version or "unknown",
                              xml_version=args.xml_version,

@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 from ..errors import XgenError
+from ..pair import index as pair_index
 from ..platform import designer
 from ..platform import ibcmd as platform
 from ..progress import stage
@@ -455,20 +456,122 @@ def _configuration_inputs_digest(set_dir: Path, cases: list) -> str:
     return digest.files_digest(files)
 
 
-def _configuration_cf_digest(set_dir: Path) -> dict:
-    files = {
-        relative: data
-        for relative, data in digest.tree_files(set_dir).items()
+def _configuration_cf_snapshot(files: dict[str, bytes]) -> dict:
+    cf_files = {
+        relative: data for relative, data in files.items()
         if relative.endswith(".cf")
     }
     return {
         "files": [
             {"path": relative, "size": len(data),
              "sha256": digest.sha256(data)}
-            for relative, data in sorted(files.items())
+            for relative, data in sorted(cf_files.items())
         ],
-        "sha256": digest.files_digest(files),
+        "sha256": digest.files_digest(cf_files),
     }
+
+
+def _configuration_inputs_from_files(files: dict[str, bytes],
+                                     cases: list) -> str:
+    selected = {}
+    if "pairs.json" in files:
+        selected["pairs.json"] = files["pairs.json"]
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        name = str(case.get("name") or "")
+        if not name:
+            continue
+        for side in ("left", "right"):
+            prefix = "%s/%s/" % (name, side)
+            selected.update(
+                (relative, data) for relative, data in files.items()
+                if relative.startswith(prefix))
+    return digest.files_digest(selected)
+
+
+def _configuration_snapshot(set_dir: Path) -> tuple[dict, set]:
+    files = {}
+    dirs = set()
+    for path in sorted(set_dir.rglob("*")):
+        relative = path.relative_to(set_dir).as_posix()
+        if path.is_dir():
+            dirs.add(relative)
+        elif path.is_file():
+            if relative == "manifest.json" \
+                    or path.name == digest.DUMP_INFO:
+                continue
+            data = path.read_bytes()
+            if digest.is_coverage_report_data(data):
+                continue
+            files[relative] = data
+    return files, dirs
+
+
+def _configuration_artifacts_error(files: dict[str, bytes], dirs: set,
+                                   cases: list, entries: list) -> str | None:
+    missing = []
+    for case, entry in zip(cases, entries):
+        if entry["status"] == "error":
+            continue
+        name = case["name"]
+        for relative in ("left.cf", "right.cf", "compare.json",
+                         "normalization.json"):
+            path = "%s/%s" % (name, relative)
+            if path not in files:
+                missing.append(path)
+        for side in ("left", "right"):
+            path = "%s/%s_platform" % (name, side)
+            if path not in dirs:
+                missing.append(path)
+    if missing:
+        return ("нет артефактов проверки Configuration: %s"
+                % ", ".join(sorted(missing)[:4]))
+    return None
+
+
+def _file_records(files: dict[str, bytes]) -> list[dict]:
+    return [
+        {"path": relative, "size": len(data),
+         "sha256": digest.sha256(data)}
+        for relative, data in sorted(files.items())
+    ]
+
+
+def pair_inputs_digest(set_dir) -> str:
+    """Дайджест входов основной парной матрицы без артефактов проверки."""
+    set_dir = Path(set_dir)
+    index = set_dir / "pairs.json"
+    if not index.is_file():
+        raise PairVerifyError("нет пар: %s" % index)
+    files = {"pairs.json": index.read_bytes()}
+    for side in ("left", "right"):
+        base = set_dir / side
+        if not base.is_dir():
+            raise PairVerifyError("нет дерева основной пары: %s" % base)
+        for relative, data in digest.tree_files(base).items():
+            files["%s/%s" % (side, relative)] = data
+    return digest.files_digest(files)
+
+
+def read_pair_index(set_dir) -> dict:
+    set_dir = Path(set_dir)
+    index = set_dir / "pairs.json"
+    if not index.is_file():
+        raise PairVerifyError("нет пар: %s" % index)
+    try:
+        document = json.loads(index.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise PairVerifyError("не читается pairs.json: %s" % error) from error
+    try:
+        if isinstance(document, dict) \
+                and document.get("case") == "configuration/pair":
+            pair_index.validate_configuration_index(document)
+        else:
+            pair_index.validate_matrix_index(document)
+    except pair_index.PairIndexError as error:
+        raise PairVerifyError(str(error)) from error
+    return document
 
 
 def read_configuration_index(set_dir) -> dict:
@@ -481,16 +584,16 @@ def read_configuration_index(set_dir) -> dict:
     except (OSError, ValueError) as error:
         raise PairVerifyError(
             "не читается pairs.json Configuration: %s" % error) from error
-    if not isinstance(document, dict) \
-            or document.get("case") != "configuration/pair":
-        raise PairVerifyError("это не пары Configuration: %s" % index)
-    if not isinstance(document.get("cases"), list) or not document["cases"]:
-        raise PairVerifyError("в наборе нет пар Configuration")
+    try:
+        pair_index.validate_configuration_index(document)
+    except pair_index.PairIndexError as error:
+        raise PairVerifyError(str(error)) from error
     return document
 
 
 def _configuration_pairs_result(set_dir: Path, document: dict,
-                                entries: list[dict], inputs: str) -> dict:
+                                entries: list[dict], inputs: str,
+                                configuration_cf: dict) -> dict:
     errors = sum(1 for item in entries if item["status"] == "error")
     normalized = sum(1 for item in entries
                      if item["status"] != "error" and not item["clean"])
@@ -507,7 +610,7 @@ def _configuration_pairs_result(set_dir: Path, document: dict,
         "errors": errors,
         "normalized": normalized,
         "inputs_sha256": inputs,
-        "configuration_cf": _configuration_cf_digest(set_dir),
+        "configuration_cf": configuration_cf,
         "evidence": {
             "status": status,
             "platform_version": None,
@@ -519,18 +622,70 @@ def _configuration_pairs_result(set_dir: Path, document: dict,
     }
 
 
+def validate_configuration_declaration(declaration: dict,
+                                       document: dict) -> None:
+    """Сверить объявление `configuration` верхнего `pairs.json` с индексом."""
+    if not isinstance(declaration, dict):
+        raise PairVerifyError("configuration должен быть объектом")
+    if "objects" in declaration \
+            and declaration.get("objects") != document.get("objects"):
+        raise PairVerifyError(
+            "объявление Configuration.objects не совпадает с вложенным "
+            "индексом: %r != %r"
+            % (declaration.get("objects"), document.get("objects")))
+    if "excluded" in declaration:
+        declared = declaration.get("excluded")
+        actual = document.get("excluded")
+        declared_count = len(declared) if isinstance(declared, list) \
+            else declared
+        actual_count = len(actual) if isinstance(actual, list) else actual
+        if declared_count != actual_count:
+            raise PairVerifyError(
+                "объявление Configuration.excluded не совпадает с вложенным "
+                "индексом: %r != %r" % (declared, actual))
+    if "cases" not in declaration:
+        return
+    declared_cases = declaration.get("cases")
+    actual_cases = document.get("cases")
+
+    def signatures(cases):
+        result = []
+        for case in cases or []:
+            if not isinstance(case, dict):
+                return None
+            result.append((
+                case.get("name"), case.get("property"),
+                case.get("expected"), bool(case.get("error")),
+                tuple(case.get("left_files") or ()),
+                tuple(case.get("right_files") or ()),
+            ))
+        return result
+
+    declared_sig = signatures(declared_cases)
+    actual_sig = signatures(actual_cases)
+    if declared_sig is None or declared_sig != actual_sig:
+        raise PairVerifyError(
+            "перечень кейсов Configuration не совпадает с вложенным "
+            "индексом")
+
+
 def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
                                platform_version: str, xml_version: str,
                                mapping: str = "ByObjectIDs",
                                report_type: str = "Brief",
                                language: str | None = None) -> dict:
-    """Проверить каждую корневую пару Configuration/<case>/left|right."""
+    """Проверить каждую корневую пару Configuration/<case>/left|right.
+
+    Сверка входов и снимка — best-effort: она обнаруживает изменения
+    известных файлов и снимка до записи manifest.json, но не защищает от
+    добавления произвольных новых файлов в оставшееся окно.
+    """
     set_dir = Path(set_dir)
+    document = read_configuration_index(set_dir)
     work = Path(work).resolve()
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    document = read_configuration_index(set_dir)
     cases = document["cases"]
     inputs = _configuration_inputs_digest(set_dir, cases)
     entries = [
@@ -540,35 +695,33 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
             mapping=mapping, report_type=report_type, language=language)
         for case in cases
     ]
-    result = _configuration_pairs_result(set_dir, document, entries, inputs)
+    snapshot, dirs = _configuration_snapshot(set_dir)
+    result = _configuration_pairs_result(
+        set_dir, document, entries, inputs,
+        _configuration_cf_snapshot(snapshot))
     result["evidence"].update({
         "platform_version": platform_version,
         "source_version": xml_version,
         "mapping": mapping,
         "report_type": report_type,
     })
-    from ..proof import manifest
 
     def mark_changed(message: str) -> None:
         result["evidence"]["status"] = "platform_refused"
         result["evidence"]["error"] = message
         result["errors"] = max(result["errors"], 1)
 
-    changed_before_write = (
-        _configuration_inputs_digest(set_dir, cases) != inputs)
-    if changed_before_write:
+    if _configuration_inputs_from_files(snapshot, cases) != inputs:
         mark_changed("входы Configuration изменены во время проверки")
-    (set_dir / "compare.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8")
-    result["files"] = manifest.collect_files(set_dir)
-    if not changed_before_write \
-            and _configuration_inputs_digest(set_dir, cases) != inputs:
-        mark_changed("входы Configuration изменены при сборе файлов")
-        (set_dir / "compare.json").write_text(
-            json.dumps(result, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8")
-        result["files"] = manifest.collect_files(set_dir)
+    missing = _configuration_artifacts_error(
+        snapshot, dirs, cases, entries)
+    if missing:
+        mark_changed(missing)
+    payload = (json.dumps(result, ensure_ascii=False, indent=2)
+               + "\n").encode("utf-8")
+    snapshot["compare.json"] = payload
+    (set_dir / "compare.json").write_bytes(payload)
+    result["files"] = _file_records(snapshot)
     return result
 
 

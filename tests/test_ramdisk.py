@@ -181,6 +181,7 @@ class Publish(unittest.TestCase):
         self.write("manifest.json", json.dumps({
             "schema_version": 1,
             "evidence": {"status": "platform_proven"},
+            "old": True,
         }), root=self.final)
         self.write("pairs.json", '{"old":"pairs"}', root=self.final)
         self.write("Configuration/Old/left/Configuration.xml", "old-left",
@@ -215,7 +216,7 @@ class Publish(unittest.TestCase):
 
         def fail_install_and_restore(source, target):
             calls["count"] += 1
-            if calls["count"] in (2, 3):
+            if calls["count"] in (3, 4):
                 raise OSError("смоделированный сбой")
             return real_move(source, target)
 
@@ -236,6 +237,9 @@ class Publish(unittest.TestCase):
         self.assertEqual(
             (self.final / "pairs.json").read_text(encoding="utf-8"),
             '{"old":"pairs"}')
+        self.assertIn(
+            '"old": true',
+            (self.final / "manifest.json").read_text(encoding="utf-8"))
 
     def test_keyboard_interrupt_incomplete_rollback_keeps_backup(self):
         self.prepare_existing()
@@ -244,9 +248,9 @@ class Publish(unittest.TestCase):
 
         def interrupt_then_fail_restore(source, target):
             calls["count"] += 1
-            if calls["count"] == 2:
-                raise KeyboardInterrupt()
             if calls["count"] == 3:
+                raise KeyboardInterrupt()
+            if calls["count"] == 4:
                 raise OSError("восстановление не удалось")
             return real_move(source, target)
 
@@ -262,7 +266,90 @@ class Publish(unittest.TestCase):
         self.assertTrue(
             (works[0] / "backup" / "Configuration" / "Old" / "left"
              / "Configuration.xml").is_file())
+        self.assertIn(
+            '"old": true',
+            (self.final / "manifest.json").read_text(encoding="utf-8"))
         self.assertTrue(self.staging.is_dir())
+
+    def test_old_manifest_is_backed_up_first_and_installed_last(self):
+        self.prepare_existing()
+        before = self.snapshot(self.final)
+        real_move = ramdisk._move_path
+        calls = []
+        observed = {}
+
+        def observe(source, target):
+            calls.append((Path(source), Path(target)))
+            if len(calls) == 2:
+                observed["manifest_in_final"] = (
+                    self.final / "manifest.json").exists()
+                observed["backup_manifest"] = any(
+                    path.name == "manifest.json"
+                    and path.parent.name == "backup"
+                    for path in self.final.parent.rglob("manifest.json"))
+            return real_move(source, target)
+
+        with mock.patch.object(ramdisk, "_move_path", side_effect=observe):
+            ramdisk.publish(self.staging, self.final)
+        self.assertEqual(calls[0][0], self.final / "manifest.json")
+        self.assertTrue((calls[0][1].parent.name == "backup"))
+        self.assertFalse(observed["manifest_in_final"])
+        self.assertTrue(observed["backup_manifest"])
+        self.assertEqual(calls[-1][1], self.final / "manifest.json")
+        self.assertEqual(
+            self.snapshot(self.final)["Configuration/New/left/"
+                                      "Configuration.xml"],
+            b"new-left")
+        self.assertNotEqual(self.snapshot(self.final), before)
+
+    def test_move_path_fails_atomically_without_copy_fallback(self):
+        source = self.root / "atomic-source.txt"
+        source.write_text("original", encoding="utf-8")
+        target = self.root / "atomic-backup" / "source.txt"
+        target.parent.mkdir()
+        with mock.patch.object(
+                ramdisk.os, "rename",
+                side_effect=OSError(28, "no space left on device")):
+            with self.assertRaises(ramdisk.RamDiskError):
+                ramdisk._move_path(source, target)
+        self.assertEqual(source.read_text(encoding="utf-8"), "original")
+        self.assertFalse(target.exists())
+
+    def test_parallel_publish_is_refused_by_lock_without_changes(self):
+        self.write("pairs.json", json.dumps({
+            "case": "matrix/pair",
+            "configuration": {"path": "Configuration"},
+        }))
+        self.write("Configuration/New/left/Configuration.xml", "new-left")
+        self.write("manifest.json", json.dumps({
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+        }), root=self.final)
+        self.write("pairs.json", '{"old":"pairs"}', root=self.final)
+        before = self.snapshot(self.final)
+        second = self.root / "second-staging"
+        self.write("manifest.json", json.dumps({
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+        }), root=second)
+        real_prepare = ramdisk._prepare_publish
+        nested = {}
+
+        def prepare(staging_dir, names, final):
+            result = real_prepare(staging_dir, names, final)
+            if not nested:
+                with self.assertRaises(ramdisk.RamDiskError) as caught:
+                    ramdisk.publish(second, final)
+                nested["message"] = str(caught.exception)
+                nested["snapshot"] = self.snapshot(final)
+            return result
+
+        with mock.patch.object(ramdisk, "_prepare_publish",
+                               side_effect=prepare):
+            ramdisk.publish(self.staging, self.final)
+        self.assertIn("уже выполняется", nested["message"])
+        self.assertEqual(nested["snapshot"], before)
+        self.assertTrue((self.final / "manifest.json").is_file())
 
     def test_pair_ram_without_verify_is_rejected(self):
         import io

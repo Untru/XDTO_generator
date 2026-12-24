@@ -186,21 +186,30 @@ def _build_document(root: Path, model, *, version: str | None,
 
 
 def _replace_root(staging: Path, root: Path) -> None:
-    """Заменить root подготовленным staging с backup и откатом."""
+    """Заменить root подготовленным staging с backup и откатом.
+
+    Переносы — только атомарные переименования в пределах одного тома
+    (`Path.rename`), без копирующего fallback `shutil.move`: неполный backup
+    не должен заменять оригинал при сбое/нехватке места.
+    """
     if not root.exists():
         staging.rename(root)
         return
     backup = Path(tempfile.mkdtemp(
         prefix=root.name + ".old-", dir=str(root.parent)))
     old = backup / "tree"
-    shutil.move(str(root), str(old))
+    try:
+        root.rename(old)
+    except BaseException:
+        shutil.rmtree(backup, ignore_errors=True)
+        raise
     try:
         staging.rename(root)
     except BaseException:
         if root.exists():
             shutil.rmtree(root, ignore_errors=True)
         try:
-            shutil.move(str(old), str(root))
+            old.rename(root)
         except BaseException:
             pass
         else:
