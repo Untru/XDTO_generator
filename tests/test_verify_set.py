@@ -1500,6 +1500,181 @@ class VerifySet(unittest.TestCase):
                     self.assertTrue(
                         "посторонние" in error or "шире" in error, error)
 
+    def test_cli_verify_manifest_requires_platform_proven_status(self):
+        import contextlib
+        import io
+
+        from xgen import cli
+
+        for status in ("platform_refused", "platform_normalized"):
+            with self.subTest(status=status):
+                set_dir = self.root / ("manifest-status-" + status)
+                set_dir.mkdir()
+                manifest.write(set_dir / "manifest.json", {
+                    "schema_version": 1,
+                    "evidence": {"status": status},
+                    "files": [],
+                })
+                output = io.StringIO()
+                errors = io.StringIO()
+                with contextlib.redirect_stdout(output), \
+                        contextlib.redirect_stderr(errors):
+                    code = cli.main([
+                        "verify", "manifest", "--set", str(set_dir)])
+                self.assertEqual(code, 1)
+                self.assertEqual(output.getvalue(), "")
+                self.assertIn("манифест не подтверждён", errors.getvalue())
+
+        proven = self.root / "manifest-status-proven"
+        proven.mkdir()
+        (proven / "file.xml").write_text("x", encoding="utf-8")
+        manifest.write(proven / "manifest.json", {
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+            "files": manifest.collect_files(proven),
+        })
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = cli.main([
+                "verify", "manifest", "--set", str(proven)])
+        self.assertEqual(code, 0)
+        self.assertIn("манифест подтверждён", output.getvalue())
+
+        legacy = self.root / "manifest-status-legacy"
+        legacy.mkdir()
+        (legacy / "file.xml").write_text("x", encoding="utf-8")
+        manifest.write(legacy / "_manifest.json", {
+            "files": manifest.collect_files(legacy),
+        })
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = cli.main([
+                "verify", "manifest", "--set", str(legacy)])
+        self.assertEqual(code, 0)
+        self.assertIn("манифест подтверждён", output.getvalue())
+
+    def test_exception_in_run_replaces_stale_proven_manifest(self):
+        import contextlib
+        import io
+
+        from xgen import cli
+
+        target = self.root / "stale-proof-pair"
+        target.mkdir()
+        self.write_main(target)
+        manifest.write(target / "manifest.json", {
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+            "files": [],
+        })
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        side_effect=RuntimeError("сбой платформы")):
+            code = verify_set.run(
+                args(self.root / "stale-proof-pair-work"), target,
+                pair_mode=True)
+        self.assertEqual(code, 2)
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertEqual(document["files"], [])
+        self.assertIn("сбой платформы", document["evidence"]["refusal"])
+        with contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main([
+                "verify", "manifest", "--set", str(target)]), 1)
+
+        plain = self.root / "stale-proof-plain"
+        plain.mkdir()
+        manifest.write(plain / "manifest.json", {
+            "schema_version": 1,
+            "evidence": {"status": "platform_proven"},
+            "files": [],
+        })
+        with mock.patch(
+                "xgen.verify.round_trip.round_trip",
+                side_effect=RuntimeError("сбой round trip")):
+            code = verify_set.run(
+                args(self.root / "stale-proof-plain-work"), plain)
+        self.assertEqual(code, 2)
+        document = manifest.read(plain / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertEqual(document["files"], [])
+        self.assertIn("сбой round trip",
+                      document["evidence"]["refusal"])
+
+    def test_copy_within_rejects_directory_target(self):
+        from xgen.proof import manifest as proof_manifest
+
+        base = self.root / "copy-within-base"
+        base.mkdir()
+        source = self.root / "source-report.txt"
+        source.write_text("new", encoding="utf-8")
+        target_dir = base / "compare.report.txt"
+        target_dir.mkdir()
+        with self.assertRaises(ValueError):
+            proof_manifest.copy_within(base, source, target_dir)
+        self.assertEqual(list(target_dir.iterdir()), [])
+        with self.assertRaises(ValueError):
+            proof_manifest.write_within(base, target_dir, {"x": 1})
+        self.assertEqual(list(target_dir.iterdir()), [])
+
+        outside = self.root / "copy-within-outside"
+        outside.mkdir()
+        linked_target = base / "linked-target"
+        linked_target.mkdir()
+        try:
+            self.make_dir_link(linked_target / source.name, outside)
+        except unittest.SkipTest:
+            pass
+        else:
+            source2 = self.root / "compare.report.txt"
+            source2.write_text("new", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                proof_manifest.copy_within(base, source2, linked_target)
+            self.assertEqual(list(outside.iterdir()), [])
+
+        normal = base / "report.txt"
+        proof_manifest.copy_within(base, source, normal)
+        self.assertEqual(normal.read_text(encoding="utf-8"), "new")
+        sub = base / "sub"
+        sub.mkdir()
+        nested = sub / "report.txt"
+        proof_manifest.copy_within(base, source, nested)
+        self.assertEqual(nested.read_text(encoding="utf-8"), "new")
+
+    def test_configuration_case_compare_report_directory_is_refused(self):
+        from xgen.verify import pair as pair_verify
+
+        config_root = self.root / "report-dir-set"
+        config_root.mkdir()
+        case_dir, _, _ = self.write_configuration_index(
+            config_root, "Case_Report", "X")
+        (case_dir / "compare.report.txt").mkdir()
+        report = {"configuration": {
+            "state": "changed",
+            "properties": [{"name": "X", "state": "Изменено"}],
+        }}
+        base_effect = fake_sides(report)
+
+        def with_report(ibcmd, designer, left, right, work, **kwargs):
+            result = base_effect(
+                ibcmd, designer, left, right, work, **kwargs)
+            (Path(work) / "compare.report.txt").write_text(
+                "report", encoding="utf-8")
+            return result
+
+        with mock.patch.object(pair_verify, "_sides_with_retry",
+                               side_effect=with_report):
+            result = pair_verify.verify_configuration_pairs(
+                Path("ib"), Path("designer"), config_root,
+                self.root / "report-dir-work",
+                platform_version="8.5.1.1150", xml_version="2.21",
+                report_type="Brief")
+        self.assertEqual(result["evidence"]["status"], "platform_refused")
+        self.assertEqual(result["cases"][0]["status"], "error")
+        self.assertIn("каталог", result["cases"][0]["error"])
+        self.assertEqual(list((case_dir / "compare.report.txt").iterdir()),
+                         [])
+
     def test_nested_configuration_manifest_files_are_verified(self):
         config_root = self.target / "Configuration"
         case = config_root / "Case_Nested"

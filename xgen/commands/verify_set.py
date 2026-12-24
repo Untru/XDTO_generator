@@ -103,6 +103,7 @@ def _refused_configuration_manifest(target, config_root, error) -> dict:
         "cf": {},
         "platform": {},
         "normalization": {},
+        "files": [],
         "configuration": {
             "path": relative,
             "evidence": {"status": "platform_refused", "refusal": message},
@@ -229,10 +230,10 @@ def run(args, target, *, collection: str | None = None,
 
     target = Path(target)
     work = _work(args, target)
+    configuration = None
+    config_root = None
+    declaration = None
     try:
-        configuration = None
-        config_root = None
-        declaration = None
         if pair_mode:
             config_root, declaration, refused = _bind_pair_configuration(
                 target, pair_verify, configuration_dir, evidence)
@@ -354,6 +355,28 @@ def run(args, target, *, collection: str | None = None,
                       % (document["evidence"].get("refusal") or "без текста"),
                       file=sys.stderr)
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        try:
+            if pair_mode and config_root is not None:
+                refusal = _refused_configuration_manifest(
+                    target, config_root, error)
+            elif pair_mode:
+                refusal = _refused_pair_manifest(target, error)
+            else:
+                refusal = {
+                    "schema_version": 1,
+                    "kind": "round_trip",
+                    "set": target.name,
+                    "evidence": {
+                        "status": "platform_refused",
+                        "refusal": str(error),
+                    },
+                    "objects": 0,
+                    "files": [],
+                    "variants": [],
+                }
+            _write_manifest(target, refusal, evidence)
+        except Exception as write_error:  # noqa: BLE001
+            print("манифест не записан: %s" % write_error, file=sys.stderr)
         print("набор не доказан: %s" % error, file=sys.stderr)
         print("рабочий каталог сохранён: %s" % work, file=sys.stderr)
         return 2

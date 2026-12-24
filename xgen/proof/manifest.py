@@ -74,8 +74,11 @@ def safe_target(base, path) -> Path:
     parent = target.parent.resolve()
     if parent != base_resolved and base_resolved not in parent.parents:
         raise ValueError("цель записи вне набора: %s" % target)
-    if os.path.lexists(str(target)) and _is_link(target):
-        raise ValueError("цель записи является ссылкой: %s" % target)
+    if os.path.lexists(str(target)):
+        if _is_link(target):
+            raise ValueError("цель записи является ссылкой: %s" % target)
+        if target.is_dir():
+            raise ValueError("цель записи является каталогом: %s" % target)
     resolved = target.resolve()
     if resolved != base_resolved and base_resolved not in resolved.parents:
         raise ValueError("цель записи вне набора: %s" % target)

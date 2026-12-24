@@ -270,6 +270,13 @@ def _cmd_verify(args) -> int:
         try:
             document = manifest.read(path)
             manifest.verify_files(args.set, document)
+            evidence = document.get("evidence")
+            status = evidence.get("status") if isinstance(
+                evidence, dict) else None
+            if status is not None and status != "platform_proven":
+                print("манифест не подтверждён: статус %s" % status,
+                      file=sys.stderr)
+                return 1
         except (OSError, ValueError, KeyError) as error:
             print("манифест не подтверждён: %s" % error, file=sys.stderr)
             return 1
