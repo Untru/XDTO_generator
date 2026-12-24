@@ -147,25 +147,37 @@ def _main_matrix_error(target, main_inputs, main_files,
 
 
 def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
-                             evidence) -> tuple[Path | None, int]:
+                             evidence) -> tuple[Path | None, dict | None, int]:
     """Проверить индекс и привязку Configuration по декларации pairs.json."""
+    from ..pair import index as pair_index
+
     try:
         pair_document = pair_verify.read_pair_index(target)
     except Exception as error:  # noqa: BLE001 - отказ без пропуска
         evidence.write(target / "manifest.json",
                        _refused_pair_manifest(target, error))
         print("набор не доказан: %s" % error, file=sys.stderr)
-        return None, 2
+        return None, None, 2
     if pair_document.get("case") == "configuration/pair":
         error = pair_verify.PairVerifyError(
             "пары Configuration проверяются отдельным режимом")
         evidence.write(target / "manifest.json",
                        _refused_pair_manifest(target, error))
         print("набор не доказан: %s" % error, file=sys.stderr)
-        return None, 2
+        return None, None, 2
     declaration = pair_document.get("configuration")
     config_root = (target / declaration["path"]
                    if declaration is not None else None)
+    if config_root is not None:
+        try:
+            pair_index.resolve_within(
+                target, config_root, "configuration.path")
+        except pair_index.PairIndexError as error:
+            evidence.write(
+                target / "manifest.json",
+                _refused_configuration_manifest(target, config_root, error))
+            print("набор не доказан: %s" % error, file=sys.stderr)
+            return None, None, 2
     if configuration_dir is not None:
         passed = Path(configuration_dir)
         if config_root is None:
@@ -174,7 +186,7 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
             evidence.write(target / "manifest.json",
                            _refused_pair_manifest(target, error))
             print("набор не доказан: %s" % error, file=sys.stderr)
-            return None, 2
+            return None, None, 2
         if passed.resolve() != config_root.resolve():
             error = pair_verify.PairVerifyError(
                 "путь Configuration не совпадает с pairs.json: %s"
@@ -183,7 +195,7 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
                 target / "manifest.json",
                 _refused_configuration_manifest(target, config_root, error))
             print("набор не доказан: %s" % error, file=sys.stderr)
-            return None, 2
+            return None, None, 2
     if config_root is not None:
         try:
             nested = pair_verify.read_configuration_index(config_root)
@@ -194,8 +206,8 @@ def _bind_pair_configuration(target: Path, pair_verify, configuration_dir,
                 target / "manifest.json",
                 _refused_configuration_manifest(target, config_root, error))
             print("набор не доказан: %s" % error, file=sys.stderr)
-            return None, 2
-    return config_root, 0
+            return None, None, 2
+    return config_root, declaration, 0
 
 
 def run(args, target, *, collection: str | None = None,
@@ -210,8 +222,9 @@ def run(args, target, *, collection: str | None = None,
     try:
         configuration = None
         config_root = None
+        declaration = None
         if pair_mode:
-            config_root, refused = _bind_pair_configuration(
+            config_root, declaration, refused = _bind_pair_configuration(
                 target, pair_verify, configuration_dir, evidence)
             if refused:
                 return refused
@@ -244,7 +257,8 @@ def run(args, target, *, collection: str | None = None,
                             xml_version=args.xml_version,
                             report_type=getattr(
                                 args, "verify_report_type", "Full"),
-                            language=getattr(args, "language", None)))
+                            language=getattr(args, "language", None),
+                            declaration=declaration))
                     configuration["path"] = relative
                     evidence.verify_files(config_root, configuration)
                 except Exception as error:  # noqa: BLE001

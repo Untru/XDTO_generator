@@ -18,6 +18,60 @@ class PairVerifyError(XgenError):
     """Платформа не подтвердила заявленную дельту."""
 
 
+def _ensure_within(root, paths) -> None:
+    """Отклонить symlink/junction, выводящий путь из разрешённого корня."""
+    for path, label in paths:
+        try:
+            pair_index.resolve_within(root, path, label)
+        except pair_index.PairIndexError as error:
+            raise PairVerifyError(str(error)) from error
+
+
+def _check_configuration_paths(set_dir, work, document) -> None:
+    entries = [
+        (set_dir / "pairs.json", "pairs.json"),
+        (set_dir / "compare.json", "compare.json"),
+    ]
+    work_entries = []
+    for case in document["cases"]:
+        name = case["name"]
+        case_dir = set_dir / name
+        entries.append((case_dir, "каталог кейса %s" % name))
+        for relative in ("left", "right", "left_platform",
+                         "right_platform", "left.cf", "right.cf",
+                         "compare.json", "normalization.json"):
+            entries.append((case_dir / relative,
+                            "%s/%s" % (name, relative)))
+        for field in ("left_files", "right_files"):
+            side = "left" if field == "left_files" else "right"
+            for relative in case.get(field) or ():
+                entries.append((case_dir / side / relative,
+                                "%s/%s/%s" % (name, side, relative)))
+        work_entries.append(
+            (work / name, "рабочий каталог %s" % name))
+    _ensure_within(set_dir, entries)
+    _ensure_within(work, work_entries)
+
+
+def _ensure_pair_paths(set_dir, work) -> None:
+    entries = [
+        (set_dir / "pairs.json", "pairs.json"),
+        (set_dir / "compare.json", "compare.json"),
+        (set_dir / "normalization.json", "normalization.json"),
+        (set_dir / "compare.report.txt", "compare.report.txt"),
+    ]
+    for name in ("left", "right", "left.cf", "right.cf",
+                 "left_platform", "right_platform"):
+        entries.append((set_dir / name, name))
+    _ensure_within(set_dir, entries)
+    work_entries = []
+    for name in ("left", "right", "left.cf", "right.cf", "main", "right",
+                 "designer", "left_platform", "right_platform",
+                 "compare.report.txt"):
+        work_entries.append((work / name, "work/%s" % name))
+    _ensure_within(work, work_entries)
+
+
 def _load_tree(ibcmd, designer_exe, work: Path, tree) -> None:
     """Загрузить XML-дерево в ИБ (см. `platform.load`)."""
     from ..platform import load
@@ -372,6 +426,33 @@ def _configuration_body_differs(case_dir: Path, case: dict) -> bool:
     return False
 
 
+def _check_configuration_property_delta(case: dict,
+                                        properties: list) -> None:
+    """Не пропустить посторонние изменения свойства в property-кейсе."""
+    declared = case.get("property")
+    if not declared or case.get("body") or declared.startswith("Body."):
+        return
+    names = _leaves_by_name(report_leaves(properties))
+    if not names:
+        raise PairVerifyError(
+            "у свойства %s нет изменённых свойств в отчёте" % declared)
+    allowed = set(platform_delta_table().get(
+        ("Configuration", declared), []))
+    if declared in names:
+        extras = [name for name in names
+                  if name != declared and name not in allowed]
+        if extras:
+            raise PairVerifyError(
+                "дельта Configuration содержит посторонние свойства: %s"
+                % ", ".join(extras[:3]))
+        return
+    extras = [name for name in names if name not in allowed]
+    if len(extras) != 1:
+        raise PairVerifyError(
+            "дельта Configuration шире объявленного свойства %s: %s"
+            % (declared, ", ".join(names[:3])))
+
+
 def _configuration_case_status(case_dir: Path, case: dict,
                                report: dict) -> str:
     root = report.get("configuration") or {}
@@ -388,6 +469,7 @@ def _configuration_case_status(case_dir: Path, case: dict,
     if case.get("body") and not _configuration_body_confirmed(
             case_dir, case):
         raise PairVerifyError("тело не подтверждено платформенной выгрузкой")
+    _check_configuration_property_delta(case, properties)
     return "changed"
 
 
@@ -560,8 +642,9 @@ def read_pair_index(set_dir) -> dict:
     if not index.is_file():
         raise PairVerifyError("нет пар: %s" % index)
     try:
+        pair_index.resolve_within(set_dir, index, "pairs.json")
         document = json.loads(index.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
+    except (pair_index.PairIndexError, OSError, ValueError) as error:
         raise PairVerifyError("не читается pairs.json: %s" % error) from error
     try:
         if isinstance(document, dict) \
@@ -580,8 +663,9 @@ def read_configuration_index(set_dir) -> dict:
     if not index.is_file():
         raise PairVerifyError("нет пар Configuration: %s" % index)
     try:
+        pair_index.resolve_within(set_dir, index, "pairs.json")
         document = json.loads(index.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
+    except (pair_index.PairIndexError, OSError, ValueError) as error:
         raise PairVerifyError(
             "не читается pairs.json Configuration: %s" % error) from error
     try:
@@ -673,16 +757,21 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
                                platform_version: str, xml_version: str,
                                mapping: str = "ByObjectIDs",
                                report_type: str = "Brief",
-                               language: str | None = None) -> dict:
+                               language: str | None = None,
+                               declaration: dict | None = None) -> dict:
     """Проверить каждую корневую пару Configuration/<case>/left|right.
 
     Сверка входов и снимка — best-effort: она обнаруживает изменения
     известных файлов и снимка до записи manifest.json, но не защищает от
-    добавления произвольных новых файлов в оставшееся окно.
+    добавления произвольных новых файлов в оставшееся окно. Физические пути
+    (после resolve) обязаны оставаться внутри `set_dir`/`work`.
     """
     set_dir = Path(set_dir)
     document = read_configuration_index(set_dir)
+    if declaration is not None:
+        validate_configuration_declaration(declaration, document)
     work = Path(work).resolve()
+    _check_configuration_paths(set_dir, work, document)
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -695,6 +784,13 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
             mapping=mapping, report_type=report_type, language=language)
         for case in cases
     ]
+    declaration_error = None
+    if declaration is not None:
+        try:
+            validate_configuration_declaration(
+                declaration, read_configuration_index(set_dir))
+        except Exception as error:  # noqa: BLE001 - гонка перечня кейсов
+            declaration_error = str(error)
     snapshot, dirs = _configuration_snapshot(set_dir)
     result = _configuration_pairs_result(
         set_dir, document, entries, inputs,
@@ -711,6 +807,9 @@ def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
         result["evidence"]["error"] = message
         result["errors"] = max(result["errors"], 1)
 
+    if declaration_error:
+        mark_changed("декларация Configuration не совпала: %s"
+                     % declaration_error)
     if _configuration_inputs_from_files(snapshot, cases) != inputs:
         mark_changed("входы Configuration изменены во время проверки")
     missing = _configuration_artifacts_error(
@@ -1046,6 +1145,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
 
     set_dir = Path(set_dir)
     work = Path(work).resolve()
+    _ensure_pair_paths(set_dir, work)
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)

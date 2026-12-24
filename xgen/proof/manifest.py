@@ -76,6 +76,9 @@ def _verify_file_records(base: Path, document: dict) -> None:
             raise ValueError("нет файла: %s" % item["path"])
         if file_sha256(path) != item["sha256"]:
             raise ValueError("изменён файл: %s" % item["path"])
+        if item.get("size") is not None \
+                and path.stat().st_size != item["size"]:
+            raise ValueError("неверный размер файла: %s" % item["path"])
 
 
 def verify_files(set_dir, document: dict) -> None:

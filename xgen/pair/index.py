@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 BACKSLASH = chr(92)
 SAFE_COMPONENT = re.compile(r'^[^<>:"/|?*\x00-\x1f]+$')
@@ -10,6 +11,20 @@ SAFE_COMPONENT = re.compile(r'^[^<>:"/|?*\x00-\x1f]+$')
 
 class PairIndexError(ValueError):
     """Индекс пары содержит недопустимое имя или путь."""
+
+
+def resolve_within(root, path, label: str = "путь") -> Path:
+    """Разрешить путь и убедиться, что symlink/junction не вывел из root."""
+    root_resolved = Path(root).resolve()
+    try:
+        resolved = Path(path).resolve()
+    except (OSError, RuntimeError) as error:
+        raise PairIndexError("%s не разрешается: %s" % (label, error)) from error
+    if resolved != root_resolved and root_resolved not in resolved.parents:
+        raise PairIndexError(
+            "%s вне разрешённого корня %s: %s"
+            % (label, root, path))
+    return resolved
 
 
 def safe_component(value) -> bool:

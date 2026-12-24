@@ -270,12 +270,15 @@ class ConfigurationMatrix(unittest.TestCase):
         self.assertTrue(matrix_build.call_args.kwargs["bodies"])
         self.assertEqual(matrix_build.call_args.kwargs["body"], "Logo")
 
-        with mock.patch.object(gen, "_model", return_value=self.model), \
-                mock.patch.object(
-                    pair_configuration, "build",
-                    return_value={"objects": 1}) as pair_build:
-            with contextlib.redirect_stdout(output):
-                code = gen.run(args("pair", bodies=True, body="Logo"))
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(gen, "_model", return_value=self.model), \
+                    mock.patch.object(
+                        pair_configuration, "build",
+                        return_value={"objects": 1}) as pair_build:
+                with contextlib.redirect_stdout(output):
+                    code = gen.run(args(
+                        "pair", dst=Path(directory) / "pair",
+                        bodies=True, body="Logo"))
         self.assertEqual(code, 0)
         self.assertEqual(pair_build.call_args.kwargs["properties"], ["Logo"])
         self.assertTrue(pair_build.call_args.kwargs["bodies"])
@@ -293,17 +296,19 @@ class ConfigurationMatrix(unittest.TestCase):
                            ("matrix", "ObjectModule"),
                            ("pair", "ObjectModule")):
             output = io.StringIO()
-            args = SimpleNamespace(
-                what=what, kind="Configuration", name=None,
-                dst=Path("unused"), version="8.3.27.2170",
-                xml_version="2.20", limit=1, compatibility=None,
-                bodies=False, body=body, property=None,
-                left=None, right=None, ram=False, verify=False,
-                edge_values=False, out=None)
-            with mock.patch.object(gen, "_model", return_value=self.model):
-                with contextlib.redirect_stdout(output), \
-                        contextlib.redirect_stderr(output):
-                    code = gen.run(args)
+            with tempfile.TemporaryDirectory() as directory:
+                args = SimpleNamespace(
+                    what=what, kind="Configuration", name=None,
+                    dst=Path(directory) / "pair", version="8.3.27.2170",
+                    xml_version="2.20", limit=1, compatibility=None,
+                    bodies=False, body=body, property=None,
+                    left=None, right=None, ram=False, verify=False,
+                    edge_values=False, out=None)
+                with mock.patch.object(gen, "_model",
+                                       return_value=self.model):
+                    with contextlib.redirect_stdout(output), \
+                            contextlib.redirect_stderr(output):
+                        code = gen.run(args)
             self.assertEqual(code, 2, (what, body))
             self.assertIn(body, output.getvalue())
 
@@ -596,25 +601,27 @@ class ConfigurationMatrix(unittest.TestCase):
         from xgen.commands import gen
         from xgen.pair import configuration as pair_configuration
 
-        args = SimpleNamespace(
-            what="pair", kind="Configuration", name=None,
-            dst=Path("unused"), version="8.3.27.2170",
-            xml_version="2.20", limit=1, compatibility=None,
-            bodies=False, body="Logo", property=None,
-            left=None, right=None, ram=False, verify=True,
-            edge_values=False, out=None)
-        with mock.patch.object(gen, "_model", return_value=self.model), \
-                mock.patch.object(
-                    pair_configuration, "build",
-                    return_value={"objects": 1}) as build, \
-                mock.patch.object(
-                    gen.verify_set, "run_configuration_pairs",
-                    return_value=0) as verify, \
-                contextlib.redirect_stdout(io.StringIO()):
-            code = gen.run(args)
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "pair"
+            args = SimpleNamespace(
+                what="pair", kind="Configuration", name=None,
+                dst=target, version="8.3.27.2170",
+                xml_version="2.20", limit=1, compatibility=None,
+                bodies=False, body="Logo", property=None,
+                left=None, right=None, ram=False, verify=True,
+                edge_values=False, out=None)
+            with mock.patch.object(gen, "_model", return_value=self.model), \
+                    mock.patch.object(
+                        pair_configuration, "build",
+                        return_value={"objects": 1}) as build, \
+                    mock.patch.object(
+                        gen.verify_set, "run_configuration_pairs",
+                        return_value=0) as verify, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = gen.run(args)
         self.assertEqual(code, 0)
-        self.assertEqual(build.call_args.args[0], Path("unused"))
-        verify.assert_called_once_with(args, Path("unused"))
+        self.assertEqual(build.call_args.args[0], target)
+        verify.assert_called_once_with(args, target)
 
     def test_cli_all_pair_verify_passes_configuration_dir(self):
         import contextlib

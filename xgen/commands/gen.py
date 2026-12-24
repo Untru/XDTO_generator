@@ -315,8 +315,38 @@ def _finish_ram(args, target, final_target, code: int) -> int:
     return code
 
 
+def _pair_target(args) -> Path:
+    target = Path(args.dst)
+    if target == Path("out/matrix"):
+        return Path("out/pair")
+    return target
+
+
 def pair(args) -> int:
     """Две конфигурации: все выбранные виды, по одной дельте на объект."""
+    target = _pair_target(args)
+    if getattr(args, "ram", False):
+        return _pair_build(args, target)
+    from .. import ramdisk
+
+    lock = ramdisk.publish_lock(target)
+    try:
+        lock.__enter__()
+    except ramdisk.RamDiskError as error:
+        print("пара не собрана: %s" % error, file=sys.stderr)
+        return 2
+    try:
+        try:
+            ramdisk.recover_stale_publish(target)
+        except ramdisk.RamDiskError as error:
+            print("пара не собрана: %s" % error, file=sys.stderr)
+            return 2
+        return _pair_build(args, target)
+    finally:
+        lock.__exit__(None, None, None)
+
+
+def _pair_build(args, target: Path) -> int:
     from ..pair import matrix as pair_matrix
 
     if args.property or args.left is not None or args.right is not None:
@@ -339,24 +369,20 @@ def pair(args) -> int:
             args.version = platform.version_for_xml(args.xml_version)
     model = _model(args)
     kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
-    # `--dst` общий для gen; для пары умолчание своё, чтобы не смешивать
-    # её с матрицей в out/matrix.
-    target = Path(args.dst)
-    if target == Path("out/matrix"):
-        target = Path("out/pair")
     final_target = target
     ram_root = None
     if getattr(args, "ram", False):
         from .. import ramdisk
 
         ram_root = ramdisk.ensure()
+        target = ramdisk.staging(final_target)
+        args.work = ramdisk.workdir(final_target)
+        run_name = target.parent.name
         # `--data` (ipc/perf/temp) — на обычном томе, но отдельным на прогон:
         # общий service-каталог накапливает данные прошлых версий/наборов.
         os.environ["XGEN_SERVICE_ROOT"] = str(
-            Path("xgen-service") / final_target.name)
-        ramdisk.prepare_environment(ram_root, final_target.name)
-        target = ramdisk.staging(final_target)
-        args.work = ramdisk.workdir(final_target)
+            Path("xgen-service") / run_name)
+        ramdisk.prepare_environment(ram_root, run_name)
         # Рабочий корень на RAM — разрешённый для уборки (workdir.is_safe).
         os.environ["XGEN_WORK_ROOT"] = str(Path(args.work).parent)
         print("RAM: %s -> staging %s" % (ram_root, target), flush=True)

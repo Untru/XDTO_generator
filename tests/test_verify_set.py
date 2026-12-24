@@ -1293,6 +1293,161 @@ class VerifySet(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(config.call_args.kwargs.get("language"), "en")
 
+    def make_dir_link(self, link, target):
+        import os
+        import subprocess
+
+        link = Path(link)
+        target = Path(target)
+        if os.name == "nt":
+            result = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                capture_output=True, text=True)
+            if result.returncode != 0:
+                self.skipTest("junction недоступен: %s"
+                              % (result.stderr or result.stdout).strip())
+        else:
+            try:
+                os.symlink(target, link, target_is_directory=True)
+            except OSError as error:
+                self.skipTest("symlink недоступен: %s" % error)
+
+    def test_nested_index_replaced_before_configuration_verify_is_refused(self):
+        from xgen.verify import pair as pair_verify
+
+        target = self.root / "declaration-race"
+        config_root = target / "Configuration"
+        self.write_configuration_index(config_root, "Case_Old", "Vendor")
+        nested = json.loads(
+            (config_root / "pairs.json").read_text(encoding="utf-8"))
+        top = self.write_main(target, config_path="Configuration")
+        top["configuration"].update({
+            "objects": nested["objects"],
+            "excluded": nested["excluded"],
+            "cases": nested["cases"],
+        })
+        (target / "pairs.json").write_text(
+            json.dumps(top), encoding="utf-8")
+
+        def replace_index(*a, **k):
+            self.write_configuration_index(
+                config_root, "Case_New", "Comment")
+            return main_result()
+
+        with mock.patch("xgen.verify.pair.verify_matrix",
+                        side_effect=replace_index), \
+                mock.patch.object(pair_verify, "_sides_with_retry") as sides:
+            code = verify_set.run(
+                args(self.root / "declaration-race-work"), target,
+                pair_mode=True, configuration_dir=config_root)
+        self.assertEqual(code, 2)
+        sides.assert_not_called()
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+        self.assertEqual(document["configuration"]["evidence"]["status"],
+                         "platform_refused")
+        self.assertIn("перечень кейсов Configuration",
+                      document["configuration"]["error"])
+
+    def test_configuration_paths_outside_set_via_link_are_refused(self):
+        from xgen.verify import pair as pair_verify
+
+        target = self.root / "link-config"
+        target.mkdir()
+        outside = self.root / "outside-config"
+        outside.mkdir()
+        sentinel = outside / "keep.txt"
+        sentinel.write_text("old", encoding="utf-8")
+        (outside / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "Case_1", "property": "X",
+                       "expected": "changed"}],
+        }), encoding="utf-8")
+        self.write_main(target, config_path="Configuration")
+        self.make_dir_link(target / "Configuration", outside)
+        with mock.patch("xgen.verify.pair.verify_matrix") as matrix, \
+                mock.patch.object(pair_verify, "_sides_with_retry") as sides:
+            code = verify_set.run(
+                args(self.root / "link-config-work"), target,
+                pair_mode=True,
+                configuration_dir=target / "Configuration")
+        self.assertEqual(code, 2)
+        matrix.assert_not_called()
+        sides.assert_not_called()
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "old")
+        document = manifest.read(target / "manifest.json")
+        self.assertEqual(document["evidence"]["status"], "platform_refused")
+
+        standalone = self.root / "link-standalone"
+        standalone.mkdir()
+        outside_case = self.root / "outside-case"
+        outside_case.mkdir()
+        case_sentinel = outside_case / "keep.txt"
+        case_sentinel.write_text("keep", encoding="utf-8")
+        (standalone / "pairs.json").write_text(json.dumps({
+            "case": "configuration/pair",
+            "cases": [{"name": "Case_Link", "property": "X",
+                       "expected": "changed"}],
+        }), encoding="utf-8")
+        self.make_dir_link(standalone / "Case_Link", outside_case)
+        work = self.root / "link-standalone-work"
+        work.mkdir()
+        work_sentinel = work / "keep.txt"
+        work_sentinel.write_text("keep", encoding="utf-8")
+        with mock.patch.object(pair_verify, "_sides_with_retry") as sides:
+            with self.assertRaises(pair_verify.PairVerifyError):
+                pair_verify.verify_configuration_pairs(
+                    Path("ib"), Path("designer"), standalone, work,
+                    platform_version="8.5.1.1150", xml_version="2.21",
+                    report_type="Brief")
+        sides.assert_not_called()
+        self.assertEqual(case_sentinel.read_text(encoding="utf-8"), "keep")
+        self.assertEqual(work_sentinel.read_text(encoding="utf-8"), "keep")
+
+    def test_configuration_property_case_rejects_extra_report_property(self):
+        from xgen.verify import pair as pair_verify
+
+        cases = (
+            ("declared", ["Vendor"], True),
+            ("localized", ["Поставщик"], True),
+            ("extra_exact", ["Vendor", "Comment"], False),
+            ("extra_localized", ["Поставщик", "Комментарий"], False),
+        )
+        for label, names, allowed in cases:
+            with self.subTest(label=label):
+                target = self.root / ("property-" + label)
+                config_root = target / "Configuration"
+                self.write_configuration_index(
+                    config_root, "Case_Prop", "Vendor")
+                report = {"configuration": {
+                    "state": "changed",
+                    "properties": [
+                        {"name": name, "state": "Изменено"}
+                        for name in names
+                    ],
+                }}
+                with mock.patch.object(
+                        pair_verify, "_sides_with_retry",
+                        side_effect=fake_sides(report)):
+                    result = pair_verify.verify_configuration_pairs(
+                        Path("ib"), Path("designer"), config_root,
+                        self.root / ("property-work-" + label),
+                        platform_version="8.5.1.1150",
+                        xml_version="2.21", report_type="Brief")
+                if allowed:
+                    self.assertEqual(result["evidence"]["status"],
+                                     "platform_proven")
+                    self.assertEqual(result["cases"][0]["status"],
+                                     "changed")
+                else:
+                    self.assertEqual(result["evidence"]["status"],
+                                     "platform_refused")
+                    self.assertEqual(result["cases"][0]["status"], "error")
+                    error = result["cases"][0]["error"]
+                    self.assertIn("Configuration", error)
+                    self.assertTrue(
+                        "посторонние" in error or "шире" in error, error)
+
     def test_nested_configuration_manifest_files_are_verified(self):
         config_root = self.target / "Configuration"
         case = config_root / "Case_Nested"
