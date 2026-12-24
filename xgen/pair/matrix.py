@@ -1308,6 +1308,7 @@ def recalculation_pairs(model, kind: str, *, rules: dict | None = None,
         return []
     specs = recalculations.specs(model, kind, rules, limit)
     groups: dict[str, list[dict]] = {}
+    domain_sizes: dict[str, int] = {}
     order: list[str] = []
     for spec in specs[1:]:
         prop = spec.get("property")
@@ -1316,6 +1317,7 @@ def recalculation_pairs(model, kind: str, *, rules: dict | None = None,
         described = str((spec.get("synonym") or {}).get("value")
                         or values.describe(spec.get("value")))
         states = groups.setdefault(prop, [])
+        domain_sizes.setdefault(prop, int(spec.get("domain_size") or 0))
         if any(item["described"] == described for item in states):
             continue
         states.append({"spec": spec, "described": described})
@@ -1326,10 +1328,20 @@ def recalculation_pairs(model, kind: str, *, rules: dict | None = None,
         states = groups[prop]
         if len(states) < 2:
             if excluded is not None:
+                name = prop.rsplit(".", 1)[-1]
+                if domain_sizes.get(prop, 0) <= 1:
+                    reason = ("единственное допустимое значение: пара "
+                              "невозможна (%s)" % name)
+                elif limit is not None:
+                    reason = ("ограничение limit=%s оставляет одно "
+                              "значение: пара невозможна (%s)"
+                              % (limit, name))
+                else:
+                    reason = ("выборка ограничена одним значением: пара "
+                              "невозможна (%s)" % name)
                 excluded.append({
                     "kind": kind, "property": prop,
-                    "reason": "единственное допустимое значение: пара "
-                              "невозможна (RegisterDimension)",
+                    "reason": reason,
                 })
             continue
         for left, right in zip(states, states[1:]):
@@ -1754,6 +1766,14 @@ def _build(model, kind, dst, *, limit: int | None = None,
             if not differing:
                 raise MatrixError("пустая дельта тела у %s.%s"
                                   % (item["kind"], item["property"]))
+            prefix = (Path(generate.collection_of(item["kind"]))
+                      / item["name"])
+            left_expected = sorted(
+                (prefix / relative).as_posix()
+                for relative in (item.get("left_files") or {}))
+            right_expected = sorted(
+                (prefix / relative).as_posix()
+                for relative in (item.get("right_files") or {}))
             result.append({
                 "name": item["name"],
                 "uuid": item["uuid"],
@@ -1765,6 +1785,8 @@ def _build(model, kind, dst, *, limit: int | None = None,
                 "body": item["body"],
                 "file": differing[0],
                 "files": differing,
+                "left_files": left_expected,
+                "right_files": right_expected,
                 "xml_path": differing[0],
                 "left": item["body"]["left"],
                 "right": item["body"]["right"],

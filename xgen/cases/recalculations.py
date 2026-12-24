@@ -168,6 +168,7 @@ def _variant_specs(model, kind: str, rules: dict,
             spec = _case_spec(
                 kind, case, parent_text, recalc_text, property_name, raw,
                 described, [{"tag": "Recalculation", "name": RECALC_NAME}])
+            spec["domain_size"] = len(domain)
             result.append(spec)
     for prop in _slotted(model, rules, "Dimension", DIM_TEMPLATE):
         domain = _domain(model, prop, rules, "Dimension")
@@ -185,6 +186,7 @@ def _variant_specs(model, kind: str, rules: dict,
                 marker=case["marker"])
             spec = _case_spec(kind, case, parent_text, recalc_text,
                               property_name, raw, described, owner)
+            spec["domain_size"] = len(domain)
             result.append(spec)
     return result
 

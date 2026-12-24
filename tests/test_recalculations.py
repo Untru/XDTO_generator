@@ -164,6 +164,18 @@ class Recalculation(unittest.TestCase):
                 item["children"].get("recalculations"),
                 [{"name": recalculations.RECALC_NAME}])
 
+    def test_pair_limit_one_distinguishes_single_value_domain(self):
+        items, excluded = self.pair_items(limit=1)
+        self.assertFalse(items)
+        reasons = {item["property"]: item["reason"] for item in excluded}
+        register = reasons["Recalculation.Dimension.RegisterDimension"]
+        self.assertIn("единственное допустимое значение", register)
+        for prop in ("Recalculation.DataLockControlMode",
+                     "Recalculation.Dimension.LeadingRegisterData"):
+            self.assertIn("limit=1", reasons[prop])
+            self.assertNotIn("единственное допустимое значение", reasons[prop])
+            self.assertNotIn("RegisterDimension", reasons[prop])
+
     def test_pair_variants_differ_only_by_declared_property(self):
         import difflib
 

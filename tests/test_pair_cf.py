@@ -76,6 +76,23 @@ class KeepCf(unittest.TestCase):
             self.assertIsNone(pair._long_path_error(
                 [tree], [("platform", root / "short")]))
 
+    def test_long_export_path_counts_utf16_wchar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tree = root / "tree"
+            tree.mkdir()
+            relative = "📁" * 20
+            (tree / relative).write_text("x", encoding="utf-8")
+            target = root / ("x" * (
+                230 - len(str(root.resolve()))))
+            full = str(target.resolve() / relative)
+            self.assertLessEqual(len(full), pair.WINDOWS_PATH_LIMIT)
+            self.assertGreater(pair._win_len(full),
+                               pair.WINDOWS_PATH_LIMIT)
+            error = pair._long_path_error(
+                [tree], [("platform", target)])
+            self.assertIn("длиннее", error)
+
     def test_platform_normalization_requires_both_exports(self):
         with tempfile.TemporaryDirectory() as directory:
             pair_dir = Path(directory)

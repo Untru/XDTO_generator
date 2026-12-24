@@ -22,28 +22,36 @@ class PairVerifyError(XgenError):
 WINDOWS_PATH_LIMIT = 259
 
 
+def _win_len(value) -> int:
+    """Длина пути в WCHAR UTF-16, как её считает Win32 MAX_PATH."""
+    return len(str(value).encode("utf-16-le")) // 2
+
+
 def _long_path_error(trees, targets) -> str | None:
     """Проверить, что платформенная выгрузка не упрётся в MAX_PATH.
 
     Конфигуратор и `ibcmd` на Windows молча пропускают файлы, путь которых
-    длиннее 259 символов, из-за чего re-export выглядит нормализованным.
+    длиннее 259 WCHAR, из-за чего re-export выглядит нормализованным.
     """
     for tree in trees:
         root = Path(tree)
         if not root.is_dir():
             continue
         longest = ""
+        longest_len = 0
         for path in root.rglob("*"):
             if not path.is_file():
                 continue
             relative = path.relative_to(root).as_posix()
-            if len(relative) > len(longest):
+            relative_len = _win_len(relative)
+            if relative_len > longest_len:
                 longest = relative
+                longest_len = relative_len
         if not longest:
             continue
         for label, target in targets:
             full = Path(target).resolve() / longest
-            if len(str(full)) > WINDOWS_PATH_LIMIT:
+            if _win_len(full) > WINDOWS_PATH_LIMIT:
                 return (
                     "путь %s длиннее %d символов: %s; сократите путь "
                     "набора или рабочего каталога"
@@ -996,12 +1004,16 @@ def check_matrix(document: dict, report: dict,
         return None
 
     def body_confirmed_by_export(case: dict) -> bool:
-        """Тело изменено, если платформенная выгрузка содержит различие."""
+        """Тело изменено, если платформенная выгрузка содержит заявленную дельту."""
         if not platform or "left" not in platform or "right" not in platform:
             return False
         left_root = Path(platform["left"])
         right_root = Path(platform["right"])
         if not left_root.is_dir() or not right_root.is_dir():
+            return False
+        left_expected = set(case.get("left_files") or ())
+        right_expected = set(case.get("right_files") or ())
+        if not left_expected and not right_expected:
             return False
         files = list(case.get("files") or ())
         if not files and case.get("file"):
@@ -1014,6 +1026,10 @@ def check_matrix(document: dict, report: dict,
             right = right_root / relative
             left_bytes = left.read_bytes() if left.is_file() else None
             right_bytes = right.read_bytes() if right.is_file() else None
+            if (relative in left_expected) != (left_bytes is not None):
+                return False
+            if (relative in right_expected) != (right_bytes is not None):
+                return False
             if left_bytes != right_bytes:
                 differing = True
         return differing

@@ -167,12 +167,58 @@ class CheckMatrix(unittest.TestCase):
                 "family": "body",
                 "expected": "changed",
                 "files": [relative],
+                "left_files": [relative],
+                "right_files": [relative],
             })
             checked = verify_pair.check_matrix(
                 doc, {"objects": [], "summary": {}},
                 platform={"left": left, "right": right})
         self.assertEqual(checked["objects"], 1)
         self.assertEqual(checked["platform_body"], ["A"])
+
+    def test_body_case_one_sided_delta_uses_declared_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left = root / "left"
+            right = root / "right"
+            left.mkdir()
+            relative = "Interfaces/A/Ext/Interface.bin"
+            target = right / relative
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"right")
+            doc = document([("A", "Body.Interface")])
+            doc["cases"][0].update({
+                "family": "body",
+                "expected": "changed",
+                "files": [relative],
+                "left_files": [],
+                "right_files": [relative],
+            })
+            checked = verify_pair.check_matrix(
+                doc, {"objects": [], "summary": {}},
+                platform={"left": left, "right": right})
+        self.assertEqual(checked["platform_body"], ["A"])
+
+    def test_body_case_missing_declared_export_is_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left = root / "left"
+            right = root / "right"
+            left.mkdir()
+            right.mkdir()
+            relative = "Interfaces/A/Ext/Interface.bin"
+            doc = document([("A", "Body.Interface")])
+            doc["cases"][0].update({
+                "family": "body",
+                "expected": "changed",
+                "files": [relative],
+                "left_files": [],
+                "right_files": [relative],
+            })
+            with self.assertRaises(verify_pair.PairVerifyError):
+                verify_pair.check_matrix(
+                    doc, {"objects": [], "summary": {}},
+                    platform={"left": left, "right": right})
 
     def test_body_case_without_report_or_export_delta_is_error(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -189,6 +235,8 @@ class CheckMatrix(unittest.TestCase):
                 "family": "body",
                 "expected": "changed",
                 "files": [relative],
+                "left_files": [relative],
+                "right_files": [relative],
             })
             with self.assertRaises(verify_pair.PairVerifyError):
                 verify_pair.check_matrix(
