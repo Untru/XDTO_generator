@@ -69,7 +69,11 @@
       ]
     },
     "ChartOfCalculationTypes": {
-      "actionPeriodUse": true
+      "actionPeriodUse": true,
+      "dependenceOnCalculationTypes": "OnActionPeriod",
+      "baseCalculationTypes": [
+        "ChartOfCalculationTypes.ПланВидовРасчета_UpdateDBCfg"
+      ]
     },
     "Document": {
       "attributes": [

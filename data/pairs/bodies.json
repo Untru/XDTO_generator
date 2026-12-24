@@ -18,7 +18,7 @@
       ]
     }
   },
-  "states_by_body": {
+    "states_by_body": {
     "AdditionalIndexes": ["absent", "filled"],
     "Help": ["absent", "minimal", "filled", "varied"],
     "Style": ["absent", "minimal", "filled", "varied"],
@@ -32,7 +32,18 @@
     "Schedule": ["absent", "minimal", "filled", "varied"],
     "Content": ["absent", "minimal", "filled", "varied"],
     "WSDefinition": ["absent", "minimal", "filled", "varied"],
-    "Form": ["absent", "ordinary", "managed"]
+    "Form": ["absent", "ordinary", "managed"],
+    "ParentConfigurations": ["absent", "minimal"],
+    "MobileClientSignature": ["absent", "minimal"],
+    "MobileClientSign": ["absent", "minimal"],
+    "HomePageWorkArea": ["absent", "minimal", "filled", "varied"],
+    "StartPageWorkingArea": ["absent", "minimal", "filled", "varied"],
+    "MainSectionCommandInterface": ["absent", "minimal", "filled", "varied"],
+    "MainSectionPicture": ["absent", "minimal", "filled", "varied"],
+    "ClientApplicationInterface": ["absent", "minimal", "filled", "varied"],
+    "Logo": ["absent", "minimal", "filled", "varied"],
+    "Splash": ["absent", "minimal", "filled", "varied"],
+    "Interface": ["absent", "minimal", "filled", "varied"]
   },
   "transitions_by_body": {
     "AdditionalIndexes": [["absent", "filled"]],
@@ -60,7 +71,28 @@
                 ["filled", "varied"]],
     "WSDefinition": [["absent", "minimal"], ["minimal", "filled"],
                      ["filled", "varied"]],
-    "Form": []
+    "Form": [],
+    "ParentConfigurations": [["absent", "minimal"]],
+    "MobileClientSignature": [["absent", "minimal"]],
+    "MobileClientSign": [["absent", "minimal"]],
+    "HomePageWorkArea": [["absent", "minimal"], ["minimal", "filled"],
+                         ["filled", "varied"]],
+    "StartPageWorkingArea": [["absent", "minimal"], ["minimal", "filled"],
+                             ["filled", "varied"]],
+    "MainSectionCommandInterface": [["absent", "minimal"],
+                                    ["minimal", "filled"],
+                                    ["filled", "varied"]],
+    "MainSectionPicture": [["absent", "minimal"], ["minimal", "filled"],
+                           ["filled", "varied"]],
+    "ClientApplicationInterface": [["absent", "minimal"],
+                                   ["minimal", "filled"],
+                                   ["filled", "varied"]],
+    "Logo": [["absent", "minimal"], ["minimal", "filled"],
+             ["filled", "varied"]],
+    "Splash": [["absent", "minimal"], ["minimal", "filled"],
+               ["filled", "varied"]],
+    "Interface": [["absent", "minimal"], ["minimal", "filled"],
+                  ["filled", "varied"]]
   },
   "note_body": "пустой Help.xml не является XML: платформа отвергает импорт, поэтому у Help нет состояния empty",
   "equal_reason": "пустой модуль платформа нормализует в отсутствие файла: /CompareCfg не видит разницы",

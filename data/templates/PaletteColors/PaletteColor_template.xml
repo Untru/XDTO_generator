@@ -12,7 +12,7 @@
 				{{/each}}
 			</Synonym>
 			<Comment/>
-			<Color>#000000</Color>
+			<Color>{{paletteColor.color}}</Color>
 		</Properties>
 	</PaletteColor>
 </MetaDataObject>

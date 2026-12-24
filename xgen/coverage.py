@@ -251,7 +251,8 @@ def known_kinds() -> set:
     """Виды, которые мы реально умеем собирать (дескриптор или шаблон ребёнка)."""
     from . import generate
 
-    return set(generate.descriptors()) | set(child_data.LISTS) | {"Configuration"}
+    return (set(generate.descriptors()) | set(child_data.LISTS)
+            | {"Configuration", "Recalculation"})
 
 
 def gaps_of(rows: list[dict]) -> dict:

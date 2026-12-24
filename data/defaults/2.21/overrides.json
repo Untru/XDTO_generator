@@ -62,6 +62,11 @@
       "properties": {
         "AuxiliaryVariantForm": ""
       }
+    },
+    "PaletteColor": {
+      "properties": {
+        "Color": "#000000"
+      }
     }
   }
 }

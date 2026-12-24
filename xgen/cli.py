@@ -270,6 +270,13 @@ def _cmd_verify(args) -> int:
         try:
             document = manifest.read(path)
             manifest.verify_files(args.set, document)
+            evidence = document.get("evidence")
+            status = evidence.get("status") if isinstance(
+                evidence, dict) else None
+            if status is not None and status != "platform_proven":
+                print("манифест не подтверждён: статус %s" % status,
+                      file=sys.stderr)
+                return 1
         except (OSError, ValueError, KeyError) as error:
             print("манифест не подтверждён: %s" % error, file=sys.stderr)
             return 1
@@ -367,15 +374,14 @@ def _cmd_verify(args) -> int:
                         else discovery.designer(args.version))
         work = args.work or Path("scratch/pair-verify")
         if args.what == "pairs":
-            result = pair.verify_matrix(
-                ibcmd_exe, designer_exe, args.set, work,
-                platform_version=args.version or "unknown",
-                xml_version=args.xml_version,
-                report_type=args.report_type,
-                language=args.language)
-            print("%s: объектов %d, исключено %d, отчёт %s/compare.json"
-                  % (args.set, result["objects"], result["excluded"], args.set))
-            return 0
+            from .commands import verify_set
+
+            target = Path(args.set)
+            args.work = work
+            args.ibcmd = ibcmd_exe
+            args.designer = designer_exe
+            args.verify_report_type = args.report_type
+            return verify_set.run_pairs(args, target)
         result = pair.verify(ibcmd_exe, designer_exe, args.set, work,
                              platform_version=args.version or "unknown",
                              xml_version=args.xml_version,
@@ -387,7 +393,8 @@ def _cmd_verify(args) -> int:
     changed = result["compare"]
     print("%s: изменён %s, свойств %d, отчёт %s/compare.json"
           % (args.set, changed["object"], len(changed["properties"]), args.set))
-    return 0
+    status = result["evidence"]["status"]
+    return 0 if status == "platform_proven" else 2
 
 
 def _cmd_coverage(args) -> int:
@@ -408,6 +415,12 @@ def _cmd_coverage(args) -> int:
         if not Path(args.set).is_dir():
             print("нет набора: %s" % args.set, file=sys.stderr)
             return 2
+        if args.json:
+            try:
+                coverage_set.validate_report_path(args.set, args.json)
+            except ValueError as error:
+                print("отчёт не записан: %s" % error, file=sys.stderr)
+                return 2
         document = coverage_set.report(model, args.set)
         for line in coverage_set.summary_lines(document):
             print(line)
@@ -610,8 +623,9 @@ def main(argv=None) -> int:
     p_gen.add_argument("--work", type=Path,
                        help="рабочий каталог доказательства (по умолчанию scratch/verify/<набор>)")
     p_gen.add_argument("--ram", action="store_true",
-                       help="сборка/проверка на RAM-диске; в --dst только .cf, "
-                            "платформенные XML и манифесты после успеха")
+                       help="сборка/проверка на RAM-диске (для pair только "
+                            "с --verify); в --dst только .cf, платформенные "
+                            "XML и манифесты после успеха")
     p_gen.add_argument("--keep-work", action="store_true",
                        help="не удалять рабочий каталог после доказательства")
     p_gen.add_argument("--verify-report-type", choices=("Brief", "Full"),

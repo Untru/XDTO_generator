@@ -45,6 +45,18 @@
     "commandInterfaceCommands": [
       "Catalog.Справочник_UpdateDBCfg.StandardCommand.OpenList"
     ],
+    "mainSectionCommandSets": {
+      "minimal": [
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.OpenList"
+      ],
+      "filled": [
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.OpenList",
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.Create"
+      ],
+      "varied": [
+        "Catalog.Справочник_UpdateDBCfg.StandardCommand.Create"
+      ]
+    },
     "packageNamespace": "http://www.sample-package.org"
   },
   "optional": [
@@ -54,11 +66,6 @@
     "Recalculation",
     "Picture",
     "Schedule",
-    "Template",
-    "ParentConfigurations",
-    "MobileClientSignature",
-    "MobileClientSign",
-    "HomePageWorkArea",
-    "StartPageWorkingArea"
+    "Template"
   ]
 }

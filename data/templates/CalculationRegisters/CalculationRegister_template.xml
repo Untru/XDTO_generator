@@ -55,7 +55,7 @@
 			{{> CalculationRegisterDimension_template.xml}}
 			{{/each}}
 			{{#each calculationRegister.recalculations}}
-			{{> CalculationRegisterRecalculation_template.xml}}
+			<Recalculation>{{this.name}}</Recalculation>
 			{{/each}}
 			{{#each calculationRegister.forms}}
 			<Form>{{this.name}}</Form>

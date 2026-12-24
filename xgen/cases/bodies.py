@@ -5,8 +5,8 @@
 матрица — отдельный объект на состояние, пара — один объект, где стороны
 отличаются ровно одним телом.
 
-Состояния и содержимое — данные `data/pairs/bodies.json`; продюсеры не
-дублируются, `AdditionalIndexes` берётся у `bodies.files`.
+Состояния и содержимое — данные `data/pairs/bodies.json`; продюсеры
+берутся из реестра обработчиков `bodies.files`.
 """
 
 from __future__ import annotations
@@ -20,15 +20,6 @@ from ..errors import XgenError
 
 class BodyCaseError(XgenError):
     """Кейс тела не собрался."""
-
-
-# Тела, которые пишутся отдельными продюсерами `bodies.files`; остальные
-# (Rights, Picture, ...) добавляются отдельными волнами.
-EXTRA_BODIES = frozenset({
-    "Style", "CommandInterface", "Package", "Aggregates", "Flowchart",
-    "Rights", "Picture", "Template", "Schedule", "Content", "WSDefinition",
-    "Form",
-})
 
 
 def rules() -> dict:
@@ -51,24 +42,20 @@ def properties(model, kind: str) -> list[str]:
             owners = body_files.additional_indexes_settings().get("owners") or {}
             if kind in owners:
                 supported.append(name)
-        elif name in EXTRA_BODIES:
+        elif body_files._producer_name(name) in body_files.HANDLERS:
             supported.append(name)
     return supported
 
 
-def _help_extra(extra: str) -> str:
-    """Дописать содержимое справки так, как его сохраняет платформа.
+def _additional_index_fields(kind: str, name: str) -> list[str]:
+    from . import variants
 
-    Платформа оборачивает текст после готового HTML-документа в отдельный
-    `<html>`: первая строка текста — в `<p>`, дальше разметка как есть.
-    Поэтому «заполненная» справка пишется сразу в этом виде.
-    """
-    if not extra:
-        return ""
-    lines = extra.splitlines()
-    head = lines[0] if lines else ""
-    rest = "\n".join(lines[1:]).strip("\n")
-    return "<html><p>%s\n</p>%s</html>" % (head, rest)
+    children = variants._minimal_children(
+        kind, name, variants.load_rules())
+    return [item["name"] for key in ("attributes", "dimensions",
+                                     "resources")
+            for item in children.get(key) or []
+            if isinstance(item, dict) and item.get("name")]
 
 
 def content(model, kind: str, name: str, prop: str,
@@ -81,80 +68,14 @@ def content(model, kind: str, name: str, prop: str,
         raise BodyCaseError("неизвестное состояние тела: %s" % state)
     if state == "absent":
         return None
-    if prop == "AdditionalIndexes":
-        owners = body_files.additional_indexes_settings().get("owners") or {}
-        config = owners.get(kind)
-        if config is None:
-            raise BodyCaseError("нет настроек индексов для %s" % kind)
-        # Индекс строится по реальным полям объекта: у непериодического
-        # регистра `Period` нет, и платформа отвергает индекс. Минимальные
-        # дети (ресурс/измерение) как раз дают такое поле.
-        from . import variants
-
-        children = variants._minimal_children(kind, name, variants.load_rules())
-        fields = [item["name"] for key in ("attributes", "dimensions",
-                                           "resources")
-                  for item in children.get(key) or []
-                  if isinstance(item, dict) and item.get("name")]
-        text = body_files.additional_indexes_xml(
-            kind, name, fields or list(config["fields"]), config["name"])
-        return {"Ext/AdditionalIndexes.xml": text}
-    if prop == "Help":
-        files = dict(body_files.help_files("ru"))
-        if state == "empty":
-            return {path: "" for path in files}
-        if state == "minimal":
-            return files
-        extra = ((data.get("content") or {}).get("help") or {}).get(state, "")
-        return {path: (text + _help_extra(extra) if path.endswith(".html")
-                       else text)
-                for path, text in files.items()}
-    if prop == "Style":
-        return {"Ext/Style.xml": body_files.style_xml(state)}
-    if prop == "Rights":
-        content = ((data.get("content") or {}).get("rights") or {})
-        return {"Ext/Rights.xml":
-                body_files.rights_xml(config_name, content.get(state))}
-    if prop == "Picture":
-        return body_files.picture_files(state)
-    if prop == "Template":
-        return {"Ext/Template.xml": body_files.template_bytes(state)}
-    if prop == "Schedule":
-        return {"Ext/Schedule.xml": body_files.schedule_xml_bytes(state)}
-    if prop == "Content":
-        return {"Ext/Content.xml": body_files.content_body_bytes(state)}
-    if prop == "WSDefinition":
-        return {"Ext/WSDefinition.xml":
-                body_files.wsdefinition(name, state)}
-    if prop == "CommandInterface":
-        content = ((data.get("content") or {}).get("commandInterface") or {})
-        return {"Ext/CommandInterface.xml":
-                body_files.command_interface_xml(content.get(state))}
-    if prop == "Package":
-        content = ((data.get("content") or {}).get("package") or {})
-        return {"Ext/Package.bin":
-                body_files.package_bytes(items=content.get(state))}
-    if prop == "Aggregates":
-        content = ((data.get("content") or {}).get("aggregates") or {})
-        values = content.get(state) or {}
-        return {"Ext/Aggregates.xml": body_files.aggregates_xml(
-            name, use=values.get("use", "Auto"),
-            periodicity=values.get("periodicity", "Auto"))}
-    if prop == "Flowchart":
-        return {"Ext/Flowchart.xml": body_files.flowchart_xml(name, state)}
-    if prop == "Form":
-        if state not in ("ordinary", "managed"):
-            raise BodyCaseError("нет состояния формы: %s" % state)
-        form_type = "Ordinary" if state == "ordinary" else "Managed"
-        asset, body = body_files.form_asset(form_type, kind)
-        suffix = ".bin" if asset.endswith(".bin") else ".xml"
-        return {"Ext/Form" + suffix: body}
-    if prop.endswith("Module"):
-        templates = (data.get("content") or {}).get("module") or {}
-        if state not in templates:
-            raise BodyCaseError("нет содержимого module/%s" % state)
-        return {"Ext/%s.bsl" % prop: templates[state]}
-    raise BodyCaseError("нет продюсера тела для %s.%s" % (kind, prop))
+    index_fields = (_additional_index_fields(kind, name)
+                    if prop == "AdditionalIndexes" else None)
+    try:
+        return body_files.producer_content(
+            prop, model=model, kind=kind, name=name, state=state,
+            config_name=config_name, data=data, index_fields=index_fields)
+    except body_files.BodyError as error:
+        raise BodyCaseError(str(error)) from error
 
 
 def states_for(prop: str) -> list[str]:

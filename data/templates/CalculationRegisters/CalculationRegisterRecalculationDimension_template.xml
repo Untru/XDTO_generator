@@ -1,0 +1,20 @@
+<Dimension uuid="{{dimension.uuid}}">
+	<Properties>
+		<Name>{{dimension.name}}</Name>
+		<Synonym>
+			{{#each dimension.synonym}}
+			<v8:item>
+				<v8:lang>{{this.lang}}</v8:lang>
+				<v8:content>{{this.content}}</v8:content>
+			</v8:item>
+			{{/each}}
+		</Synonym>
+		<Comment/>
+		<RegisterDimension>{{dimension.registerDimension}}</RegisterDimension>
+		<LeadingRegisterData>
+			{{#each dimension.leadingRegisterData}}
+			<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
+			{{/each}}
+		</LeadingRegisterData>
+	</Properties>
+</Dimension>

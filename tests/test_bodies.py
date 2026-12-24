@@ -100,7 +100,47 @@ class Files(unittest.TestCase):
         self.assertTrue((root / "Ext" / "Form.bin").read_bytes()[:2] in
                         (b"\xef\xbb", b"\x00\x00", b"{"[:2]) or True)
 
-    def test_unknown_external_property_is_error(self):
+    def test_root_and_interface_bodies(self):
+        names = ["ClientApplicationInterface", "HomePageWorkArea",
+                 "StartPageWorkingArea", "MainSectionCommandInterface",
+                 "MainSectionPicture", "Splash", "Logo", "Interface",
+                 "ParentConfigurations", "MobileClientSignature",
+                 "MobileClientSign"]
+        root, written = build(names)
+        self.assertIn("Ext/ClientApplicationInterface.xml", written)
+        self.assertIn("Ext/HomePageWorkArea.xml", written)
+        self.assertIn("Ext/MainSectionCommandInterface.xml", written)
+        self.assertIn("Ext/MainSectionPicture.xml", written)
+        self.assertIn("Ext/MainSectionPicture/Picture.png", written)
+        self.assertIn("Ext/Splash.xml", written)
+        self.assertIn("Ext/Splash/Picture.png", written)
+        self.assertIn("Ext/Logo.xml", written)
+        self.assertIn("Ext/Logo/Picture.png", written)
+        self.assertIn("Ext/Interface.bin", written)
+        self.assertIn("Ext/ParentConfigurations.bin", written)
+        self.assertIn("Ext/MobileClientSignature.bin", written)
+        self.assertEqual((root / "Ext/ParentConfigurations.bin").read_bytes(),
+                         b"\xef\xbb\xbf{6,0,0,0,1,0}")
+        self.assertTrue((root / "Ext/Interface.bin").read_bytes())
+        self.assertIn("<HomePageWorkArea", (root / "Ext"
+                                            / "HomePageWorkArea.xml")
+                      .read_text(encoding="utf-8-sig"))
+
+    def test_root_body_states_differ(self):
+        from xgen.bodies import files as body_files
+
+        states = ("minimal", "filled", "varied")
+        interfaces = {body_files.client_application_interface_xml(s)
+                      for s in states}
+        self.assertEqual(len(interfaces), 3)
+        homes = {body_files.home_page_work_area_xml(s) for s in states}
+        self.assertEqual(len(homes), 3)
+        commands = {body_files.main_section_command_interface_xml(s)
+                    for s in states}
+        self.assertEqual(len(commands), 3)
+        pictures = {body_files.config_picture_files("Splash", s)[
+            "Ext/Splash/Picture.png"] for s in states}
+        self.assertEqual(len(pictures), 3)
         with self.assertRaises(bodies.BodyError):
             build(["StrangeBody"])
 
@@ -140,6 +180,19 @@ class Files(unittest.TestCase):
             encoding="utf-8")
         self.assertIn("<CommandsVisibility>", text)
         self.assertIn("Справочник_UpdateDBCfg.StandardCommand.OpenList", text)
+
+    def test_home_page_work_area_comes_from_data(self):
+        from xgen import paths
+        from xgen.bodies import files as body_files
+
+        for state in ("minimal", "filled", "varied"):
+            with self.subTest(state=state):
+                path = paths.BODIES / (
+                    "home_page_work_area_%s.xml" % state)
+                expected = path.read_text(
+                    encoding="utf-8-sig").rstrip("\r\n")
+                self.assertEqual(
+                    body_files.home_page_work_area_xml(state), expected)
 
     def test_package_body_is_xml_with_bin_extension(self):
         root, written = build(["Package"])
@@ -318,6 +371,7 @@ class RealModel(unittest.TestCase):
             ("XDTOPackage", "Пакет1"): "Ext/Package.bin",
             ("AccumulationRegister", "Регистр1"): "Ext/Aggregates.xml",
             ("BusinessProcess", "Процесс1"): "Ext/Flowchart.xml",
+            ("Interface", "Интерфейс1"): "Ext/Interface.bin",
         }
         for (kind, name), relative in expected.items():
             with tempfile.TemporaryDirectory() as directory:

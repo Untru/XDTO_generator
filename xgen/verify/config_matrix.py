@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from ..platform import compare_report
+from ..proof import digest
 from . import pair
 
 
@@ -14,6 +15,23 @@ def read_manifest(set_dir: Path) -> dict:
     if not path.is_file():
         raise FileNotFoundError("нет _manifest.json: %s" % path)
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _stored_external_saved(set_dir: Path, item: dict,
+                           case_work: Path) -> bool:
+    root_files = list(item.get("root_files") or [
+        "Ext/StandaloneConfigurationContent.bin"])
+    platform_root = Path(case_work) / "right_platform"
+    if not platform_root.is_dir():
+        raise ValueError("нет платформенной выгрузки: %s" % platform_root)
+    for relative in root_files:
+        source = set_dir / item["name"] / relative
+        exported = platform_root / relative
+        if not source.is_file() or not exported.is_file():
+            return False
+        if digest.file_sha256(source) != digest.file_sha256(exported):
+            return False
+    return True
 
 
 def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
@@ -42,6 +60,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
             "value": item.get("value"),
             "expected": item.get("expected", "stored"),
             "root_field": item.get("root_field"),
+            "root_files": list(item.get("root_files") or []),
             "status": "error",
             "properties": [],
         }
@@ -59,13 +78,13 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *,
             ]
             if properties:
                 entry["status"] = "changed"
-            elif item.get("value") == "empty":
+            elif item.get("value") == "empty" or entry["expected"] == "absent":
                 entry["status"] = "equal"
             elif entry["expected"] == "stored_external":
-                body = (set_dir / item["name"] / "Ext"
-                        / "StandaloneConfigurationContent.bin")
-                entry["status"] = ("stored_external" if body.is_file()
-                                   else "ignored")
+                entry["status"] = (
+                    "stored_external"
+                    if _stored_external_saved(set_dir, item, case_work)
+                    else "ignored")
             elif entry["expected"] in ("dropped", "input_only"):
                 entry["status"] = entry["expected"]
             else:

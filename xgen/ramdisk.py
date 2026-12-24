@@ -7,9 +7,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,6 +27,8 @@ DEFAULT_SIZE = os.environ.get("XGEN_RAM_SIZE", "4G")
 LABEL = "XGEN-RAM"
 
 PUBLISHED = (
+    "left",
+    "right",
     "left.cf",
     "right.cf",
     "left_platform",
@@ -34,6 +38,7 @@ PUBLISHED = (
     "manifest.json",
     "normalization.json",
     "pairs.json",
+    "Configuration",
 )
 
 
@@ -80,24 +85,27 @@ def ensure(drive: str | None = None, size: str | None = None) -> Path:
     raise RamDiskError("RAM-диск %s не появился" % drive)
 
 
-def staging(final: Path) -> Path:
-    """Каталог сборки на RAM для конечной папки `final`."""
+def _run_directory(kind: str, final: Path) -> Path:
     root = ensure()
-    path = root / "xgen-staging" / final.name
-    if path.exists():
-        shutil.rmtree(path)
-    path.mkdir(parents=True)
+    final = Path(final)
+    key = hashlib.sha256(
+        str(final.resolve()).encode("utf-8")).hexdigest()[:12]
+    parent = root / kind / ("%s-%s" % (final.name, key))
+    parent.mkdir(parents=True, exist_ok=True)
+    unique = Path(tempfile.mkdtemp(prefix="run-", dir=str(parent)))
+    path = unique / final.name
+    path.mkdir()
     return path
+
+
+def staging(final: Path) -> Path:
+    """Уникальный каталог сборки на RAM для конечной папки `final`."""
+    return _run_directory("xgen-staging", final)
 
 
 def workdir(final: Path) -> Path:
-    """Рабочий каталог проверки на RAM."""
-    root = ensure()
-    path = root / "xgen-work" / final.name
-    if path.exists():
-        shutil.rmtree(path)
-    path.mkdir(parents=True)
-    return path
+    """Уникальный рабочий каталог проверки на RAM."""
+    return _run_directory("xgen-work", final)
 
 
 def prepare_environment(root: Path, run: str = "default") -> None:
@@ -131,19 +139,308 @@ def cleanup_service() -> None:
         shutil.rmtree(Path(value).resolve(), ignore_errors=True)
 
 
+def _remove_run_dir(path) -> None:
+    path = Path(path)
+    shutil.rmtree(path, ignore_errors=True)
+    if path.parent.name.startswith("run-"):
+        shutil.rmtree(path.parent, ignore_errors=True)
+
+
 def cleanup_run(staging_dir: Path, work: Path) -> None:
-    """Освободить RAM после успешной публикации."""
-    shutil.rmtree(Path(staging_dir), ignore_errors=True)
+    """Освободить RAM после успешной публикации только свой запуск."""
+    _remove_run_dir(staging_dir)
     if work:
-        shutil.rmtree(Path(work), ignore_errors=True)
+        _remove_run_dir(work)
+
+
+def _safe_relative(name: str) -> bool:
+    from .pair import index as pair_index
+
+    return pair_index.safe_relative(name)
+
+
+def _indexed_paths(staging_dir: Path) -> list[str]:
+    """Пути, на которые ссылается pairs.json набора."""
+    pairs = staging_dir / "pairs.json"
+    if not pairs.is_file():
+        return []
+    import json
+
+    try:
+        document = json.loads(pairs.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise RamDiskError("не читается pairs.json: %s" % error) from error
+    result = []
+
+    def add(name: str) -> None:
+        if not name:
+            return
+        if not _safe_relative(name):
+            raise RamDiskError("недопустимый путь публикации: %s" % name)
+        if name not in result:
+            result.append(name)
+
+    configuration = document.get("configuration")
+    if isinstance(configuration, dict):
+        add(str(configuration.get("path") or ""))
+    if document.get("case") == "configuration/pair":
+        for case in document.get("cases") or []:
+            if not isinstance(case, dict):
+                continue
+            for side in ("left", "right"):
+                relative = str(case.get(side) or "")
+                if relative:
+                    if not _safe_relative(relative):
+                        raise RamDiskError(
+                            "недопустимый путь публикации: %s" % relative)
+                    add(relative.split("/", 1)[0])
+    return result
+
+
+def _remove_path(path: Path) -> None:
+    if path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+
+def _move_path(source: Path, target: Path) -> None:
+    """Атомарно переименовать путь в пределах одного тома.
+
+    Без копирующего fallback: частично скопированный backup не должен
+    считаться резервной копией оригинала.
+    """
+    if os.path.lexists(str(target)):
+        raise RamDiskError("цель переноса уже существует: %s" % target)
+    try:
+        os.rename(str(source), str(target))
+    except OSError as error:
+        raise RamDiskError(
+            "перенос не удался: %s -> %s: %s"
+            % (source, target, error)) from error
+
+
+class _PublishLock:
+    """Межпроцессная блокировка публикации рядом с `final`."""
+
+    def __init__(self, final: Path):
+        self.final = Path(final)
+        self.path = self.final.parent / (self.final.name + ".publish.lock")
+        self.handle = None
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        handle = open(self.path, "a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0, os.SEEK_END)
+                if handle.tell() == 0:
+                    handle.write(b"\0")
+                    handle.flush()
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(),
+                            fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            handle.close()
+            raise RamDiskError(
+                "публикация уже выполняется: %s" % self.path) from error
+        self.handle = handle
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        handle = self.handle
+        self.handle = None
+        if handle is None:
+            return False
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        finally:
+            handle.close()
+        return False
+
+
+def publish_lock(final: Path) -> _PublishLock:
+    """Общая блокировка конечного `final` для publish и прямой записи."""
+    return _PublishLock(Path(final))
+
+
+def _ordered_names(names: list[str]) -> list[str]:
+    tail = [name for name in ("pairs.json", "manifest.json")
+            if name in names]
+    return [name for name in names if name not in tail] + tail
+
+
+def _manifest_roots(document: dict) -> list[str]:
+    roots = []
+    for item in document.get("files") or []:
+        relative = item.get("path") if isinstance(item, dict) else None
+        if not _safe_relative(relative):
+            raise RamDiskError(
+                "недопустимый путь файла в манифесте: %r" % (relative,))
+        root = relative.split("/", 1)[0]
+        if root not in roots:
+            roots.append(root)
+    return roots
+
+
+def _verify_manifest(root: Path, document: dict, label: str) -> None:
+    from .proof import manifest as manifest_proof
+
+    try:
+        manifest_proof.verify_files(root, document)
+    except Exception as error:  # noqa: BLE001 - fail-closed
+        raise RamDiskError(
+            "%s не подтверждён манифестом: %s" % (label, error)) from error
+
+
+def _prepare_publish(staging_dir: Path, names: list[str], final: Path):
+    work = Path(tempfile.mkdtemp(
+        prefix=final.name + ".publish-", dir=str(final.parent)))
+    prepared = work / "new"
+    backup = work / "backup"
+    prepared.mkdir()
+    backup.mkdir()
+    try:
+        for name in names:
+            source = staging_dir / name
+            target = prepared / name
+            if source.is_dir():
+                shutil.copytree(source, target)
+            elif source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+    except Exception as error:  # noqa: BLE001
+        shutil.rmtree(work, ignore_errors=True)
+        raise RamDiskError(
+            "подготовка публикации не удалась: %s" % error) from error
+    return work, prepared, backup
+
+
+def _rollback_published(backup: Path, final: Path, installed: list[str],
+                        backed: list[str], existed: bool) -> list[str]:
+    errors = []
+    for name in reversed(installed):
+        target = final / name
+        try:
+            if target.exists():
+                _remove_path(target)
+        except BaseException as error:  # noqa: BLE001 - собрать все ошибки
+            errors.append("удалить %s: %s" % (name, error))
+    for name in reversed(backed):
+        if name == "manifest.json":
+            continue
+        saved = backup / name
+        if not saved.exists():
+            continue
+        target = final / name
+        try:
+            if target.exists():
+                _remove_path(target)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _move_path(saved, target)
+        except BaseException as error:  # noqa: BLE001
+            errors.append("восстановить %s: %s" % (name, error))
+    if "manifest.json" in backed:
+        saved_manifest = backup / "manifest.json"
+        target_manifest = final / "manifest.json"
+        if saved_manifest.exists():
+            try:
+                if not errors:
+                    if target_manifest.exists():
+                        _remove_path(target_manifest)
+                    _move_path(saved_manifest, target_manifest)
+                elif target_manifest.exists():
+                    _remove_path(target_manifest)
+            except BaseException as error:  # noqa: BLE001
+                errors.append("обработать manifest.json: %s" % error)
+    if not existed and final.exists():
+        try:
+            shutil.rmtree(final)
+        except BaseException as error:  # noqa: BLE001
+            errors.append("удалить %s: %s" % (final, error))
+    return errors
+
+
+def _install_published(work: Path, prepared: Path, backup: Path,
+                       final: Path, names: list[str],
+                       document: dict) -> list[str]:
+    """Установить подготовленные пути с проверкой манифеста и откатом.
+
+    До замены проверяется prepared по `manifest.files`; старый манифест
+    убирается в backup первым, новый ставится последним. После установки
+    `final` проверяется по манифесту до удаления backup. При неполном откате
+    старый `manifest.json` остаётся в backup и не возвращается в `final`.
+    """
+    existed = final.exists()
+    installed, backed, copied = [], [], []
+    try:
+        _verify_manifest(prepared, document, "подготовленный набор")
+        final.mkdir(parents=True, exist_ok=True)
+        old_manifest = final / "manifest.json"
+        if old_manifest.exists():
+            backed.append("manifest.json")
+            _move_path(old_manifest, backup / "manifest.json")
+        for name in names:
+            source = prepared / name
+            if not source.exists():
+                continue
+            target = final / name
+            if target.exists():
+                saved = backup / name
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                backed.append(name)
+                _move_path(target, saved)
+            installed.append(name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _move_path(source, target)
+            copied.append(name)
+        _verify_manifest(final, document, "опубликованный набор")
+    except BaseException as error:
+        errors = _rollback_published(
+            backup, final, installed, backed, existed)
+        if errors:
+            message = (
+                "публикация прервана; откат не завершён: %s; "
+                "резервные копии сохранены: %s"
+                % ("; ".join(errors), work))
+            raise RamDiskError(message) from error
+        shutil.rmtree(work, ignore_errors=True)
+        if isinstance(error, Exception):
+            raise RamDiskError("публикация не удалась: %s" % error) from error
+        raise
+    shutil.rmtree(work, ignore_errors=True)
+    return copied
 
 
 def publish(staging_dir: Path, final: Path) -> list[str]:
-    """Скопировать в `final` только финальные артефакты.
+    """Опубликовать доказанный набор с проверкой манифеста и откатом.
 
-    Публикуем только доказанный набор: без `manifest.json` со статусом
-    `platform_proven` в `final` не попадает ничего. Иначе недопроверенный
-    набор выглядит как готовый.
+    Полный набор готовится рядом с `final`; prepared и итоговый `final`
+    проверяются по `manifest.files` (наличие, размер, SHA-256), пока backup
+    ещё сохранён. Старый `manifest.json` убирается в backup первым, новый
+    ставится последним, `pairs.json` — предпоследним. Публикации и прямая
+    запись `final` сериализуются ОС-блокировкой рядом с ним; занятая
+    блокировка — ошибка без изменений `final`. Принудительное завершение
+    процесса не восстанавливается автоматически: уникальный соседний
+    `<final>.publish-*` с backup остаётся для ручного разбора. Повторный
+    запуск просто публикует новый набор поверх управляемых путей и не
+    пытается угадывать состояние по содержимому.
     """
     import json
 
@@ -156,16 +453,26 @@ def publish(staging_dir: Path, final: Path) -> list[str]:
     if status != "platform_proven":
         raise RamDiskError(
             "нечего публиковать: статус набора %s" % (status or "неизвестен"))
+    indexed = _indexed_paths(staging_dir)
+    names = list(dict.fromkeys([
+        *PUBLISHED, *indexed, *_manifest_roots(document)]))
+    for name in indexed:
+        if not (staging_dir / name).exists():
+            raise RamDiskError(
+                "индекс ссылается на отсутствующий путь: %s" % name)
+    names = _ordered_names(
+        [name for name in names if (staging_dir / name).exists()])
+    from .pair import index as pair_index
+
+    for name in names:
+        try:
+            pair_index.resolve_within(
+                staging_dir, staging_dir / name, "путь публикации")
+        except pair_index.PairIndexError as error:
+            raise RamDiskError(str(error)) from error
     final = Path(final)
-    final.mkdir(parents=True, exist_ok=True)
-    copied = []
-    for name in PUBLISHED:
-        source = staging_dir / name
-        target = final / name
-        if source.is_dir():
-            shutil.copytree(source, target, dirs_exist_ok=True)
-            copied.append(name)
-        elif source.is_file():
-            shutil.copy2(source, target)
-            copied.append(name)
-    return copied
+    final.parent.mkdir(parents=True, exist_ok=True)
+    with publish_lock(final):
+        work, prepared, backup = _prepare_publish(staging_dir, names, final)
+        return _install_published(
+            work, prepared, backup, final, names, document)

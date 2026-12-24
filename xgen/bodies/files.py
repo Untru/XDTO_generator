@@ -66,6 +66,16 @@ def help_files(lang: str = "ru") -> dict[str, str]:
     }
 
 
+def _help_extra(extra: str) -> str:
+    """Дописать содержимое справки так, как его сохраняет платформа."""
+    if not extra:
+        return ""
+    lines = extra.splitlines()
+    head = lines[0] if lines else ""
+    rest = "\n".join(lines[1:]).strip("\n")
+    return "<html><p>%s\n</p>%s</html>" % (head, rest)
+
+
 def _add_implicit_rights(data: dict, rights: list[str]) -> list[str]:
     """Дописать права, которые платформа формата < 2.20 восстанавливает сама.
 
@@ -154,6 +164,108 @@ def command_interface_xml(commands: list[str] | None = None) -> str:
     text = (BODY_ROOT / "command_interface.xml").read_text(
         encoding="utf-8-sig").rstrip("\r\n")
     return text.replace("__COMMANDS__", blocks)
+
+
+CLIENT_INTERFACE_FILES = {
+    "minimal": "client_application_interface_minimal.xml",
+    "filled": "client_application_interface_filled.xml",
+}
+
+
+def client_application_interface_xml(state: str = "filled") -> str:
+    """`Ext/ClientApplicationInterface.xml`: раскладка панелей клиента."""
+    name = CLIENT_INTERFACE_FILES.get(state, CLIENT_INTERFACE_FILES["filled"])
+    text = (BODY_ROOT / name).read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+    if state == "varied":
+        text = text.replace("<height>1</height>", "<height>2</height>", 1)
+    return text
+
+
+HOME_PAGE_WORK_AREA_FILES = {
+    "minimal": "home_page_work_area_minimal.xml",
+    "filled": "home_page_work_area_filled.xml",
+    "varied": "home_page_work_area_varied.xml",
+}
+
+
+def home_page_work_area_xml(state: str = "filled") -> str:
+    """`Ext/HomePageWorkArea.xml`: стартовая страница с колонками."""
+    name = HOME_PAGE_WORK_AREA_FILES.get(
+        state, HOME_PAGE_WORK_AREA_FILES["filled"])
+    return (BODY_ROOT / name).read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+
+
+def home_page_work_area_files(state: str = "filled") -> dict[str, str]:
+    """Файлы стартовой страницы (алиас StartPageWorkingArea — тот же путь)."""
+    return {"Ext/HomePageWorkArea.xml": home_page_work_area_xml(state)}
+
+
+def main_section_command_interface_xml(state: str = "filled") -> str:
+    """`Ext/MainSectionCommandInterface.xml`: команды основного раздела."""
+    sets = (settings()["external"].get("mainSectionCommandSets") or {})
+    commands = sets.get(state) or settings()["external"][
+        "commandInterfaceCommands"]
+    return command_interface_xml(commands)
+
+
+CONFIG_PICTURE_STATES = {
+    "minimal": (0, 0, 0, 0),
+    "filled": (255, 0, 0, 255),
+    "varied": (0, 128, 255, 255),
+}
+
+
+def config_picture_files(property_name: str, state: str = "filled") \
+        -> dict[str, str | bytes]:
+    """Корневая картинка: `Ext/<Имя>.xml` и `Ext/<Имя>/Picture.png`."""
+    color = CONFIG_PICTURE_STATES.get(
+        state, CONFIG_PICTURE_STATES["filled"])
+    text = (BODY_ROOT / "picture.xml").read_text(
+        encoding="utf-8-sig").rstrip("\r\n")
+    text = text.replace("<xr:Abs>Picture.zip</xr:Abs>",
+                        "<xr:Abs>Picture.png</xr:Abs>")
+    return {
+        "Ext/%s.xml" % property_name: text,
+        "Ext/%s/Picture.png" % property_name: _png_bytes(color),
+    }
+
+
+PARENT_CONFIGURATIONS_REMOVED = b"\xef\xbb\xbf{6,0,0,0,1,0}"
+MOBILE_SIGNATURE_TEXT = ('{2,"","",\n{\n{0},\n{0},\n{0},\n{0}\n},0}')
+
+
+def parent_configurations_bytes() -> bytes:
+    """`Ext/ParentConfigurations.bin`: валидный маркер снятой поддержки."""
+    return PARENT_CONFIGURATIONS_REMOVED
+
+
+def mobile_signature_bytes(state: str = "minimal") -> bytes:
+    """`Ext/MobileClientSignature.bin`: пустая подпись v2 (44 байта)."""
+    text = MOBILE_SIGNATURE_TEXT
+    if state == "varied":
+        text = text.replace("},0}", "},1}")
+    elif state == "filled":
+        text = text.replace('"",""', '"key","digest"')
+    return b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode("utf-8")
+
+
+def mobile_signature_files(state: str = "minimal") -> dict[str, bytes]:
+    """Файлы подписи мобильного клиента (алиас — тот же путь)."""
+    return {"Ext/MobileClientSignature.bin": mobile_signature_bytes(state)}
+
+
+INTERFACE_BODIES = {
+    "minimal": b"Interface minimal\r\n",
+    "filled": b"Interface filled\r\n",
+    "varied": b"Interface varied\r\n",
+}
+
+
+def interface_bytes(state: str = "filled") -> bytes:
+    """`Interfaces/<Имя>/Ext/Interface.bin`: непрозрачное тело интерфейса."""
+    return INTERFACE_BODIES.get(state, INTERFACE_BODIES["filled"])
 
 
 def package_xml(namespace: str | None = None,
@@ -274,6 +386,17 @@ PRODUCERS = {
     "Package": "package",
     "Aggregates": "aggregates",
     "Flowchart": "flowchart",
+    "ParentConfigurations": "parent_configurations",
+    "MobileClientSignature": "mobile_signature",
+    "MobileClientSign": "mobile_signature",
+    "HomePageWorkArea": "home_page_work_area",
+    "StartPageWorkingArea": "home_page_work_area",
+    "MainSectionCommandInterface": "main_section_command_interface",
+    "MainSectionPicture": "config_picture",
+    "ClientApplicationInterface": "client_application_interface",
+    "Logo": "config_picture",
+    "Splash": "config_picture",
+    "Interface": "interface",
 }
 MODULE_SUFFIX = "Module"
 
@@ -523,6 +646,315 @@ def write_additional_indexes(model, kind: str, name: str, dst: Path,
                                           config["name"]))]
 
 
+def _build_module(ctx):
+    if not ctx["modules"]:
+        return {}
+    return {"Ext/%s.bsl" % ctx["property_name"]:
+            module(ctx["property_name"], ctx["kind"], ctx["name"])}
+
+
+def _case_module(ctx):
+    templates = (ctx["data"].get("content") or {}).get("module") or {}
+    state = ctx["state"]
+    if state not in templates:
+        raise BodyError("нет содержимого module/%s" % state)
+    return {"Ext/%s.bsl" % ctx["property_name"]: templates[state]}
+
+
+def _build_help(ctx):
+    if not ctx["help"]:
+        return {}
+    return help_files(ctx["lang"])
+
+
+def _case_help(ctx):
+    files = dict(help_files("ru"))
+    state = ctx["state"]
+    if state == "empty":
+        return {path: "" for path in files}
+    if state == "minimal":
+        return files
+    extra = ((ctx["data"].get("content") or {}).get("help") or {}).get(
+        state, "")
+    return {path: (text + _help_extra(extra) if path.endswith(".html")
+                   else text)
+            for path, text in files.items()}
+
+
+def _build_rights(ctx):
+    if not ctx["rights"]:
+        return {}
+    return {"Ext/Rights.xml": rights_xml(ctx["config_name"])}
+
+
+def _case_rights(ctx):
+    content = ((ctx["data"].get("content") or {}).get("rights") or {})
+    return {"Ext/Rights.xml": rights_xml(
+        ctx["config_name"], content.get(ctx["state"]))}
+
+
+def _build_wsdefinition(ctx):
+    return {"Ext/WSDefinition.xml": wsdefinition(ctx["name"])}
+
+
+def _case_wsdefinition(ctx):
+    return {"Ext/WSDefinition.xml": wsdefinition(
+        ctx["name"], ctx["state"])}
+
+
+def _build_form(ctx):
+    asset, data = form_asset(ctx["form_type"], ctx["kind"])
+    suffix = ".bin" if asset.endswith(".bin") else ".xml"
+    return {"Ext/Form" + suffix: data}
+
+
+def _case_form(ctx):
+    state = ctx["state"]
+    if state not in ("ordinary", "managed"):
+        raise BodyError("нет состояния формы: %s" % state)
+    form_type = "Ordinary" if state == "ordinary" else "Managed"
+    asset, body = form_asset(form_type, ctx["kind"])
+    suffix = ".bin" if asset.endswith(".bin") else ".xml"
+    return {"Ext/Form" + suffix: body}
+
+
+def _build_template(ctx):
+    if ctx["kind"] != "CommonTemplate":
+        return {}
+    return {"Ext/Template.xml": template_bytes()}
+
+
+def _case_template(ctx):
+    return {"Ext/Template.xml": template_bytes(ctx["state"])}
+
+
+def _build_picture(ctx):
+    return picture_files()
+
+
+def _case_picture(ctx):
+    return picture_files(ctx["state"])
+
+
+def _build_schedule(ctx):
+    return {"Ext/Schedule.xml": schedule_xml_bytes()}
+
+
+def _case_schedule(ctx):
+    return {"Ext/Schedule.xml": schedule_xml_bytes(ctx["state"])}
+
+
+def _build_content(ctx):
+    if ctx["kind"] == "Configuration":
+        return {"Ext/StandaloneConfigurationContent.bin":
+                standalone_content_bytes()}
+    return {"Ext/Content.xml": content_xml_bytes()}
+
+
+def _case_content(ctx):
+    return {"Ext/Content.xml": content_body_bytes(ctx["state"])}
+
+
+def _build_style(ctx):
+    return {"Ext/Style.xml": style_xml()}
+
+
+def _case_style(ctx):
+    return {"Ext/Style.xml": style_xml(ctx["state"])}
+
+
+def _build_command_interface(ctx):
+    return {"Ext/CommandInterface.xml": command_interface_xml()}
+
+
+def _case_command_interface(ctx):
+    content = ((ctx["data"].get("content") or {}).get("commandInterface")
+               or {})
+    return {"Ext/CommandInterface.xml": command_interface_xml(
+        content.get(ctx["state"]))}
+
+
+def _build_package(ctx):
+    return {"Ext/Package.bin": package_bytes()}
+
+
+def _case_package(ctx):
+    content = ((ctx["data"].get("content") or {}).get("package") or {})
+    return {"Ext/Package.bin": package_bytes(
+        items=content.get(ctx["state"]))}
+
+
+def _build_aggregates(ctx):
+    return {"Ext/Aggregates.xml": aggregates_xml(ctx["name"])}
+
+
+def _case_aggregates(ctx):
+    content = ((ctx["data"].get("content") or {}).get("aggregates") or {})
+    values = content.get(ctx["state"]) or {}
+    return {"Ext/Aggregates.xml": aggregates_xml(
+        ctx["name"], use=values.get("use", "Auto"),
+        periodicity=values.get("periodicity", "Auto"))}
+
+
+def _build_flowchart(ctx):
+    return {"Ext/Flowchart.xml": flowchart_xml(ctx["name"])}
+
+
+def _case_flowchart(ctx):
+    return {"Ext/Flowchart.xml": flowchart_xml(
+        ctx["name"], ctx["state"])}
+
+
+def _build_client_interface(ctx):
+    return {"Ext/ClientApplicationInterface.xml":
+            client_application_interface_xml()}
+
+
+def _case_client_interface(ctx):
+    return {"Ext/ClientApplicationInterface.xml":
+            client_application_interface_xml(ctx["state"])}
+
+
+def _build_home_page(ctx):
+    return home_page_work_area_files()
+
+
+def _case_home_page(ctx):
+    return home_page_work_area_files(ctx["state"])
+
+
+def _build_main_section_interface(ctx):
+    return {"Ext/MainSectionCommandInterface.xml":
+            main_section_command_interface_xml()}
+
+
+def _case_main_section_interface(ctx):
+    return {"Ext/MainSectionCommandInterface.xml":
+            main_section_command_interface_xml(ctx["state"])}
+
+
+def _build_config_picture(ctx):
+    return config_picture_files(ctx["property_name"])
+
+
+def _case_config_picture(ctx):
+    return config_picture_files(ctx["property_name"], ctx["state"])
+
+
+def _build_parent_configurations(ctx):
+    return {"Ext/ParentConfigurations.bin":
+            parent_configurations_bytes()}
+
+
+def _case_parent_configurations(ctx):
+    return {"Ext/ParentConfigurations.bin":
+            parent_configurations_bytes()}
+
+
+def _build_mobile_signature(ctx):
+    return mobile_signature_files()
+
+
+def _case_mobile_signature(ctx):
+    return mobile_signature_files(ctx["state"])
+
+
+def _build_interface(ctx):
+    return {"Ext/Interface.bin": interface_bytes()}
+
+
+def _case_interface(ctx):
+    return {"Ext/Interface.bin": interface_bytes(ctx["state"])}
+
+
+def _build_additional_indexes(ctx):
+    if not ctx["indexes"]:
+        return {}
+    config = additional_indexes_settings()["owners"].get(ctx["kind"])
+    if not config:
+        return {}
+    fields = list(ctx["index_fields"] or config["fields"])
+    return {"Ext/AdditionalIndexes.xml":
+            additional_indexes_xml(ctx["kind"], ctx["name"], fields,
+                                   config["name"])}
+
+
+def _case_additional_indexes(ctx):
+    config = additional_indexes_settings()["owners"].get(ctx["kind"])
+    if config is None:
+        raise BodyError("нет настроек индексов для %s" % ctx["kind"])
+    fields = list(ctx["index_fields"] or config["fields"])
+    return {"Ext/AdditionalIndexes.xml": additional_indexes_xml(
+        ctx["kind"], ctx["name"], fields, config["name"])}
+
+
+# Продюсер -> (сборка объекта, содержимое кейса состояния).
+HANDLERS = {
+    "module": (_build_module, _case_module),
+    "help": (_build_help, _case_help),
+    "rights": (_build_rights, _case_rights),
+    "wsdefinition": (_build_wsdefinition, _case_wsdefinition),
+    "form": (_build_form, _case_form),
+    "template": (_build_template, _case_template),
+    "picture": (_build_picture, _case_picture),
+    "schedule": (_build_schedule, _case_schedule),
+    "content": (_build_content, _case_content),
+    "style": (_build_style, _case_style),
+    "command_interface": (_build_command_interface, _case_command_interface),
+    "package": (_build_package, _case_package),
+    "aggregates": (_build_aggregates, _case_aggregates),
+    "flowchart": (_build_flowchart, _case_flowchart),
+    "client_application_interface": (_build_client_interface,
+                                     _case_client_interface),
+    "home_page_work_area": (_build_home_page, _case_home_page),
+    "main_section_command_interface": (_build_main_section_interface,
+                                       _case_main_section_interface),
+    "config_picture": (_build_config_picture, _case_config_picture),
+    "parent_configurations": (_build_parent_configurations,
+                              _case_parent_configurations),
+    "mobile_signature": (_build_mobile_signature, _case_mobile_signature),
+    "interface": (_build_interface, _case_interface),
+    "additional_indexes": (_build_additional_indexes,
+                           _case_additional_indexes),
+}
+
+
+def _producer_name(property_name: str) -> str | None:
+    if property_name.endswith(MODULE_SUFFIX):
+        return "module"
+    return PRODUCERS.get(property_name)
+
+
+def producer_context(model, kind: str, name: str, property_name: str,
+                     **options) -> dict:
+    return {
+        "model": model,
+        "kind": kind,
+        "name": name,
+        "property_name": property_name,
+        "modules": options.get("modules", True),
+        "help": options.get("help", True),
+        "rights": options.get("rights", True),
+        "indexes": options.get("indexes", True),
+        "config_name": options.get("config_name", "Конфигурация"),
+        "lang": options.get("lang", "ru"),
+        "form_type": options.get("form_type", "Managed"),
+        "index_fields": options.get("index_fields"),
+        "state": options.get("state"),
+        "data": options.get("data") or {},
+    }
+
+
+def producer_content(property_name: str, **options) -> dict | None:
+    producer = _producer_name(property_name)
+    handler = HANDLERS.get(producer)
+    if handler is None or handler[1] is None:
+        raise BodyError("нет продюсера тела для %s.%s"
+                        % (options.get("kind"), property_name))
+    ctx = producer_context(**options, property_name=property_name)
+    return handler[1](ctx)
+
+
 def build(model, kind: str, name: str, dst: Path, *,
           modules: bool = True, help: bool = True, rights: bool = True,
           indexes: bool = True, config_name: str = "Конфигурация",
@@ -532,78 +964,18 @@ def build(model, kind: str, name: str, dst: Path, *,
     dst = Path(dst)
     written: list[Path] = []
     for property_name in external_properties(model, kind):
-        if property_name == "AdditionalIndexes":
-            if not indexes:
-                continue
-            config = additional_indexes_settings()["owners"].get(kind)
-            if config:
-                fields = list(index_fields or config["fields"])
-                written.append(_write(
-                    dst / "Ext" / "AdditionalIndexes.xml",
-                    additional_indexes_xml(kind, name, fields,
-                                           config["name"])))
-            continue
-        if property_name.endswith(MODULE_SUFFIX):
-            if modules:
-                written.append(_write(
-                    dst / "Ext" / (property_name + ".bsl"),
-                    module(property_name, kind, name)))
-            continue
-        producer = PRODUCERS.get(property_name)
-        if producer == "help":
-            if not help:
-                continue
-            for relative, text in help_files(lang).items():
-                written.append(_write(dst / relative, text))
-        elif producer == "rights":
-            if rights:
-                written.append(_write(dst / "Ext" / "Rights.xml",
-                                      rights_xml(config_name)))
-        elif producer == "wsdefinition":
-            written.append(_write(dst / "Ext" / "WSDefinition.xml",
-                                  wsdefinition(name)))
-        elif producer == "form":
-            asset, data = form_asset(form_type, kind)
-            suffix = ".bin" if asset.endswith(".bin") else ".xml"
-            written.append(_write_bytes(dst / "Ext" / ("Form" + suffix), data))
-        elif producer == "template":
-            # Тело макета пишется только для объекта CommonTemplate;
-            # у ребёнка Template его строит матрица.
-            if kind != "CommonTemplate":
-                continue
-            written.append(_write_bytes(dst / "Ext" / "Template.xml",
-                                        template_bytes()))
-        elif producer == "picture":
-            for relative, data in picture_files().items():
-                written.append(_write_bytes(dst / relative, data))
-        elif producer == "schedule":
-            written.append(_write_bytes(dst / "Ext" / "Schedule.xml",
-                                        schedule_xml_bytes()))
-        elif producer == "content":
-            if kind == "Configuration":
-                written.append(_write_bytes(
-                    dst / "Ext" / "StandaloneConfigurationContent.bin",
-                    standalone_content_bytes()))
-            else:
-                written.append(_write_bytes(dst / "Ext" / "Content.xml",
-                                            content_xml_bytes()))
-        elif producer == "style":
-            written.append(_write(dst / "Ext" / "Style.xml", style_xml()))
-        elif producer == "command_interface":
-            written.append(_write(dst / "Ext" / "CommandInterface.xml",
-                                  command_interface_xml()))
-        elif producer == "package":
-            written.append(_write_bytes(dst / "Ext" / "Package.bin",
-                                        package_bytes()))
-        elif producer == "aggregates":
-            written.append(_write(dst / "Ext" / "Aggregates.xml",
-                                  aggregates_xml(name)))
-        elif producer == "flowchart":
-            written.append(_write(dst / "Ext" / "Flowchart.xml",
-                                  flowchart_xml(name)))
-        else:
+        handler = HANDLERS.get(_producer_name(property_name))
+        if handler is None or handler[0] is None:
             if property_name in settings().get("optional", []):
                 continue
             raise BodyError("нет продюсера для внешнего свойства %s.%s"
                             % (kind, property_name))
+        ctx = producer_context(
+            model, kind, name, property_name, modules=modules, help=help,
+            rights=rights, indexes=indexes, config_name=config_name,
+            lang=lang, form_type=form_type, index_fields=index_fields)
+        for relative, data in (handler[0](ctx) or {}).items():
+            path = dst / relative
+            written.append(_write_bytes(path, data)
+                           if isinstance(data, bytes) else _write(path, data))
     return written

@@ -7,14 +7,71 @@ import shutil
 from pathlib import Path
 
 from ..errors import XgenError
+from ..pair import index as pair_index
 from ..platform import designer
 from ..platform import ibcmd as platform
 from ..progress import stage
 from ..proof import digest
+from ..proof import manifest as proof_manifest
 
 
 class PairVerifyError(XgenError):
     """Платформа не подтвердила заявленную дельту."""
+
+
+def _ensure_within(root, paths) -> None:
+    """Отклонить symlink/junction, выводящий путь из разрешённого корня."""
+    for path, label in paths:
+        try:
+            pair_index.resolve_within(root, path, label)
+        except pair_index.PairIndexError as error:
+            raise PairVerifyError(str(error)) from error
+
+
+def _check_configuration_paths(set_dir, work, document) -> None:
+    entries = [
+        (set_dir / "pairs.json", "pairs.json"),
+        (set_dir / "compare.json", "compare.json"),
+    ]
+    work_entries = []
+    for case in document["cases"]:
+        name = case["name"]
+        case_dir = set_dir / name
+        entries.append((case_dir, "каталог кейса %s" % name))
+        for relative in ("left", "right", "left_platform",
+                         "right_platform", "left.cf", "right.cf",
+                         "compare.json", "normalization.json",
+                         "compare.report.txt"):
+            entries.append((case_dir / relative,
+                            "%s/%s" % (name, relative)))
+        for field in ("left_files", "right_files"):
+            side = "left" if field == "left_files" else "right"
+            for relative in case.get(field) or ():
+                entries.append((case_dir / side / relative,
+                                "%s/%s/%s" % (name, side, relative)))
+        work_entries.append(
+            (work / name, "рабочий каталог %s" % name))
+    _ensure_within(set_dir, entries)
+    _ensure_within(work, work_entries)
+
+
+def _ensure_pair_paths(set_dir, work) -> None:
+    entries = [
+        (set_dir / "pairs.json", "pairs.json"),
+        (set_dir / "compare.json", "compare.json"),
+        (set_dir / "normalization.json", "normalization.json"),
+        (set_dir / "compare.report.txt", "compare.report.txt"),
+    ]
+    for name in ("left", "right", "left.cf", "right.cf",
+                 "left_platform", "right_platform"):
+        entries.append((set_dir / name, name))
+    _ensure_within(set_dir, entries)
+    work_entries = []
+    for name in ("left", "right", "left.cf", "right.cf", "main", "right",
+                 "designer", "left_platform", "right_platform",
+                 "compare.report.txt"):
+        work_entries.append((work / name, "work/%s" % name))
+    _ensure_within(work, work_entries)
 
 
 def _load_tree(ibcmd, designer_exe, work: Path, tree) -> None:
@@ -235,20 +292,9 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
                                pair_dir / "right", work, mapping=mapping,
                                report_type=report_type, language=language)
     checked = check_report(document, report)
-    cf = keep_cf(work, pair_dir)
-    platform_dirs = keep_platform(work, pair_dir)
-    normalization = {
-        side: compare_platform(pair_dir / side, pair_dir / ("%s_platform" % side))
-        for side in ("left", "right")
-        if (pair_dir / ("%s_platform" % side)).is_dir()
-    }
-    clean = all(item["clean"] for item in normalization.values())
+    cf, platform_dirs, normalization, clean = _save_pair_artifacts(
+        work, pair_dir, report)
     status = "platform_proven" if clean else "platform_normalized"
-    (pair_dir / "normalization.json").write_text(
-        json.dumps({"schema_version": 1, "kind": "pair-normalization",
-                    "sides": normalization, "clean": clean},
-                   ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8")
     result = {
         "schema_version": 1,
         "kind": "pair",
@@ -269,8 +315,519 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
         "compare": checked,
         "report": report,
     }
-    (pair_dir / "compare.json").write_text(
+    proof_manifest.safe_target(
+        pair_dir, pair_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def _move_current_platform(work: Path, target: Path) -> dict:
+    work = Path(work)
+    for side in ("left", "right"):
+        source = work / ("%s_platform" % side)
+        if not source.is_dir():
+            raise PairVerifyError(
+                "нет платформенной выгрузки текущего запуска: %s" % side)
+    return keep_platform(work, target)
+
+
+def _platform_normalization(pair_dir: Path):
+    """Сравнить обе стороны с обязательными платформенными выгрузками."""
+    pair_dir = Path(pair_dir)
+    normalization = {}
+    for side in ("left", "right"):
+        platform_root = pair_dir / ("%s_platform" % side)
+        if not platform_root.is_dir():
+            raise PairVerifyError(
+                "нет платформенной выгрузки %s: %s"
+                % (side, platform_root))
+        normalization[side] = compare_platform(
+            pair_dir / side, platform_root)
+    clean = all(item["clean"] for item in normalization.values())
+    return normalization, clean
+
+
+def _save_pair_artifacts(work: Path, pair_dir: Path, report: dict):
+    """Сохранить .cf, платформенные выгрузки и нормализацию пары."""
+    raw_report = Path(work) / "compare.report.txt"
+    if raw_report.is_file():
+        proof_manifest.copy_within(
+            pair_dir, raw_report, Path(pair_dir) / "compare.report.txt")
+    cf = keep_cf(work, pair_dir)
+    platform_dirs = _move_current_platform(work, pair_dir)
+    normalization, clean = _platform_normalization(pair_dir)
+    proof_manifest.safe_target(
+        pair_dir, Path(pair_dir) / "normalization.json").write_text(
+        json.dumps({"schema_version": 1, "kind": "pair-normalization",
+                    "sides": normalization, "clean": clean},
+                   ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    return cf, platform_dirs, normalization, clean
+
+
+def _configuration_case_entry(case: dict) -> dict:
+    return {
+        "name": case.get("name"),
+        "property": case.get("property"),
+        "expected": case.get("expected", "changed"),
+        "status": "error",
+        "clean": False,
+        "properties": [],
+    }
+
+
+def _configuration_case_result(case: dict, entry: dict, report: dict, *,
+                               platform_version: str, xml_version: str,
+                               mapping: str, report_type: str) -> dict:
+    return {
+        "schema_version": 1,
+        "kind": "configuration-pair",
+        "set": case["name"],
+        "evidence": {
+            "status": ("platform_proven" if entry.get("clean")
+                       else "platform_normalized"),
+            "platform_version": platform_version,
+            "source_version": xml_version,
+            "mapping": mapping,
+            "report_type": report_type,
+        },
+        "compare": entry,
+        "report": report,
+    }
+
+
+def _configuration_body_confirmed(case_dir: Path, case: dict) -> bool:
+    left_files = set(case.get("left_files") or [])
+    right_files = set(case.get("right_files") or [])
+    relatives = left_files | right_files
+    if not relatives:
+        return True
+    for side, expected in (("left", left_files), ("right", right_files)):
+        input_root = case_dir / side
+        platform_root = case_dir / ("%s_platform" % side)
+        for relative in relatives:
+            exported = platform_root / relative
+            if relative in expected:
+                source = input_root / relative
+                if not source.is_file() or not exported.is_file():
+                    return False
+                if source.read_bytes() != exported.read_bytes():
+                    return False
+            elif exported.exists():
+                return False
+    return True
+
+
+def _configuration_body_differs(case_dir: Path, case: dict) -> bool:
+    relatives = set(case.get("left_files") or {}) | set(
+        case.get("right_files") or {})
+    for relative in relatives:
+        left = case_dir / "left" / relative
+        right = case_dir / "right" / relative
+        left_bytes = left.read_bytes() if left.is_file() else None
+        right_bytes = right.read_bytes() if right.is_file() else None
+        if left_bytes != right_bytes:
+            return True
+    return False
+
+
+def _check_configuration_property_delta(case: dict,
+                                        properties: list) -> None:
+    """Не пропустить посторонние изменения свойства в property-кейсе."""
+    declared = case.get("property")
+    if not declared or case.get("body") or declared.startswith("Body."):
+        return
+    names = _leaves_by_name(report_leaves(properties))
+    if not names:
+        raise PairVerifyError(
+            "у свойства %s нет изменённых свойств в отчёте" % declared)
+    allowed = set(platform_delta_table().get(
+        ("Configuration", declared), []))
+    if declared in names:
+        extras = [name for name in names
+                  if name != declared and name not in allowed]
+        if extras:
+            raise PairVerifyError(
+                "дельта Configuration содержит посторонние свойства: %s"
+                % ", ".join(extras[:3]))
+        return
+    extras = [name for name in names if name not in allowed]
+    if len(extras) != 1:
+        raise PairVerifyError(
+            "дельта Configuration шире объявленного свойства %s: %s"
+            % (declared, ", ".join(names[:3])))
+
+
+def _configuration_case_status(case_dir: Path, case: dict,
+                               report: dict) -> str:
+    root = report.get("configuration") or {}
+    properties = root.get("properties") or []
+    changed = bool(properties) or root.get("state") == "changed"
+    if case.get("expected", "changed") == "equal":
+        if changed:
+            raise PairVerifyError(
+                "Configuration изменилась, ожидалось равенство")
+        return "equal"
+    if not (changed or (case.get("body")
+                        and _configuration_body_differs(case_dir, case))):
+        raise PairVerifyError("Configuration не изменилась")
+    if case.get("body") and not _configuration_body_confirmed(
+            case_dir, case):
+        raise PairVerifyError("тело не подтверждено платформенной выгрузкой")
+    _check_configuration_property_delta(case, properties)
+    return "changed"
+
+
+def _verify_configuration_case(ibcmd, designer_exe, set_dir: Path,
+                               case: dict, work: Path, *,
+                               platform_version: str, xml_version: str,
+                               mapping: str, report_type: str,
+                               language: str | None) -> dict:
+    entry = _configuration_case_entry(case)
+    if case.get("error"):
+        entry["error"] = str(case["error"])
+        return entry
+    case_dir = set_dir / case["name"]
+    case_work = work / case["name"]
+    if case_work.exists():
+        shutil.rmtree(case_work)
+    case_work.mkdir(parents=True)
+    try:
+        report = _sides_with_retry(
+            ibcmd, designer_exe, case_dir / "left", case_dir / "right",
+            case_work, mapping=mapping, report_type=report_type,
+            language=language)
+        cf, platform_dirs, normalization, clean = _save_pair_artifacts(
+            case_work, case_dir, report)
+        status = _configuration_case_status(case_dir, case, report)
+        root = report.get("configuration") or {}
+        properties = root.get("properties") or []
+        entry.update({
+            "status": status,
+            "clean": clean,
+            "properties": [
+                {"name": prop.get("name"), "state": prop.get("state")}
+                for prop in properties
+            ],
+            "cf": cf,
+            "platform": platform_dirs,
+            "normalization": normalization,
+        })
+        case_result = _configuration_case_result(
+            case, entry, report, platform_version=platform_version,
+            xml_version=xml_version, mapping=mapping,
+            report_type=report_type)
+        proof_manifest.safe_target(
+            case_dir, case_dir / "compare.json").write_text(
+            json.dumps(case_result, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+    except Exception as error:  # noqa: BLE001 - ошибка конкретной пары
+        entry["status"] = "error"
+        entry["error"] = str(error)
+    return entry
+
+
+def _configuration_inputs_digest(set_dir: Path, cases: list) -> str:
+    files = {"pairs.json": (set_dir / "pairs.json").read_bytes()}
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        name = str(case.get("name") or "")
+        if not name:
+            continue
+        for side in ("left", "right"):
+            base = set_dir / name / side
+            if not base.is_dir():
+                continue
+            for relative, data in digest.tree_files(base).items():
+                files["%s/%s/%s" % (name, side, relative)] = data
+    return digest.files_digest(files)
+
+
+def _configuration_cf_snapshot(files: dict[str, bytes]) -> dict:
+    cf_files = {
+        relative: data for relative, data in files.items()
+        if relative.endswith(".cf")
+    }
+    return {
+        "files": [
+            {"path": relative, "size": len(data),
+             "sha256": digest.sha256(data)}
+            for relative, data in sorted(cf_files.items())
+        ],
+        "sha256": digest.files_digest(cf_files),
+    }
+
+
+def _configuration_inputs_from_files(files: dict[str, bytes],
+                                     cases: list) -> str:
+    selected = {}
+    if "pairs.json" in files:
+        selected["pairs.json"] = files["pairs.json"]
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        name = str(case.get("name") or "")
+        if not name:
+            continue
+        for side in ("left", "right"):
+            prefix = "%s/%s/" % (name, side)
+            selected.update(
+                (relative, data) for relative, data in files.items()
+                if relative.startswith(prefix))
+    return digest.files_digest(selected)
+
+
+def _configuration_snapshot(set_dir: Path) -> tuple[dict, set]:
+    files = {}
+    dirs = set()
+    for path in sorted(set_dir.rglob("*")):
+        relative = path.relative_to(set_dir).as_posix()
+        if path.is_dir():
+            dirs.add(relative)
+        elif path.is_file():
+            if relative == "manifest.json" \
+                    or path.name == digest.DUMP_INFO:
+                continue
+            data = path.read_bytes()
+            if digest.is_coverage_report_data(data):
+                continue
+            files[relative] = data
+    return files, dirs
+
+
+def _configuration_artifacts_error(files: dict[str, bytes], dirs: set,
+                                   cases: list, entries: list) -> str | None:
+    missing = []
+    for case, entry in zip(cases, entries):
+        if entry["status"] == "error":
+            continue
+        name = case["name"]
+        for relative in ("left.cf", "right.cf", "compare.json",
+                         "normalization.json"):
+            path = "%s/%s" % (name, relative)
+            if path not in files:
+                missing.append(path)
+        for side in ("left", "right"):
+            path = "%s/%s_platform" % (name, side)
+            if path not in dirs:
+                missing.append(path)
+    if missing:
+        return ("нет артефактов проверки Configuration: %s"
+                % ", ".join(sorted(missing)[:4]))
+    return None
+
+
+def _file_records(files: dict[str, bytes]) -> list[dict]:
+    return [
+        {"path": relative, "size": len(data),
+         "sha256": digest.sha256(data)}
+        for relative, data in sorted(files.items())
+    ]
+
+
+def pair_inputs_digest(set_dir) -> str:
+    """Дайджест входов основной парной матрицы без артефактов проверки."""
+    set_dir = Path(set_dir)
+    index = set_dir / "pairs.json"
+    if not index.is_file():
+        raise PairVerifyError("нет пар: %s" % index)
+    files = {"pairs.json": index.read_bytes()}
+    for side in ("left", "right"):
+        base = set_dir / side
+        if not base.is_dir():
+            raise PairVerifyError("нет дерева основной пары: %s" % base)
+        for relative, data in digest.tree_files(base).items():
+            files["%s/%s" % (side, relative)] = data
+    return digest.files_digest(files)
+
+
+def read_pair_index(set_dir) -> dict:
+    set_dir = Path(set_dir)
+    index = set_dir / "pairs.json"
+    if not index.is_file():
+        raise PairVerifyError("нет пар: %s" % index)
+    try:
+        pair_index.resolve_within(set_dir, index, "pairs.json")
+        document = json.loads(index.read_text(encoding="utf-8"))
+    except (pair_index.PairIndexError, OSError, ValueError) as error:
+        raise PairVerifyError("не читается pairs.json: %s" % error) from error
+    try:
+        if isinstance(document, dict) \
+                and document.get("case") == "configuration/pair":
+            pair_index.validate_configuration_index(document)
+        else:
+            pair_index.validate_matrix_index(document)
+    except pair_index.PairIndexError as error:
+        raise PairVerifyError(str(error)) from error
+    return document
+
+
+def read_configuration_index(set_dir) -> dict:
+    set_dir = Path(set_dir)
+    index = set_dir / "pairs.json"
+    if not index.is_file():
+        raise PairVerifyError("нет пар Configuration: %s" % index)
+    try:
+        pair_index.resolve_within(set_dir, index, "pairs.json")
+        document = json.loads(index.read_text(encoding="utf-8"))
+    except (pair_index.PairIndexError, OSError, ValueError) as error:
+        raise PairVerifyError(
+            "не читается pairs.json Configuration: %s" % error) from error
+    try:
+        pair_index.validate_configuration_index(document)
+    except pair_index.PairIndexError as error:
+        raise PairVerifyError(str(error)) from error
+    return document
+
+
+def _configuration_pairs_result(set_dir: Path, document: dict,
+                                entries: list[dict], inputs: str,
+                                configuration_cf: dict) -> dict:
+    errors = sum(1 for item in entries if item["status"] == "error")
+    normalized = sum(1 for item in entries
+                     if item["status"] != "error" and not item["clean"])
+    status = ("platform_refused" if errors
+              else "platform_normalized" if normalized
+              else "platform_proven")
+    return {
+        "schema_version": 1,
+        "kind": "configuration-pairs",
+        "set": set_dir.name,
+        "objects": len(document["cases"]),
+        "excluded": len(document.get("excluded") or []),
+        "cases": entries,
+        "errors": errors,
+        "normalized": normalized,
+        "inputs_sha256": inputs,
+        "configuration_cf": configuration_cf,
+        "evidence": {
+            "status": status,
+            "platform_version": None,
+            "source_version": None,
+            "mapping": None,
+            "report_type": None,
+            "rounds": "left cf + right cf -> /CompareCfg + re-export per case",
+        },
+    }
+
+
+def validate_configuration_declaration(declaration: dict,
+                                       document: dict) -> None:
+    """Сверить объявление `configuration` верхнего `pairs.json` с индексом."""
+    if not isinstance(declaration, dict):
+        raise PairVerifyError("configuration должен быть объектом")
+    if "objects" in declaration \
+            and declaration.get("objects") != document.get("objects"):
+        raise PairVerifyError(
+            "объявление Configuration.objects не совпадает с вложенным "
+            "индексом: %r != %r"
+            % (declaration.get("objects"), document.get("objects")))
+    if "excluded" in declaration:
+        declared = declaration.get("excluded")
+        actual = document.get("excluded")
+        declared_count = len(declared) if isinstance(declared, list) \
+            else declared
+        actual_count = len(actual) if isinstance(actual, list) else actual
+        if declared_count != actual_count:
+            raise PairVerifyError(
+                "объявление Configuration.excluded не совпадает с вложенным "
+                "индексом: %r != %r" % (declared, actual))
+    if "cases" not in declaration:
+        return
+    declared_cases = declaration.get("cases")
+    actual_cases = document.get("cases")
+
+    def signatures(cases):
+        result = []
+        for case in cases or []:
+            if not isinstance(case, dict):
+                return None
+            result.append((
+                case.get("name"), case.get("property"),
+                case.get("expected"), bool(case.get("error")),
+                tuple(case.get("left_files") or ()),
+                tuple(case.get("right_files") or ()),
+            ))
+        return result
+
+    declared_sig = signatures(declared_cases)
+    actual_sig = signatures(actual_cases)
+    if declared_sig is None or declared_sig != actual_sig:
+        raise PairVerifyError(
+            "перечень кейсов Configuration не совпадает с вложенным "
+            "индексом")
+
+
+def verify_configuration_pairs(ibcmd, designer_exe, set_dir, work, *,
+                               platform_version: str, xml_version: str,
+                               mapping: str = "ByObjectIDs",
+                               report_type: str = "Brief",
+                               language: str | None = None,
+                               declaration: dict | None = None) -> dict:
+    """Проверить каждую корневую пару Configuration/<case>/left|right.
+
+    Сверка входов и снимка — best-effort: она обнаруживает изменения
+    известных файлов и снимка до записи manifest.json, но не защищает от
+    добавления произвольных новых файлов в оставшееся окно. Физические пути
+    (после resolve) обязаны оставаться внутри `set_dir`/`work`.
+    """
+    set_dir = Path(set_dir)
+    document = read_configuration_index(set_dir)
+    if declaration is not None:
+        validate_configuration_declaration(declaration, document)
+    work = Path(work).resolve()
+    _check_configuration_paths(set_dir, work, document)
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    cases = document["cases"]
+    inputs = _configuration_inputs_digest(set_dir, cases)
+    entries = [
+        _verify_configuration_case(
+            ibcmd, designer_exe, set_dir, case, work,
+            platform_version=platform_version, xml_version=xml_version,
+            mapping=mapping, report_type=report_type, language=language)
+        for case in cases
+    ]
+    declaration_error = None
+    if declaration is not None:
+        try:
+            validate_configuration_declaration(
+                declaration, read_configuration_index(set_dir))
+        except Exception as error:  # noqa: BLE001 - гонка перечня кейсов
+            declaration_error = str(error)
+    snapshot, dirs = _configuration_snapshot(set_dir)
+    result = _configuration_pairs_result(
+        set_dir, document, entries, inputs,
+        _configuration_cf_snapshot(snapshot))
+    result["evidence"].update({
+        "platform_version": platform_version,
+        "source_version": xml_version,
+        "mapping": mapping,
+        "report_type": report_type,
+    })
+
+    def mark_changed(message: str) -> None:
+        result["evidence"]["status"] = "platform_refused"
+        result["evidence"]["error"] = message
+        result["errors"] = max(result["errors"], 1)
+
+    if declaration_error:
+        mark_changed("декларация Configuration не совпала: %s"
+                     % declaration_error)
+    if _configuration_inputs_from_files(snapshot, cases) != inputs:
+        mark_changed("входы Configuration изменены во время проверки")
+    missing = _configuration_artifacts_error(
+        snapshot, dirs, cases, entries)
+    if missing:
+        mark_changed(missing)
+    payload = (json.dumps(result, ensure_ascii=False, indent=2)
+               + "\n").encode("utf-8")
+    snapshot["compare.json"] = payload
+    proof_manifest.safe_target(
+        set_dir, set_dir / "compare.json").write_bytes(payload)
+    result["files"] = _file_records(snapshot)
     return result
 
 
@@ -595,6 +1152,7 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
 
     set_dir = Path(set_dir)
     work = Path(work).resolve()
+    _ensure_pair_paths(set_dir, work)
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -605,21 +1163,16 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
     with stage("копирование .cf в набор"):
         cf = keep_cf(work, set_dir)
     with stage("копирование платформенных выгрузок"):
-        platform_dirs = keep_platform(work, set_dir)
+        platform_dirs = _move_current_platform(work, set_dir)
     platform_roots = {side: set_dir / name
                       for side, name in platform_dirs.items()}
     with stage("сверка отчёта /CompareCfg"):
         checked = check_matrix(document, report, platform=platform_roots)
     with stage("сравнение XML с платформенной выгрузкой"):
-        normalization = {
-            side: compare_platform(set_dir / side,
-                                   set_dir / ("%s_platform" % side))
-            for side in ("left", "right")
-            if (set_dir / ("%s_platform" % side)).is_dir()
-        }
-    clean = all(item["clean"] for item in normalization.values())
+        normalization, clean = _platform_normalization(set_dir)
     status = "platform_proven" if clean else "platform_normalized"
-    (set_dir / "normalization.json").write_text(
+    proof_manifest.safe_target(
+        set_dir, set_dir / "normalization.json").write_text(
         json.dumps({"schema_version": 1, "kind": "pair-normalization",
                     "sides": normalization, "clean": clean},
                    ensure_ascii=False, indent=2) + "\n",
@@ -647,25 +1200,13 @@ def verify_matrix(ibcmd, designer_exe, set_dir, work, *, platform_version: str,
         "compare": checked,
         "report": report,
     }
-    (set_dir / "compare.json").write_text(
+    proof_manifest.safe_target(
+        set_dir, set_dir / "compare.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
-    # Сырой отчёт и манифест — часть набора, а не только рабочего каталога.
+    # Сырой отчёт — часть набора, а не только рабочего каталога.
     report_file = work / "compare.report.txt"
     if report_file.is_file():
-        shutil.copy2(report_file, set_dir / "compare.report.txt")
-    from ..proof import manifest as evidence
-
-    evidence.write(set_dir / "manifest.json", {
-        "schema_version": 1,
-        "kind": "pair_matrix",
-        "set": set_dir.name,
-        "evidence": result["evidence"],
-        "objects": result["objects"],
-        "excluded": result["excluded"],
-        "compare": "compare.json",
-        "cf": result.get("cf") or {},
-        "platform": result.get("platform") or {},
-        "normalization": result.get("normalization") or {},
-    })
+        proof_manifest.copy_within(
+            set_dir, report_file, set_dir / "compare.report.txt")
     return result

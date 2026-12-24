@@ -51,47 +51,53 @@ def _write_tree(dst, collection, specs) -> int:
     return written
 
 
+def _matrix_configuration(args) -> int:
+    from ..cases import configuration
+
+    body = getattr(args, "body", None)
+    try:
+        document = configuration.build_matrix(
+            args.dst, _model(args), version=args.version,
+            xml_version=args.xml_version, limit=args.limit,
+            compatibility=getattr(args, "compatibility", None),
+            bodies=args.bodies, body=body)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("матрица конфигураций не собралась: %s" % error,
+              file=sys.stderr)
+        return 2
+    print("Configuration: %d конфигураций -> %s"
+          % (document["objects"], args.dst))
+    if getattr(args, "verify", False):
+        from ..model import platform as discovery
+        from ..verify import config_matrix
+
+        ibcmd = (Path(args.ibcmd) if args.ibcmd
+                 else discovery.ibcmd(args.version))
+        designer = (Path(args.designer) if args.designer
+                    else discovery.designer(args.version))
+        work = (args.work or Path("scratch/verify/configs")
+                / Path(args.dst).name)
+        result = config_matrix.verify_matrix(
+            ibcmd, designer, args.dst, work,
+            property_name=getattr(args, "property", None),
+            report_type=getattr(args, "verify_report_type", "Brief"))
+        print("сравнение: изменено %d, равно %d, dropped %d, "
+              "input_only %d, stored_external %d, не сравнимо %d, "
+              "ошибок %d"
+              % (result["changed"], result["equal"], result["dropped"],
+                 result["input_only"], result["stored_external"],
+                 result["ignored"], result["errors"]))
+        if result["errors"] or result["ignored"]:
+            return 2
+    return 0
+
+
 def matrix(args) -> int:
     """Одна конфигурация: все выбранные виды и их варианты."""
     from . import combine
 
     if args.kind == "Configuration":
-        from ..cases import configuration
-
-        try:
-            document = configuration.build_matrix(
-                args.dst, _model(args), version=args.version,
-                xml_version=args.xml_version, limit=args.limit,
-                compatibility=getattr(args, "compatibility", None))
-        except Exception as error:  # noqa: BLE001 - CLI: показать причину
-            print("матрица конфигураций не собралась: %s" % error,
-                  file=sys.stderr)
-            return 2
-        print("Configuration: %d конфигураций -> %s"
-              % (document["objects"], args.dst))
-        if getattr(args, "verify", False):
-            from ..model import platform as discovery
-            from ..verify import config_matrix
-
-            ibcmd = (Path(args.ibcmd) if args.ibcmd
-                     else discovery.ibcmd(args.version))
-            designer = (Path(args.designer) if args.designer
-                        else discovery.designer(args.version))
-            work = (args.work or Path("scratch/verify/configs")
-                    / Path(args.dst).name)
-            result = config_matrix.verify_matrix(
-                ibcmd, designer, args.dst, work,
-                property_name=getattr(args, "property", None),
-                report_type=getattr(args, "verify_report_type", "Brief"))
-            print("сравнение: изменено %d, равно %d, dropped %d, "
-                  "input_only %d, stored_external %d, не сравнимо %d, "
-                  "ошибок %d"
-                  % (result["changed"], result["equal"], result["dropped"],
-                     result["input_only"], result["stored_external"],
-                     result["ignored"], result["errors"]))
-            if result["errors"] or result["ignored"]:
-                return 2
-        return 0
+        return _matrix_configuration(args)
 
     model = _model(args)
     kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
@@ -251,8 +257,91 @@ def build(args) -> int:
     return 0
 
 
+def _attach_configuration_pair(target: Path, model, args, document) -> int:
+    """Добавить корневой блок Configuration в общий `gen pair`."""
+    from ..progress import stage
+    from ..pair import configuration as pair_configuration
+
+    body = getattr(args, "body", None)
+    payload = ([body] if body is not None
+               and pair_configuration.supports(model, body) else None)
+    try:
+        with stage("генерация Configuration"):
+            config = pair_configuration.build(
+                Path(target) / "Configuration", model,
+                version=args.version, xml_version=args.xml_version,
+                limit=args.limit, properties=payload,
+                bodies=getattr(args, "bodies", False))
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("пара Configuration не собралась: %s" % error,
+              file=sys.stderr)
+        return 2
+    document["configuration"] = {
+        "path": "Configuration",
+        "objects": config["objects"],
+        "excluded": config["excluded"],
+        "cases": config["cases"],
+    }
+    import json
+
+    with stage("запись pairs.json"):
+        (Path(target) / "pairs.json").write_text(
+            json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+    return 0
+
+
+def _finish_ram(args, target, final_target, code: int) -> int:
+    """Опубликовать RAM-результат только после успешной проверки."""
+    if not getattr(args, "ram", False):
+        return code
+    from .. import ramdisk
+
+    if code == 0:
+        try:
+            copied = ramdisk.publish(target, final_target)
+        except Exception as error:  # noqa: BLE001 - не удалять staging
+            print("RAM: публикация не удалась: %s; staging %s"
+                  % (error, target), file=sys.stderr)
+            code = 2
+        else:
+            print("RAM: опубликовано %s -> %s"
+                  % (", ".join(copied), final_target), flush=True)
+            ramdisk.cleanup_run(target, args.work)
+    else:
+        print("RAM: не опубликовано; staging %s, work %s"
+              % (target, getattr(args, "work", "")), file=sys.stderr)
+    ramdisk.cleanup_service()
+    return code
+
+
+def _pair_target(args) -> Path:
+    target = Path(args.dst)
+    if target == Path("out/matrix"):
+        return Path("out/pair")
+    return target
+
+
 def pair(args) -> int:
     """Две конфигурации: все выбранные виды, по одной дельте на объект."""
+    target = _pair_target(args)
+    if getattr(args, "ram", False):
+        return _pair_build(args, target)
+    from .. import ramdisk
+
+    lock = ramdisk.publish_lock(target)
+    try:
+        lock.__enter__()
+    except ramdisk.RamDiskError as error:
+        print("пара не собрана: %s" % error, file=sys.stderr)
+        return 2
+    try:
+        return _pair_build(args, target)
+    finally:
+        lock.__exit__(None, None, None)
+
+
+def _pair_build(args, target: Path) -> int:
     from ..pair import matrix as pair_matrix
 
     if args.property or args.left is not None or args.right is not None:
@@ -275,41 +364,43 @@ def pair(args) -> int:
             args.version = platform.version_for_xml(args.xml_version)
     model = _model(args)
     kinds = generate.resolve_kinds(args.kind, model, args.xml_version)
-    # `--dst` общий для gen; для пары умолчание своё, чтобы не смешивать
-    # её с матрицей в out/matrix.
-    target = Path(args.dst)
-    if target == Path("out/matrix"):
-        target = Path("out/pair")
     final_target = target
     ram_root = None
     if getattr(args, "ram", False):
         from .. import ramdisk
 
         ram_root = ramdisk.ensure()
+        target = ramdisk.staging(final_target)
+        args.work = ramdisk.workdir(final_target)
+        run_name = target.parent.name
         # `--data` (ipc/perf/temp) — на обычном томе, но отдельным на прогон:
         # общий service-каталог накапливает данные прошлых версий/наборов.
         os.environ["XGEN_SERVICE_ROOT"] = str(
-            Path("xgen-service") / final_target.name)
-        ramdisk.prepare_environment(ram_root, final_target.name)
-        target = ramdisk.staging(final_target)
-        args.work = ramdisk.workdir(final_target)
+            Path("xgen-service") / run_name)
+        ramdisk.prepare_environment(ram_root, run_name)
         # Рабочий корень на RAM — разрешённый для уборки (workdir.is_safe).
         os.environ["XGEN_WORK_ROOT"] = str(Path(args.work).parent)
         print("RAM: %s -> staging %s" % (ram_root, target), flush=True)
     if kinds == ["Configuration"]:
         from ..pair import configuration as pair_configuration
 
+        payload = ([args.body]
+                   if getattr(args, "body", None) is not None else None)
         try:
             document = pair_configuration.build(
                 target, model, version=args.version,
                 xml_version=args.xml_version, limit=args.limit,
-                compatibility=getattr(args, "compatibility", None))
+                compatibility=getattr(args, "compatibility", None),
+                properties=payload, bodies=getattr(args, "bodies", False))
         except Exception as error:  # noqa: BLE001 - CLI: показать причину
             print("пара Configuration не собралась: %s" % error,
                   file=sys.stderr)
             return 2
         print("Configuration: %d свойств -> %s" % (document["objects"],
                                                    target))
+        if getattr(args, "verify", False):
+            code = verify_set.run_configuration_pairs(args, target)
+            return _finish_ram(args, target, final_target, code)
         return 0
     from ..progress import stage
 
@@ -324,46 +415,20 @@ def pair(args) -> int:
         print("парная матрица не собралась: %s" % error, file=sys.stderr)
         return 2
     if not args.kind or str(args.kind).lower() == "all":
-        from ..pair import configuration as pair_configuration
-
-        try:
-            with stage("генерация Configuration"):
-                config = pair_configuration.build(
-                    target / "Configuration", model, version=args.version,
-                    xml_version=args.xml_version, limit=args.limit)
-        except Exception as error:  # noqa: BLE001 - CLI: показать причину
-            print("пара Configuration не собралась: %s" % error,
-                  file=sys.stderr)
-            return 2
-        document["configuration"] = {
-            "path": "Configuration",
-            "objects": config["objects"],
-            "excluded": config["excluded"],
-            "cases": config["cases"],
-        }
-        import json
-
-        with stage("запись pairs.json"):
-            (target / "pairs.json").write_text(
-                json.dumps(document, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8")
+        code = _attach_configuration_pair(target, model, args, document)
+        if code:
+            return code
     print("%s: %d объектов на сторону, исключено %d -> %s"
           % (args.kind or "all", document["objects"],
              len(document["excluded"]),
              final_target if ram_root is None else target))
     if getattr(args, "verify", False):
-        code = verify_set.run(args, target, pair_mode=True)
-        if ram_root is not None:
-            if code == 0:
-                copied = ramdisk.publish(target, final_target)
-                print("RAM: опубликовано %s -> %s"
-                      % (", ".join(copied), final_target), flush=True)
-                ramdisk.cleanup_run(target, args.work)
-            else:
-                print("RAM: не опубликовано; staging %s, work %s"
-                      % (target, args.work), file=sys.stderr)
-            ramdisk.cleanup_service()
-        return code
+        config_dir = (target / "Configuration"
+                      if not args.kind or str(args.kind).lower() == "all"
+                      else None)
+        code = verify_set.run(args, target, pair_mode=True,
+                              configuration_dir=config_dir)
+        return _finish_ram(args, target, final_target, code)
     return 0
 
 
@@ -478,6 +543,9 @@ def validate(args) -> str | None:
         # `--kind` не обязателен: без него режим берёт все виды (all).
         if args.name:
             return "имя вычисляется из маркера; --name не используется"
+        if args.what in ("pair", "pairs") and getattr(
+                args, "ram", False) and not getattr(args, "verify", False):
+            return "--ram без --verify недопустим: RAM-результат публикуется только после проверки"
         return None
     if args.what == "pair-case":
         if not args.kind:
@@ -593,16 +661,20 @@ def _run(args) -> int:
     }
     if args.what == "object":
         try:
-            text = generate.render_object(args.kind, args.name, uuid=args.uuid)
+            with versioning.use(args.xml_version):
+                text = generate.render_object(
+                    args.kind, args.name, uuid=args.uuid,
+                    xml_version=args.xml_version)
+                if args.out:
+                    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+                    textio.write_xml(Path(args.out), text)
+                else:
+                    sys.stdout.write(text)
         except (generate.GenerateError, KeyError) as error:
             print("не собралось: %s" % error, file=sys.stderr)
             return 2
         if args.out:
-            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-            textio.write_xml(Path(args.out), text)
             print("%s.%s -> %s" % (args.kind, args.name, args.out))
-        else:
-            sys.stdout.write(text)
         return 0
     handler = handlers.get(args.what)
     if handler is None:

@@ -1750,7 +1750,13 @@ def _build(model, kind, dst, *, limit: int | None = None,
 
 def read(path) -> dict:
     """Прочитать `pairs.json` для проверки."""
+    from . import index as pair_index
+
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     if document.get("case") != "matrix/pair":
         raise MatrixError("это не манифест парной матрицы: %s" % path)
+    try:
+        pair_index.validate_matrix_index(document)
+    except pair_index.PairIndexError as error:
+        raise MatrixError(str(error)) from error
     return document

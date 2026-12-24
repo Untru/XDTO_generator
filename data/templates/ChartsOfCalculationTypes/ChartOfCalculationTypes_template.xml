@@ -49,7 +49,7 @@
 				<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
 				{{/each}}
 			</BasedOn>
-			<DependenceOnCalculationTypes>DontUse</DependenceOnCalculationTypes>
+			<DependenceOnCalculationTypes>{{chartOfCalculationTypes.dependenceOnCalculationTypes}}</DependenceOnCalculationTypes>
 			<BaseCalculationTypes>
 				{{#each chartOfCalculationTypes.baseCalculationTypes}}
 				<xr:Item xsi:type="xr:MDObjectRef">{{this}}</xr:Item>
