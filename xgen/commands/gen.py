@@ -604,7 +604,8 @@ def form_fields(args) -> int:
             else args.element
     with versioning.use(args.xml_version):
         try:
-            cases = fields.specs(element, limit=args.limit)
+            cases = fields.specs(element, limit=args.limit,
+                                  owner_kind=args.kind)
         except Exception as error:  # noqa: BLE001 - CLI: показать причину
             print("кейсы формы не собрались: %s" % error, file=sys.stderr)
             return 2
@@ -632,7 +633,6 @@ def form_fields(args) -> int:
             written += 1
     print("%s: %d форм -> %s" % (args.kind, written, args.dst))
     return 0
-
 
 def run(args) -> int:
     """Точка входа `gen`: краевые числа — только по флагу `--edge-values`."""

@@ -16,7 +16,8 @@
     "serialization_property_repeat": "тройная запись OnMainServerUnavalableBehavior у Field в 2.21+ по выгрузке платформы",
     "serialization_additions": "обязательные дочерние элементы-дополнения Table/PDFDocumentField (проба платформы)",
     "cases_absent_values": "снято с импорта/экспорта 2.21: значение нормализуется к отсутствию свойства или другому значению и не переживает импорт",
-    "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке"
+    "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке",
+    "model_root_owner_properties": "свойства корня Form, зависящие от вида владельца (Catalog/Document/Report), измерены импортом/экспортом 8.3.27/8.5.1/8.5.4"
   },
   "model": {
     "kinds_since": {
@@ -155,6 +156,22 @@
           "described": "StdPicture.Refresh"
         }
       ]
+    },
+    "root_owner_properties": {
+      "Catalog": [
+        "UseForFoldersAndItems"
+      ],
+      "Document": [
+        "AutoTime",
+        "UsePostingMode",
+        "RepostOnWrite"
+      ],
+      "Report": [
+        "ReportFormType",
+        "AutoShowState",
+        "ReportResultViewMode",
+        "ViewModeApplicationOnSetReportResult"
+      ]
     }
   },
   "serialization": {
@@ -204,6 +221,27 @@
               "OnMainServerUnavalableBehavior",
               "ButtonImportance",
               "BackPicture",
+              "BackPictureEffect",
+              "CardPictureAndTitleAlign",
+              "PictureHeight",
+              "ShowAsCard"
+            ]
+          },
+          {
+            "anchor": "DataPath",
+            "offset": 1,
+            "add_order_rank": true,
+            "tags": [
+              "Title",
+              "ToolTipRepresentation",
+              "RepresentationInContextMenu",
+              "Shape",
+              "ShapeRepresentation",
+              "PictureLocation",
+              "LocationInCommandBar",
+              "CommandUniqueness",
+              "OnMainServerUnavalableBehavior",
+              "ButtonImportance",
               "BackPictureEffect",
               "CardPictureAndTitleAlign",
               "PictureHeight",
@@ -407,6 +445,71 @@
             "xml": "<CellHyperlinkDisplayVariant>Always</CellHyperlinkDisplayVariant>"
           }
         ]
+      },
+      {
+        "id": "form-command-bar-none-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "None",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>false</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-command-bar-top-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "Top",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>true</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-command-bar-bottom-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "Bottom",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>true</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-show-command-bar-true-221",
+        "element": "Form",
+        "prop": "ShowCommandBar",
+        "value": "true",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "CommandBarLocation",
+            "xml": "<CommandBarLocation>Top</CommandBarLocation>"
+          }
+        ]
+      },
+      {
+        "id": "form-show-command-bar-false-221",
+        "element": "Form",
+        "prop": "ShowCommandBar",
+        "value": "false",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "CommandBarLocation",
+            "xml": "<CommandBarLocation>None</CommandBarLocation>"
+          }
+        ]
       }
     ],
     "property_repeat": [
@@ -525,6 +628,62 @@
         "value": "*",
         "since": "2.22",
         "reason": "8.5.4 (2.22) не сохраняет PictureColor при выгрузке формы (измерено 8.5.4.2072)"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesLeftDataLeft",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsLeftTitlesLeft"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesLeftDataRight",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsRightTitlesLeft"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesRightDataLeft",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsLeftTitlesRight"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesRightDataRight",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsRightTitlesRight"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "Auto",
+        "since": "2.21",
+        "reason": "значение по умолчанию в 8.5+, платформа опускает тег"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "Independent",
+        "since": "2.21",
+        "reason": "платформа нормализует Independent к DontBlock"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "LockOwnerWindow",
+        "since": "2.21",
+        "reason": "платформа нормализует LockOwnerWindow к LockOwner"
+      },
+      {
+        "kind": "Form",
+        "property": "Group",
+        "value": "Auto",
+        "since": "2.21",
+        "reason": "значение по умолчанию в 8.5+, платформа опускает тег"
       }
     ],
     "absent_props_legacy": [

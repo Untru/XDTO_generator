@@ -13069,5 +13069,247 @@
       "Enable",
       "Disable"
     ]
-  }
+  },
+  "root_properties": [
+    {
+      "name": "Title",
+      "type": "LocalStringType",
+      "form": "localized",
+      "default": null
+    },
+    {
+      "name": "Width",
+      "type": "decimal",
+      "form": "number",
+      "default": "0"
+    },
+    {
+      "name": "Height",
+      "type": "decimal",
+      "form": "number",
+      "default": "0"
+    },
+    {
+      "name": "WindowOpeningMode",
+      "type": "FormWindowOpeningMode",
+      "form": "enum",
+      "default": "Independent"
+    },
+    {
+      "name": "EnterKeyBehavior",
+      "type": "FormEnterKeyBehavior",
+      "form": "enum",
+      "default": "ControlNavigation"
+    },
+    {
+      "name": "AutoSaveDataInSettings",
+      "type": "AutoSaveFormDataInSettings",
+      "form": "enum",
+      "default": "DontUse"
+    },
+    {
+      "name": "SaveDataInSettings",
+      "type": "SaveFormDataInSettings",
+      "form": "enum",
+      "default": "DontUse"
+    },
+    {
+      "name": "SaveWindowSettings",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "AutoTitle",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "AutoURL",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "Group",
+      "type": "FormChildrenGroup",
+      "form": "enum",
+      "default": "Vertical"
+    },
+    {
+      "name": "ChildrenAlign",
+      "type": "FormChildrenAlign",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "HorizontalSpacing",
+      "type": "FormItemSpacing",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "VerticalSpacing",
+      "type": "FormItemSpacing",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "HorizontalAlign",
+      "type": "ItemHorizontalAlignment",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "VerticalAlign",
+      "type": "ItemVerticalAlignment",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "ChildItemsWidth",
+      "type": "FormChildrenWidth",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "AutoFillCheck",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "Customizable",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "Enabled",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "ReadOnly",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "false"
+    },
+    {
+      "name": "CommandBarLocation",
+      "type": "FormElementCommandBarLocation",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "VerticalScroll",
+      "type": "LogFormScrollMode",
+      "form": "enum",
+      "default": "auto"
+    },
+    {
+      "name": "ScalingMode",
+      "type": "FormBaseFontVariant",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "Scale",
+      "type": "decimal",
+      "form": "number",
+      "default": "100"
+    },
+    {
+      "name": "ConversationsRepresentation",
+      "type": "LogFormShowConversations",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "ShowTitle",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "ShowCloseButton",
+      "type": "boolean",
+      "form": "boolean",
+      "default": "true"
+    },
+    {
+      "name": "CollapseItemsByImportanceVariant",
+      "type": "CollapseFormItemsByImportance",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "UseForFoldersAndItems",
+      "type": "FoldersAndItemsUse",
+      "form": "enum",
+      "default": "Items"
+    },
+    {
+      "name": "AutoTime",
+      "type": "AutoTimeMode",
+      "form": "enum",
+      "default": "DontUse"
+    },
+    {
+      "name": "UsePostingMode",
+      "type": "PostingModeUse",
+      "form": "enum",
+      "default": "Regular"
+    },
+    {
+      "name": "RepostOnWrite",
+      "type": "boolean",
+      "form": "boolean",
+      "default": null
+    },
+    {
+      "name": "ReportResult",
+      "type": "LFEDataPath",
+      "form": "path",
+      "default": null
+    },
+    {
+      "name": "DetailsData",
+      "type": "LFEDataPath",
+      "form": "path",
+      "default": null
+    },
+    {
+      "name": "ReportFormType",
+      "type": "ReportFormType",
+      "form": "enum",
+      "default": "Main"
+    },
+    {
+      "name": "VariantAppearance",
+      "type": "LFEDataPath",
+      "form": "path",
+      "default": null
+    },
+    {
+      "name": "AutoShowState",
+      "type": "AutoShowStateMode",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "ReportResultViewMode",
+      "type": "ReportResultViewMode",
+      "form": "enum",
+      "default": "Auto"
+    },
+    {
+      "name": "ViewModeApplicationOnSetReportResult",
+      "type": "ViewModeApplicationOnSetReportResult",
+      "form": "enum",
+      "default": "Auto"
+    }
+  ]
 }
