@@ -32,6 +32,41 @@ def _skipped_value(kind: str, prop: str, value: str) -> bool:
     return False
 
 
+STRUCTURAL_KINDS = frozenset({
+    "FormAttribute", "FormCommand", "FormParameter",
+    "FormCommandSet", "FormEvents",
+})
+
+
+def structural_specs(element: str | None = None) -> list[dict]:
+    """Структурные кейсы формы: реквизиты, команды, параметры, события."""
+    current = versioning.current()
+    result = []
+    for item in forms.settings().get("structural_cases") or ():
+        kind_name = item["element_kind"]
+        if element is not None and kind_name != element:
+            continue
+        since = item.get("since")
+        if since and not versioning.at_least(current, since):
+            continue
+        case = identity.variant(
+            kind_name, item["property"], item["value"],
+            role="form-structural")
+        result.append({
+            "element_kind": kind_name,
+            "name": kind_name,
+            "uuid": case["uuid"],
+            "marker": case["marker"],
+            "property": item["property"],
+            "property_type": "structural",
+            "default": None,
+            "value": {"described": item["value"]},
+            "structural": item,
+            "same_as_default": False,
+        })
+    return result
+
+
 def _owner_root_props(owner_kind: str) -> set[str]:
     table = (form_model.profile().get("model") or {}).get(
         "root_owner_properties") or {}
@@ -95,13 +130,17 @@ def specs(element: str | None = None, limit: int | None = None,
           include_default: bool = False,
           owner_kind: str = "Catalog") -> list[dict]:
     form_model.require_complete()
+    if element in STRUCTURAL_KINDS:
+        return structural_specs(element)
     if element == "Form":
         return root_specs(owner_kind=owner_kind, limit=limit,
                           include_default=include_default)
     kinds = [element] if element else list(form_model.kinds())
-    result = (root_specs(owner_kind=owner_kind, limit=limit,
-                         include_default=include_default)
-              if element is None else [])
+    result = []
+    if element is None:
+        result.extend(root_specs(owner_kind=owner_kind, limit=limit,
+                                 include_default=include_default))
+        result.extend(structural_specs())
     for kind_name in kinds:
         base = identity.variant("Form.%s" % kind_name, None, None,
                                 role="element-default")
@@ -158,6 +197,9 @@ def render(kind: str, object_name: str, case: dict,
     # `UseAlways/Field` в каркасе — поля документа (RegisterRecords);
     # у других видов их нет.
     text = re.sub(r"\n[ \t]*<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
+    if case.get("structural"):
+        return forms.apply_structural_case(
+            text, case["structural"], kind, object_name)
     value = case.get("value") or {}
     attrs = value.get("attrs", "")
     inner = value.get("xml")

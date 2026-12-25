@@ -49,5 +49,107 @@
     "UsualGroup": {"Visible": "true", "Enabled": "true", "ShowTitle": "true"}
   },
   "event": "\t<Event name=\"{name}\" callType=\"{callType}\">{handler}</Event>\n",
-  "events": ["ПриСозданииНаСервере", "ПриОткрытии", "ПередЗаписью", "ПослеЗаписи"]
+  "events": ["ПриСозданииНаСервере", "ПриОткрытии", "ПередЗаписью", "ПослеЗаписи"],
+  "structural_cases": [
+    {
+      "element_kind": "FormAttribute",
+      "property": "FillCheck",
+      "value": "ShowError",
+      "section": "Attributes",
+      "xml": "\t\t<Attribute name=\"Реквизит1\" id=\"2\">\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>Реквизит 1</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>10</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t\t<SavedData>true</SavedData>\n\t\t\t<FillCheck>ShowError</FillCheck>\n\t\t</Attribute>\n"
+    },
+    {
+      "element_kind": "FormAttribute",
+      "property": "Type",
+      "value": "ValueTable",
+      "section": "Attributes",
+      "xml": "\t\t<Attribute name=\"ТаблицаЗначений1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>v8:ValueTable</v8:Type>\n\t\t\t</Type>\n\t\t\t<Columns>\n\t\t\t\t<Column name=\"Колонка1\" id=\"1\">\n\t\t\t\t\t<Title>\n\t\t\t\t\t\t<v8:item>\n\t\t\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t\t\t<v8:content>Колонка 1</v8:content>\n\t\t\t\t\t\t</v8:item>\n\t\t\t\t\t</Title>\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t\t\t</v8:StringQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t</Columns>\n\t\t</Attribute>\n"
+    },
+    {
+      "element_kind": "FormAttribute",
+      "property": "Type",
+      "value": "ValueTree",
+      "section": "Attributes",
+      "xml": "\t\t<Attribute name=\"ДеревоЗначений1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>v8:ValueTree</v8:Type>\n\t\t\t</Type>\n\t\t\t<Columns>\n\t\t\t\t<Column name=\"Узел1\" id=\"1\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:decimal</v8:Type>\n\t\t\t\t\t\t<v8:NumberQualifiers>\n\t\t\t\t\t\t\t<v8:Digits>10</v8:Digits>\n\t\t\t\t\t\t\t<v8:FractionDigits>0</v8:FractionDigits>\n\t\t\t\t\t\t\t<v8:AllowedSign>Any</v8:AllowedSign>\n\t\t\t\t\t\t</v8:NumberQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t</Columns>\n\t\t</Attribute>\n"
+    },
+    {
+      "element_kind": "FormAttribute",
+      "property": "Type",
+      "value": "DynamicList",
+      "section": "Attributes",
+      "xml": "\t\t<Attribute name=\"Список1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>cfg:DynamicList</v8:Type>\n\t\t\t</Type>\n\t\t\t<Settings xsi:type=\"DynamicList\">\n\t\t\t\t<ManualQuery>false</ManualQuery>\n\t\t\t\t<DynamicDataRead>true</DynamicDataRead>\n\t\t\t\t<MainTable>{kind}.{owner}</MainTable>\n\t\t\t\t<ListSettings>\n\t\t\t\t\t<dcsset:filter>\n\t\t\t\t\t\t<dcsset:viewMode>Normal</dcsset:viewMode>\n\t\t\t\t\t\t<dcsset:userSettingID>dfcece9d-5077-440b-b6b3-45a5cb4538eb</dcsset:userSettingID>\n\t\t\t\t\t</dcsset:filter>\n\t\t\t\t\t<dcsset:order>\n\t\t\t\t\t\t<dcsset:viewMode>Normal</dcsset:viewMode>\n\t\t\t\t\t\t<dcsset:userSettingID>88619765-ccb3-46c6-ac52-38e9c992ebd4</dcsset:userSettingID>\n\t\t\t\t\t</dcsset:order>\n\t\t\t\t\t<dcsset:conditionalAppearance>\n\t\t\t\t\t\t<dcsset:viewMode>Normal</dcsset:viewMode>\n\t\t\t\t\t\t<dcsset:userSettingID>b75fecce-942b-4aed-abc9-e6a02e460fb3</dcsset:userSettingID>\n\t\t\t\t\t</dcsset:conditionalAppearance>\n\t\t\t\t\t<dcsset:itemsViewMode>Normal</dcsset:itemsViewMode>\n\t\t\t\t\t<dcsset:itemsUserSettingID>911b6018-f537-43e8-a417-da56b22f9aec</dcsset:itemsUserSettingID>\n\t\t\t\t</ListSettings>\n\t\t\t</Settings>\n\t\t</Attribute>\n"
+    },
+    {
+      "element_kind": "FormAttribute",
+      "property": "Type",
+      "value": "SettingsComposer",
+      "section": "Attributes",
+      "xml": "\t\t<Attribute name=\"Компоновщик1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>dcsset:SettingsComposer</v8:Type>\n\t\t\t</Type>\n\t\t</Attribute>\n"
+    },
+    {
+      "element_kind": "FormCommand",
+      "property": "Representation",
+      "value": "TextPicture",
+      "section": "Commands",
+      "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>Команда 1</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t\t<ToolTip>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>Подсказка команды</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</ToolTip>\n\t\t\t<Shortcut>Ctrl+F1</Shortcut>\n\t\t\t<Picture>\n\t\t\t\t<xr:Ref>StdPicture.AddListItem</xr:Ref>\n\t\t\t\t<xr:LoadTransparent>true</xr:LoadTransparent>\n\t\t\t</Picture>\n\t\t\t<Action>Команда1</Action>\n\t\t\t<Representation>TextPicture</Representation>\n\t\t\t<ModifiesSavedData>true</ModifiesSavedData>\n\t\t\t<CurrentRowUse>Use</CurrentRowUse>\n\t\t</Command>\n"
+    },
+    {
+      "element_kind": "FormCommand",
+      "property": "Representation",
+      "value": "Text",
+      "section": "Commands",
+      "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Title>\n\t\t\t\t<v8:item>\n\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t<v8:content>Команда 1</v8:content>\n\t\t\t\t</v8:item>\n\t\t\t</Title>\n\t\t\t<Action>Команда1</Action>\n\t\t\t<Representation>Text</Representation>\n\t\t\t<CurrentRowUse>DontUse</CurrentRowUse>\n\t\t</Command>\n"
+    },
+    {
+      "element_kind": "FormCommand",
+      "property": "Representation",
+      "value": "Picture",
+      "section": "Commands",
+      "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Picture>\n\t\t\t\t<xr:Ref>StdPicture.Refresh</xr:Ref>\n\t\t\t\t<xr:LoadTransparent>true</xr:LoadTransparent>\n\t\t\t</Picture>\n\t\t\t<Action>Команда1</Action>\n\t\t\t<Representation>Picture</Representation>\n\t\t</Command>\n"
+    },
+    {
+      "element_kind": "FormCommand",
+      "property": "ActionPurpose",
+      "value": "Create",
+      "since": "2.21",
+      "section": "Commands",
+      "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Action>Команда1</Action>\n\t\t\t<ActionPurpose>Create</ActionPurpose>\n\t\t\t<SelectedRowsUse>Use</SelectedRowsUse>\n\t\t</Command>\n"
+    },
+    {
+      "element_kind": "FormCommand",
+      "property": "ActionPurpose",
+      "value": "Finish",
+      "since": "2.21",
+      "section": "Commands",
+      "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Action>Команда1</Action>\n\t\t\t<ActionPurpose>Finish</ActionPurpose>\n\t\t\t<SelectedRowsUse>DontUse</SelectedRowsUse>\n\t\t</Command>\n"
+    },
+    {
+      "element_kind": "FormParameter",
+      "property": "KeyParameter",
+      "value": "true",
+      "section": "Parameters",
+      "xml": "\t\t<Parameter name=\"Параметр1\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>10</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t\t<KeyParameter>true</KeyParameter>\n\t\t</Parameter>\n"
+    },
+    {
+      "element_kind": "FormParameter",
+      "property": "Type",
+      "value": "Ref",
+      "section": "Parameters",
+      "xml": "\t\t<Parameter name=\"Параметр1\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>cfg:{kind}Ref.{owner}</v8:Type>\n\t\t\t</Type>\n\t\t</Parameter>\n"
+    },
+    {
+      "element_kind": "FormCommandSet",
+      "property": "ExcludedCommand",
+      "value": "Close+Help",
+      "section": "CommandSet",
+      "xml": "\t<CommandSet>\n\t\t<ExcludedCommand>Close</ExcludedCommand>\n\t\t<ExcludedCommand>Help</ExcludedCommand>\n\t</CommandSet>\n"
+    },
+    {
+      "element_kind": "FormEvents",
+      "property": "Events",
+      "value": "OnOpen+OnCreateAtServer",
+      "section": "Events",
+      "xml": "\t<Events>\n\t\t<Event name=\"OnOpen\">ПриОткрытии</Event>\n\t\t<Event name=\"OnCreateAtServer\">ПриСозданииНаСервере</Event>\n\t</Events>\n"
+    }
+  ]
 }

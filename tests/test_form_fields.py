@@ -380,6 +380,27 @@ class Cases(unittest.TestCase):
                             form_fields.render(owner, owner + "_1", case),
                             base)
 
+    def test_structural_form_cases_render_and_respect_version(self):
+        from xgen import versioning
+
+        with versioning.use("2.20"):
+            cmds_220 = form_fields.specs("FormCommand")
+            self.assertFalse(any(c["property"] == "ActionPurpose"
+                                 for c in cmds_220))
+            all_struct = form_fields.structural_specs()
+            self.assertGreaterEqual(len(all_struct), 10)
+            for case in all_struct:
+                with self.subTest(kind=case["element_kind"],
+                                  val=case["value"]["described"]):
+                    xml = form_fields.render("Catalog", "Catalog_1", case)
+                    root = ET.fromstring(xml.encode("utf-8"))
+                    self.assertTrue(root.tag.endswith("Form"))
+                    self.assertNotIn("<ChildItems>", xml)
+        with versioning.use("2.21"):
+            cmds_221 = form_fields.specs("FormCommand")
+            self.assertTrue(any(c["property"] == "ActionPurpose"
+                                for c in cmds_221))
+
     def test_variant_changes_one_property(self):
         cases = form_fields.specs("InputField", limit=2)
         base, variant = cases[0], cases[1]
