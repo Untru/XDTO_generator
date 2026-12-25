@@ -16,8 +16,8 @@ from pathlib import Path
 from . import paths, versioning
 from .errors import XgenError
 
-# Сложные/структурные свойства: у них нет скалярного домена.
-SKIP_FORMS = {"path", "color", "font", "picture"}
+# Сложные/структурные свойства: у них нет автономного скалярного домена.
+SKIP_FORMS = {"path"}
 
 # Строковые свойства, значение которых — имя команды формы: без объявленной
 # команды платформа отвергает форму.
@@ -59,6 +59,12 @@ def kind(name: str) -> dict:
 
 def properties(name: str) -> list[dict]:
     return list(kind(name)["properties"])
+
+
+def root_properties() -> list[dict]:
+    """Свойства корня управляемой формы (`Form`)."""
+    return list(active_document().get("root_properties")
+                or document().get("root_properties") or [])
 
 
 def enums() -> dict:
@@ -191,9 +197,15 @@ def _build_form_model(path, types, all_enums, predefined, rules):
                  if prop["name"] not in skip]
         kinds_list.append({"element": kind_name, "type": kind_name,
                            "properties": props})
+    root_props = []
+    if "Form" in types:
+        skip = ignored.get("*", set()) | ignored.get("Form", set())
+        root_props = [prop for prop in _flatten_props(types, all_enums, "Form")
+                      if prop["name"] not in skip]
     removed = model_rules.get("removed_enum_values") or {}
     all_enums = _apply_removed_enums(all_enums, removed)
     return {"schema_version": 1, "source": str(path), "kinds": kinds_list,
+            "root_properties": root_props,
             "predefined_children": predefined, "enums": all_enums}
 
 
@@ -284,10 +296,13 @@ def domain(prop: dict, limit: int = 4) -> list[dict]:
     if form == "string":
         return [{"text": "Значение", "described": "Значение"},
                 {"text": "Значение2", "described": "Значение2"}]
+    custom = (profile().get("model") or {}).get("domains") or {}
+    if form in custom:
+        return [dict(item) for item in custom[form][:limit]]
     return []
 
 
 def is_testable(prop: dict) -> bool:
     return (prop.get("name") not in SKIP_NAMES
             and prop.get("form") in ("boolean", "number", "enum", "localized",
-                                     "string"))
+                                     "string", "color", "font", "picture"))

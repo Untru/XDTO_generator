@@ -216,6 +216,169 @@ class Cases(unittest.TestCase):
         counts = form_fields.count()
         self.assertGreaterEqual(counts["kinds"], 30)
         self.assertGreater(counts["cases"], 2000)
+        self.assertIn("Form", counts["by_kind"])
+        self.assertGreater(counts["by_kind"]["Form"], 40)
+
+    def test_form_root_properties_render_and_scope_by_owner(self):
+        from xgen import versioning
+
+        cat_specs = form_fields.specs("Form", owner_kind="Catalog")
+        cat_props = {item["property"] for item in cat_specs}
+        self.assertIn("WindowOpeningMode", cat_props)
+        self.assertIn("UseForFoldersAndItems", cat_props)
+        self.assertNotIn("AutoTime", cat_props)
+        self.assertNotIn("ReportFormType", cat_props)
+
+        doc_props = {item["property"]
+                     for item in form_fields.specs("Form", owner_kind="Document")}
+        self.assertIn("AutoTime", doc_props)
+        self.assertIn("UsePostingMode", doc_props)
+        self.assertNotIn("UseForFoldersAndItems", doc_props)
+
+        rep_props = {item["property"]
+                     for item in form_fields.specs("Form", owner_kind="Report")}
+        self.assertIn("ReportFormType", rep_props)
+        self.assertNotIn("AutoTime", rep_props)
+
+        width_case = next(item for item in cat_specs
+                          if item["property"] == "Width")
+        xml = form_fields.render("Catalog", "Catalog_1", width_case)
+        root = ET.fromstring(xml.encode("utf-8"))
+        self.assertTrue(root.tag.endswith("Form"))
+        self.assertLess(xml.index("<Width>"),
+                        xml.index("<UseForFoldersAndItems>"))
+        self.assertNotIn("<ChildItems>", xml)
+
+        with versioning.use("2.21"):
+            self.assertTrue(form_fields._skipped_value(
+                "Form", "WindowOpeningMode", "Independent"))
+            self.assertTrue(form_fields._skipped_value(
+                "Form", "Group", "Auto"))
+        with versioning.use("2.20"):
+            self.assertTrue(form_fields._skipped_value(
+                "Form", "ChildrenAlign", "TitlesLeftDataLeft"))
+            self.assertFalse(form_fields._skipped_value(
+                "Form", "WindowOpeningMode", "Independent"))
+
+    def test_color_font_and_picture_properties_render_well_formed(self):
+        items = form_fields.specs("InputField")
+        by_type = {item.get("property_type"): item
+                   for item in items if item.get("property_type") in (
+                       "color", "font", "picture")}
+        self.assertEqual(set(by_type), {"color", "font", "picture"})
+        for ptype, case in by_type.items():
+            with self.subTest(property_type=ptype):
+                text = form_fields.render("Catalog", "Catalog_1", case)
+                root = ET.fromstring(text.encode("utf-8"))
+                self.assertTrue(root.tag.endswith("Form"))
+                self.assertIn("<%s" % case["property"], text)
+        font_xml = form_fields.render("Catalog", "Catalog_1", by_type["font"])
+        self.assertIn('kind="', font_xml)
+        pic_xml = form_fields.render("Catalog", "Catalog_1", by_type["picture"])
+        self.assertIn("<xr:Ref>StdPicture.", pic_xml)
+
+    def test_color_picture_version_rules_and_button_order(self):
+        from xgen import versioning
+
+        with versioning.use("2.20"):
+            self.assertTrue(form_fields._skipped_value(
+                "InputField", "MultipleValuesPicture", "StdPicture.AddListItem"))
+        with versioning.use("2.21"):
+            self.assertFalse(form_fields._skipped_value(
+                "InputField", "MultipleValuesPicture", "StdPicture.AddListItem"))
+            self.assertFalse(form_fields._skipped_value(
+                "PictureField", "PictureColor", "web:AliceBlue"))
+            pf = next(item for item in form_fields.specs("PictureField")
+                      if item.get("property") == "TextColor")
+            rendered = form_fields.render("Catalog", "Catalog_1", pf)
+            self.assertIn("<TextColor>", rendered)
+            self.assertIn("<PictureColor>", rendered)
+        with versioning.use("2.22"):
+            self.assertTrue(form_fields._skipped_value(
+                "PictureField", "PictureColor", "web:AliceBlue"))
+            self.assertTrue(form_fields._skipped_value(
+                "PictureDecoration", "PictureColor", "web:AliceBlue"))
+            pf = next(item for item in form_fields.specs("PictureField")
+                      if item.get("property") == "TextColor")
+            rendered = form_fields.render("Catalog", "Catalog_1", pf)
+            self.assertIn("<TextColor>", rendered)
+            self.assertNotIn("<PictureColor>", rendered)
+        btn = next(item for item in form_fields.specs("Button")
+                   if item.get("property") == "TextColor")
+        btn_xml = form_fields.render("Catalog", "Catalog_1", btn)
+        self.assertLess(btn_xml.index("<DataPath>"),
+                        btn_xml.index("<TextColor>"))
+
+    def test_cli_form_fields_uses_selected_xml_version(self):
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen import versioning
+        from xgen.commands import gen
+
+        def run_cli(version):
+            real_specs = form_fields.specs
+            real_render = form_fields.render
+            seen = []
+
+            def specs(element=None, limit=None, owner_kind="Catalog"):
+                seen.append(versioning.current())
+                return real_specs(element, limit, owner_kind=owner_kind)
+
+            def render(kind, name, case):
+                seen.append(versioning.current())
+                return real_render(kind, name, case)
+
+            with tempfile.TemporaryDirectory() as directory:
+                args = SimpleNamespace(
+                    what="form-fields", kind="Catalog",
+                    element=["PictureField"], limit=4,
+                    dst=Path(directory), xml_version=version,
+                    edge_values=False)
+                with mock.patch.object(form_fields, "specs",
+                                       side_effect=specs), \
+                        mock.patch.object(form_fields, "render",
+                                          side_effect=render), \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    code = gen.run(args)
+                self.assertEqual(code, 0)
+                forms = [
+                    path.read_text(encoding="utf-8-sig")
+                    for path in Path(directory).rglob("Ext/Form.xml")]
+            self.assertTrue(seen)
+            self.assertEqual(set(seen), {version})
+            return [text for text in forms if "<TextColor>" in text]
+
+        old = run_cli("2.20")
+        new = run_cli("2.21")
+        self.assertTrue(old)
+        self.assertTrue(new)
+        self.assertTrue(all("<PictureColor>" not in text for text in old))
+        self.assertTrue(all("<PictureColor>" in text for text in new))
+
+    def test_form_root_cases_differ_from_base(self):
+        from xgen import versioning
+
+        for owner in ("Catalog", "Document", "Report"):
+            with versioning.use("2.20"):
+                specs = form_fields.specs("Form", owner_kind=owner)
+                base = form_fields.render(owner, owner + "_1", specs[0])
+                values = {(item["property"],
+                           item["value"].get("described"))
+                          for item in specs[1:]}
+                self.assertNotIn(("Title", "empty"), values)
+                for case in specs[1:]:
+                    with self.subTest(owner=owner,
+                                      property=case["property"],
+                                      value=case["value"].get("described")):
+                        self.assertNotEqual(
+                            form_fields.render(owner, owner + "_1", case),
+                            base)
 
     def test_structural_form_cases_render_and_respect_version(self):
         from xgen import versioning

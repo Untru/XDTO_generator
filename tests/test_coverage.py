@@ -57,6 +57,24 @@ class KindReport(unittest.TestCase):
         self.assertIn("Template", coverage.body_producers("Template"))
         self.assertIn("Template", coverage.body_producers("CommonTemplate"))
 
+    def test_excluded_854_extension_and_legacy_properties(self):
+        model = FakeModel({
+            "CommonModule": [
+                prop("Client", "boolean"),
+                prop("ActionOnConfigurationObjectMissing",
+                     "ActionOnExtensionCheckFailure"),
+            ],
+            "Configuration": [
+                prop("ActionOnExtendedConfigurationObjectsMissing",
+                     "CorrespondenceMissingActions"),
+                prop("DefaultExtensionPropertyCheckAction",
+                     "ActionOnExtensionCheckFailure"),
+                prop("TypeReductionByConfigurationExtensionMode",
+                     "TypeReductionMode"),
+            ],
+        })
+        self.assertEqual(coverage.report(model)["gaps"], {})
+
     def test_report_totals(self):
         document = coverage.report(self.model())
         self.assertEqual(document["kinds"], 1)

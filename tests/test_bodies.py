@@ -74,6 +74,50 @@ class Files(unittest.TestCase):
         self.assertNotIn("MainWindowModeNormal", current)
         self.assertNotIn("AnalyticsSystemClient", current)
 
+    def test_rights_object_rights_rls_and_flags(self):
+        import xml.etree.ElementTree as ET
+        from xgen.bodies import files as body_files
+
+        xml = body_files.rights_xml(
+            "Матрица",
+            ["ThinClient"],
+            flags={
+                "setForNewObjects": False,
+                "setForAttributesByDefault": True,
+                "independentRightsOfChildObjects": True,
+            },
+            objects=[
+                {
+                    "name": "Catalog.Справочник_UpdateDBCfg",
+                    "rights": [
+                        {"name": "Read", "value": True,
+                         "restriction": 'ГДЕ Код <> ""'},
+                        {"name": "Delete", "value": False},
+                    ],
+                },
+                {
+                    "name": "Catalog.Справочник_UpdateDBCfg.StandardAttribute.Description",
+                    "rights": [{"name": "Edit", "value": False}],
+                },
+                {
+                    "name": "Document.Документ_UpdateDBCfg.Attribute.Реквизит_UpdateDBCfg",
+                    "rights": ["View", {"name": "Edit", "value": False}],
+                },
+            ],
+            templates=[{
+                "name": "ШаблонОграничения(Параметр)",
+                "condition": "ГДЕ НЕ ПометкаУдаления",
+            }],
+        )
+        root = ET.fromstring(xml.encode("utf-8"))
+        self.assertTrue(root.tag.endswith("Rights"))
+        self.assertIn("<independentRightsOfChildObjects>true</independentRightsOfChildObjects>", xml)
+        self.assertIn("<condition>ГДЕ Код &lt;&gt; \"\"</condition>", xml)
+        self.assertIn("<restrictionTemplate>", xml)
+        self.assertLess(
+            xml.index("Catalog.Справочник_UpdateDBCfg</name>"),
+            xml.index("Catalog.Справочник_UpdateDBCfg.StandardAttribute.Description</name>"))
+
     def test_wsdefinition(self):
         root, written = build(["WSDefinition"])
         self.assertEqual(written, ["Ext/WSDefinition.xml"])

@@ -140,7 +140,93 @@
     },
     "rights": {
       "minimal": ["ThinClient"],
-      "varied": ["ThinClient", "Output"]
+      "filled": {
+        "flags": {
+          "setForNewObjects": false,
+          "setForAttributesByDefault": true,
+          "independentRightsOfChildObjects": false
+        },
+        "root": "default",
+        "objects": [
+          {
+            "name": "Catalog.Справочник_UpdateDBCfg",
+            "rights": [
+              {
+                "name": "Read",
+                "value": true,
+                "restriction": "#ШаблонОграничения(\"\")"
+              },
+              "Insert",
+              "Update",
+              "View",
+              "Edit"
+            ]
+          },
+          {
+            "name": "Catalog.Справочник_UpdateDBCfg.StandardAttribute.Description",
+            "rights": [
+              {"name": "Edit", "value": false}
+            ]
+          },
+          {
+            "name": "Document.Документ_UpdateDBCfg",
+            "rights": ["Read", "Update", "Posting", "UndoPosting", "View"]
+          },
+          {
+            "name": "Document.Документ_UpdateDBCfg.Attribute.Реквизит_UpdateDBCfg",
+            "rights": [
+              {"name": "Edit", "value": false}
+            ]
+          },
+          {
+            "name": "InformationRegister.РегистрСведений_UpdateDBCfg",
+            "rights": ["Read", "Update", "View"]
+          },
+          {
+            "name": "Constant.Константа_UpdateDBCfg",
+            "rights": ["Read", "View"]
+          },
+          {
+            "name": "Subsystem.Подсистема_UpdateDBCfg",
+            "rights": ["View"]
+          }
+        ],
+        "templates": [
+          {
+            "name": "ШаблонОграничения(Параметр)",
+            "condition": "ГДЕ НЕ ПометкаУдаления"
+          }
+        ]
+      },
+      "varied": {
+        "flags": {
+          "setForNewObjects": true,
+          "setForAttributesByDefault": false,
+          "independentRightsOfChildObjects": true
+        },
+        "root": [],
+        "objects": [
+          {
+            "name": "Catalog.Справочник_UpdateDBCfg",
+            "rights": [
+              {
+                "name": "Read",
+                "value": true,
+                "restriction": "ГДЕ Код <> \"\""
+              },
+              {"name": "Delete", "value": false},
+              {"name": "InteractiveDelete", "value": false},
+              {"name": "InteractiveDeleteMarked", "value": false},
+              {"name": "InteractiveDeletePredefinedData", "value": false},
+              {"name": "InteractiveDeleteMarkedPredefinedData", "value": false}
+            ]
+          },
+          {
+            "name": "Document.Документ_UpdateDBCfg.Attribute.Реквизит_UpdateDBCfg",
+            "rights": ["View", "Edit"]
+          }
+        ]
+      }
     }
   },
   "excluded_by_kind": {

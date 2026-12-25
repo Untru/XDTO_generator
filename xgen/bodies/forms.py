@@ -46,6 +46,18 @@ def base(kind: str, name: str, form_kind: str = "object") -> str:
             text, count=1, flags=re.S)
         text = re.sub(r"\n\t\t\t<UseAlways>.*?</UseAlways>",
                       "", text, flags=re.S)
+    elif kind == "Report" and form_kind == "object":
+        text = re.sub(
+            r"\t<AutoTime>.*?</RepostOnWrite>\n",
+            "\t<ReportFormType>Main</ReportFormType>\n"
+            "\t<AutoShowState>Auto</AutoShowState>\n"
+            "\t<ReportResultViewMode>Auto</ReportResultViewMode>\n"
+            "\t<ViewModeApplicationOnSetReportResult>Auto"
+            "</ViewModeApplicationOnSetReportResult>\n",
+            text, count=1, flags=re.S)
+        text = re.sub(r"\n\t\t\t<SavedData>.*?</SavedData>", "", text)
+        text = re.sub(r"\n\t\t\t<UseAlways>.*?</UseAlways>",
+                      "", text, flags=re.S)
     return text.replace("{{kind}}", kind).replace("{{object.name}}", name)
 
 
@@ -151,7 +163,9 @@ def _model_rank(order, element_kind, tag, serialization):
     return rank
 
 
-def _model_value_line(prop, value_xml):
+def _model_value_line(prop, value_xml, attrs=""):
+    if attrs:
+        return "\t\t\t<%s %s/>" % (prop, attrs)
     if value_xml is None:
         return "\t\t\t<%s/>" % prop
     if "<" not in value_xml:
@@ -193,7 +207,7 @@ def _rule_matches(rule, element_kind, prop, value_xml, props, data_path):
 
 
 def _model_property_lines(element_kind, props, order, prop, value_xml,
-                          data_path, serialization):
+                          data_path, serialization, attrs=""):
     regular = []
 
     def add(tag, line):
@@ -205,10 +219,11 @@ def _model_property_lines(element_kind, props, order, prop, value_xml,
                              props, data_path):
             continue
         for item in rule.get("add") or []:
-            xml = item["xml"].replace("{data_path}", data_path)
+            xml = (item["xml"].replace("{data_path}", data_path)
+                   .replace("{value}", value_xml or ""))
             add(item["tag"], "\t\t\t" + xml)
-    if prop and value_xml != "":
-        line = _model_value_line(prop, value_xml)
+    if prop and (value_xml != "" or attrs):
+        line = _model_value_line(prop, value_xml, attrs=attrs)
         count = next((rule.get("count", 1)
                       for rule in serialization.get("property_repeat") or []
                       if _rule_matches(rule, element_kind, prop, value_xml,
@@ -327,11 +342,55 @@ def apply_structural_case(text: str, spec: dict, kind: str,
         text = _ensure_block(text, "Parameters", anchor)
         return _insert_before(text, "\t</Parameters>", fragment)
     raise FormError("неизвестная секция формы: %s" % section)
+def _insert_root_tag(text: str, tag: str, line: str, order: dict) -> str:
+    text = re.sub(
+        r"\n?\t<%s\b[^>]*?(?:/>|>.*?</%s>)" % (re.escape(tag), re.escape(tag)),
+        "", text, count=1, flags=re.S)
+    rank = order.get(tag, 10 ** 6)
+    anchor_pos = text.find("\t<AutoCommandBar")
+    if anchor_pos < 0:
+        anchor_pos = text.find("\t<Attributes>")
+    if anchor_pos < 0:
+        raise FormError("в форме нет точки вставки свойства корня")
+    head = text[:anchor_pos]
+    for match in re.finditer(r"\n(\t<([A-Za-z0-9_]+)\b)", head):
+        if order.get(match.group(2), 10 ** 6) > rank:
+            return text[:match.start(1)] + line + text[match.start(1):]
+    return text[:anchor_pos] + line + text[anchor_pos:]
+
+
+def set_root_property(text: str, prop: str | None = None,
+                      value_xml: str | None = None) -> str:
+    """Поставить свойство корня `<Form>` в порядке XDTO-модели."""
+    text = re.sub(r"\n?\t<ChildItems>\s*</ChildItems>", "", text)
+    if not prop or value_xml == "":
+        return text
+    if value_xml is None:
+        line = "\t<%s/>\n" % prop
+    elif "<" not in value_xml:
+        line = "\t<%s>%s</%s>\n" % (prop, value_xml, prop)
+    else:
+        from ..xmlwrite import inner_lines
+
+        body = "".join("\n\t\t" + part for part in inner_lines(value_xml))
+        line = "\t<%s>%s\n\t</%s>\n" % (prop, body, prop)
+    root_props = form_model.root_properties()
+    props_set = {item["name"] for item in root_props}
+    order = {item["name"]: index for index, item in enumerate(root_props)}
+    text = _insert_root_tag(text, prop, line, order)
+    rules = form_model.profile()["serialization"].get("property_rules") or []
+    for rule in rules:
+        if not _rule_matches(rule, "Form", prop, value_xml, props_set, ""):
+            continue
+        for item in rule.get("add") or []:
+            text = _insert_root_tag(
+                text, item["tag"], "\t" + item["xml"] + "\n", order)
+    return text
 
 
 def add_model_element(text: str, element_kind: str, name: str,
                       prop: str | None = None, value_xml: str = "",
-                      data_path: str = "Объект") -> str:
+                      data_path: str = "Объект", attrs: str = "") -> str:
     """Элемент любого вида из XSD-модели, с одним явным свойством."""
     first = max_id(text) + 1
     model_props = form_model.properties(element_kind)
@@ -339,7 +398,8 @@ def add_model_element(text: str, element_kind: str, name: str,
     order = {item["name"]: index for index, item in enumerate(model_props)}
     serialization = form_model.profile()["serialization"]
     lines = _model_property_lines(
-        element_kind, props, order, prop, value_xml, data_path, serialization)
+        element_kind, props, order, prop, value_xml, data_path, serialization,
+        attrs=attrs)
     children, _ = _model_child_lines(element_kind, name, first, first + 1,
                                      serialization)
     lines.extend(children)

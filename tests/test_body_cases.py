@@ -131,8 +131,16 @@ class MatrixChildren(unittest.TestCase):
             Model(["Rights"]), "Role", config_name="Матрица")
         filled = next(spec for spec in specs
                       if spec["body"]["state"] == "filled")
-        self.assertIn("Configuration.Матрица",
-                      filled["extra_files"]["Ext/Rights.xml"])
+        varied = next(spec for spec in specs
+                      if spec["body"]["state"] == "varied")
+        filled_xml = filled["extra_files"]["Ext/Rights.xml"]
+        varied_xml = varied["extra_files"]["Ext/Rights.xml"]
+        self.assertIn("Configuration.Матрица", filled_xml)
+        self.assertIn("Catalog.Справочник_UpdateDBCfg", filled_xml)
+        self.assertIn("<restrictionTemplate>", filled_xml)
+        self.assertIn("<restrictionByCondition>", filled_xml)
+        self.assertIn("<setForNewObjects>true</setForNewObjects>", varied_xml)
+        self.assertIn("<condition>ГДЕ Код &lt;&gt; \"\"</condition>", varied_xml)
 
 
 class PairCases(unittest.TestCase):

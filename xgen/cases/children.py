@@ -80,6 +80,10 @@ def specs(model, parent_kind: str, child_kind: str,
     for prop in values.testable(model, child_kind, rules):
         if prop.name in excluded:
             continue
+        if (parent_kind == "Cube" and child_kind == "Dimension"
+                and prop.name in ("FillFromFillingValue", "FillValue")
+                and not versioning.at_least(versioning.current(), "2.17")):
+            continue
         if not parent_property_allowed(model, parent_kind, child_kind,
                                        prop.name):
             continue

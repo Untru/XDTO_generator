@@ -18,7 +18,10 @@ def _skipped_value(kind: str, prop: str, value: str) -> bool:
     for item in rules.get("absent_values") or []:
         if not versioning.at_least(current, item.get("since")):
             continue
-        if item.get("property") != prop or str(item.get("value")) != value:
+        if item.get("property") != prop:
+            continue
+        expected = str(item.get("value"))
+        if expected not in ("*", value):
             continue
         if item.get("kind") in ("*", kind):
             return True
@@ -64,13 +67,80 @@ def structural_specs(element: str | None = None) -> list[dict]:
     return result
 
 
+def _owner_root_props(owner_kind: str) -> set[str]:
+    table = (form_model.profile().get("model") or {}).get(
+        "root_owner_properties") or {}
+    all_scoped = {name for names in table.values() for name in names}
+    allowed = set(table.get(owner_kind) or ())
+    return all_scoped - allowed
+
+
+def root_specs(owner_kind: str = "Catalog", limit: int | None = None,
+               include_default: bool = False) -> list[dict]:
+    """Варианты свойств корня управляемой формы (`Form`)."""
+    form_model.require_complete()
+    skip = _owner_root_props(owner_kind)
+    base = identity.variant("Form", None, None, role="root-default")
+    result = [{
+        "element_kind": "Form",
+        "name": "Форма",
+        "uuid": base["uuid"],
+        "marker": base["marker"],
+        "property": None,
+        "value": None,
+        "same_as_default": False,
+    }]
+    base_form = render(owner_kind, "Форма", result[0])
+    for prop in form_model.root_properties():
+        if prop["name"] in skip or not form_model.is_testable(prop):
+            continue
+        domain = form_model.domain(prop)
+        if limit is not None:
+            domain = domain[:limit]
+        for value in domain:
+            # Пустой localized-текст платформа опускает: тег не пишется,
+            # и такой кейс совпал бы с базовой формой.
+            if value.get("xml") == "" and not value.get("text"):
+                continue
+            same = value["described"] == prop.get("default")
+            if same and not include_default:
+                continue
+            if _skipped_value("Form", prop["name"], str(value["described"])):
+                continue
+            case = identity.variant(
+                "Form", prop["name"], value["described"], role="root")
+            item = {
+                "element_kind": "Form",
+                "name": "Форма",
+                "uuid": case["uuid"],
+                "marker": case["marker"],
+                "property": prop["name"],
+                "property_type": prop.get("form"),
+                "default": prop.get("default"),
+                "value": value,
+                "same_as_default": same,
+            }
+            if render(owner_kind, "Форма", item) == base_form:
+                continue
+            result.append(item)
+    return result
+
+
 def specs(element: str | None = None, limit: int | None = None,
-          include_default: bool = False) -> list[dict]:
+          include_default: bool = False,
+          owner_kind: str = "Catalog") -> list[dict]:
     form_model.require_complete()
     if element in STRUCTURAL_KINDS:
         return structural_specs(element)
+    if element == "Form":
+        return root_specs(owner_kind=owner_kind, limit=limit,
+                          include_default=include_default)
     kinds = [element] if element else list(form_model.kinds())
-    result = structural_specs() if element is None else []
+    result = []
+    if element is None:
+        result.extend(root_specs(owner_kind=owner_kind, limit=limit,
+                                 include_default=include_default))
+        result.extend(structural_specs())
     for kind_name in kinds:
         base = identity.variant("Form.%s" % kind_name, None, None,
                                 role="element-default")
@@ -131,15 +201,19 @@ def render(kind: str, object_name: str, case: dict,
         return forms.apply_structural_case(
             text, case["structural"], kind, object_name)
     value = case.get("value") or {}
+    attrs = value.get("attrs", "")
     inner = value.get("xml")
     if inner is None and "text" in value:
         inner = escape(str(value["text"]))
+    if case.get("element_kind") == "Form":
+        return forms.set_root_property(text, case.get("property"), inner)
     return forms.add_model_element(text, case["element_kind"], case["name"],
-                                   case.get("property"), inner)
+                                   case.get("property"), inner or "",
+                                   attrs=attrs)
 
 
 def count(limit: int | None = None) -> dict:
-    rows = {}
+    rows = {"Form": len(root_specs(limit=limit)) - 1}
     for kind_name in form_model.kinds():
         rows[kind_name] = len(specs(kind_name, limit)) - 1
     return {

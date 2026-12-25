@@ -7,6 +7,7 @@
     "model_removed_enum_values": "значения перечислений, которые платформа не принимает в модели форм",
     "model_simple_types": "простые XSD-типы logform → форма значения (XSD v8.1c.ru-8.3-xcf-logform.xsd)",
     "model_kinds_since": "появление видов logform по пробам ресурсов: PDFDocumentField есть с 8.3.21 и отсутствует в 8.3.7–8.3.20",
+    "model_domains": "домены значений color/font/picture для элементов форм, проверены импортом/экспортом 8.3.27.2214, 8.5.1.1529 и 8.5.4.2072",
     "serialization_tooltip_only": "виды элементов без ContextMenu: платформа пишет только ExtendedTooltip (включая Button)",
     "serialization_no_children": "виды элементов без обязательных дочерних ContextMenu/ExtendedTooltip",
     "serialization_auto_command_bar": "виды элементов с дочерним AutoCommandBar по выгрузке платформы",
@@ -15,7 +16,8 @@
     "serialization_property_repeat": "тройная запись OnMainServerUnavalableBehavior у Field в 2.21+ по выгрузке платформы",
     "serialization_additions": "обязательные дочерние элементы-дополнения Table/PDFDocumentField (проба платформы)",
     "cases_absent_values": "снято с импорта/экспорта 2.21: значение нормализуется к отсутствию свойства или другому значению и не переживает импорт",
-    "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке"
+    "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке",
+    "model_root_owner_properties": "свойства корня Form, зависящие от вида владельца (Catalog/Document/Report), измерены импортом/экспортом 8.3.27/8.5.1/8.5.4"
   },
   "model": {
     "kinds_since": {
@@ -108,6 +110,68 @@
       "TableFieldEditMode": [
         "Enter"
       ]
+    },
+    "domains": {
+      "color": [
+        {
+          "text": "web:AliceBlue",
+          "described": "web:AliceBlue"
+        },
+        {
+          "text": "win:ButtonFace",
+          "described": "win:ButtonFace"
+        },
+        {
+          "text": "#12AB34",
+          "described": "#12AB34"
+        },
+        {
+          "text": "style:FormTextColor",
+          "described": "style:FormTextColor"
+        }
+      ],
+      "font": [
+        {
+          "attrs": "ref=\"sys:DefaultGUIFont\" bold=\"true\" kind=\"WindowsFont\"",
+          "described": "WindowsFont"
+        },
+        {
+          "attrs": "faceName=\"Arial\" height=\"10\" bold=\"false\" italic=\"false\" underline=\"false\" strikeout=\"false\" kind=\"Absolute\" scale=\"100\"",
+          "described": "Absolute"
+        },
+        {
+          "attrs": "ref=\"style:NormalTextFont\" kind=\"StyleItem\"",
+          "described": "StyleItem"
+        }
+      ],
+      "picture": [
+        {
+          "text": "",
+          "xml": "<xr:Ref>StdPicture.AddListItem</xr:Ref><xr:LoadTransparent>true</xr:LoadTransparent>",
+          "described": "StdPicture.AddListItem"
+        },
+        {
+          "text": "",
+          "xml": "<xr:Ref>StdPicture.Refresh</xr:Ref><xr:LoadTransparent>true</xr:LoadTransparent>",
+          "described": "StdPicture.Refresh"
+        }
+      ]
+    },
+    "root_owner_properties": {
+      "Catalog": [
+        "UseForFoldersAndItems"
+      ],
+      "Document": [
+        "AutoTime",
+        "UsePostingMode",
+        "RepostOnWrite"
+      ],
+      "Report": [
+        "ReportFormType",
+        "AutoShowState",
+        "ReportResultViewMode",
+        "ViewModeApplicationOnSetReportResult"
+      ]
     }
   },
   "serialization": {
@@ -136,6 +200,33 @@
           "DataPath": 900001
         },
         "anchored": [
+          {
+            "anchor": "DataPath",
+            "offset": 1,
+            "add_order_rank": true,
+            "tags": [
+              "Title",
+              "ToolTipRepresentation",
+              "RepresentationInContextMenu",
+              "TextColor",
+              "BackColor",
+              "BorderColor",
+              "Font",
+              "Shape",
+              "ShapeRepresentation",
+              "Picture",
+              "PictureLocation",
+              "LocationInCommandBar",
+              "CommandUniqueness",
+              "OnMainServerUnavalableBehavior",
+              "ButtonImportance",
+              "BackPicture",
+              "BackPictureEffect",
+              "CardPictureAndTitleAlign",
+              "PictureHeight",
+              "ShowAsCard"
+            ]
+          },
           {
             "anchor": "DataPath",
             "offset": 1,
@@ -173,6 +264,58 @@
       }
     },
     "property_rules": [
+      {
+        "id": "picture-field-text-color-221",
+        "element": "PictureField",
+        "prop": "TextColor",
+        "since": "2.21",
+        "before": "2.22",
+        "add": [
+          {
+            "tag": "PictureColor",
+            "xml": "<PictureColor>{value}</PictureColor>"
+          }
+        ]
+      },
+      {
+        "id": "picture-field-picture-color-221",
+        "element": "PictureField",
+        "prop": "PictureColor",
+        "since": "2.21",
+        "before": "2.22",
+        "add": [
+          {
+            "tag": "TextColor",
+            "xml": "<TextColor>{value}</TextColor>"
+          }
+        ]
+      },
+      {
+        "id": "picture-decoration-text-color-221",
+        "element": "PictureDecoration",
+        "prop": "TextColor",
+        "since": "2.21",
+        "before": "2.22",
+        "add": [
+          {
+            "tag": "PictureColor",
+            "xml": "<PictureColor>{value}</PictureColor>"
+          }
+        ]
+      },
+      {
+        "id": "picture-decoration-picture-color-221",
+        "element": "PictureDecoration",
+        "prop": "PictureColor",
+        "since": "2.21",
+        "before": "2.22",
+        "add": [
+          {
+            "tag": "TextColor",
+            "xml": "<TextColor>{value}</TextColor>"
+          }
+        ]
+      },
       {
         "id": "button-type",
         "element": "Button",
@@ -302,6 +445,71 @@
             "xml": "<CellHyperlinkDisplayVariant>Always</CellHyperlinkDisplayVariant>"
           }
         ]
+      },
+      {
+        "id": "form-command-bar-none-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "None",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>false</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-command-bar-top-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "Top",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>true</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-command-bar-bottom-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "Bottom",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>true</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-show-command-bar-true-221",
+        "element": "Form",
+        "prop": "ShowCommandBar",
+        "value": "true",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "CommandBarLocation",
+            "xml": "<CommandBarLocation>Top</CommandBarLocation>"
+          }
+        ]
+      },
+      {
+        "id": "form-show-command-bar-false-221",
+        "element": "Form",
+        "prop": "ShowCommandBar",
+        "value": "false",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "CommandBarLocation",
+            "xml": "<CommandBarLocation>None</CommandBarLocation>"
+          }
+        ]
       }
     ],
     "property_repeat": [
@@ -406,9 +614,84 @@
         "value": "Picture",
         "since": "2.21",
         "reason": "платформа нормализует Picture к Button"
+      },
+      {
+        "kind": "PictureField",
+        "property": "PictureColor",
+        "value": "*",
+        "since": "2.22",
+        "reason": "8.5.4 (2.22) не сохраняет PictureColor при выгрузке формы (измерено 8.5.4.2072)"
+      },
+      {
+        "kind": "PictureDecoration",
+        "property": "PictureColor",
+        "value": "*",
+        "since": "2.22",
+        "reason": "8.5.4 (2.22) не сохраняет PictureColor при выгрузке формы (измерено 8.5.4.2072)"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesLeftDataLeft",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsLeftTitlesLeft"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesLeftDataRight",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsRightTitlesLeft"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesRightDataLeft",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsLeftTitlesRight"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesRightDataRight",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsRightTitlesRight"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "Auto",
+        "since": "2.21",
+        "reason": "значение по умолчанию в 8.5+, платформа опускает тег"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "Independent",
+        "since": "2.21",
+        "reason": "платформа нормализует Independent к DontBlock"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "LockOwnerWindow",
+        "since": "2.21",
+        "reason": "платформа нормализует LockOwnerWindow к LockOwner"
+      },
+      {
+        "kind": "Form",
+        "property": "Group",
+        "value": "Auto",
+        "since": "2.21",
+        "reason": "значение по умолчанию в 8.5+, платформа опускает тег"
       }
     ],
     "absent_props_legacy": [
+      {
+        "kind": "InputField",
+        "property": "MultipleValuesPicture",
+        "since": "2.21"
+      },
       {
         "kind": "Table",
         "property": "RefreshRequest",
