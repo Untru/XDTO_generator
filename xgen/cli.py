@@ -641,6 +641,10 @@ def main(argv=None) -> int:
     p_gen.add_argument("--kinds", nargs="*", default=None,
                        help="устаревший список видов для combine; используйте --kind")
     p_gen.add_argument("--config-name", default="Конфигурация")
+    p_gen.add_argument(
+        "--languages", default=None,
+        help="коды языков через запятую, например ru,en или ru,en,ro "
+             "(по умолчанию ru)")
     p_gen.add_argument("--compatibility",
                        help="режим совместимости конфигурации, например Version8_3_27")
     p_gen.add_argument("--object", action="append",

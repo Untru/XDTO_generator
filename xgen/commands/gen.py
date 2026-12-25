@@ -6,8 +6,9 @@ import os
 import sys
 from pathlib import Path
 
-from .. import generate, textio, values, versioning
+from .. import generate, languages, textio, values, versioning
 from ..cases import children
+from ..errors import XgenError
 from ..model import platform, xdto
 from ..bodies import forms
 from . import verify_set
@@ -219,8 +220,13 @@ def configuration(args) -> int:
     options = {(spec["kind"], spec["name"]): {
         "modules": spec.get("modules", False), "help": False}
         for spec in helper_specs}
+    if getattr(args, "bodies", False):
+        for key in objects:
+            options[key] = {"external": True,
+                            "modules": not getattr(args, "no_modules", False),
+                            "config_name": args.name or "Конфигурация"}
     synonyms = {(spec["kind"], spec["name"]):
-                [{"lang": "ru", "content": spec.get("marker") or spec["name"]}]
+                languages.items(spec.get("marker") or spec["name"])
                 for spec in helper_specs}
     try:
         written = generate.build_configuration(
@@ -636,8 +642,17 @@ def form_fields(args) -> int:
 
 def run(args) -> int:
     """Точка входа `gen`: краевые числа — только по флагу `--edge-values`."""
-    with values.use_edge_numbers(getattr(args, "edge_values", False)):
-        return _run(args)
+    try:
+        lang_ctx = languages.use(getattr(args, "languages", None))
+        lang_ctx.__enter__()
+    except XgenError as error:
+        print("ошибка языков: %s" % error, file=sys.stderr)
+        return 2
+    try:
+        with values.use_edge_numbers(getattr(args, "edge_values", False)):
+            return _run(args)
+    finally:
+        lang_ctx.__exit__(None, None, None)
 
 
 def _run(args) -> int:

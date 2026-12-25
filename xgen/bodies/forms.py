@@ -12,10 +12,29 @@ import json
 import re
 from functools import lru_cache
 
-from .. import form_model, paths, versioning
+from .. import form_model, languages, paths, versioning
 from ..errors import XgenError
 
 MAX_ID = re.compile(r'id="(-?\d+)"')
+_V8_RU_ITEM = re.compile(
+    r"(?P<indent>[ \t]*)<v8:item>\s*<v8:lang>ru</v8:lang>\s*"
+    r"<v8:content>(?P<text>[^<]*)</v8:content>\s*</v8:item>")
+
+
+def _localize_items(fragment: str) -> str:
+    if languages.is_default():
+        return fragment
+
+    def _expand(match: re.Match) -> str:
+        indent = match.group("indent")
+        text = match.group("text")
+        return "\n".join(
+            "%s<v8:item>\n%s\t<v8:lang>%s</v8:lang>\n"
+            "%s\t<v8:content>%s</v8:content>\n%s</v8:item>"
+            % (indent, indent, code, indent, text, indent)
+            for code in languages.current())
+
+    return _V8_RU_ITEM.sub(_expand, fragment)
 
 
 class FormError(XgenError):
@@ -93,8 +112,8 @@ def add_attribute(text: str, name: str, type_xml: str | None = None) -> str:
 
 def add_command(text: str, name: str, title: str | None = None) -> str:
     text = _ensure_block(text, "Commands", "Attributes")
-    fragment = settings()["command"].format(
-        name=name, id=max_id(text) + 1, title=title or name)
+    fragment = _localize_items(settings()["command"].format(
+        name=name, id=max_id(text) + 1, title=title or name))
     return _insert_before(text, "</Commands>", fragment)
 
 
@@ -111,9 +130,9 @@ def add_element(text: str, element: str, name: str, data_path: str = "",
     if element not in templates:
         raise FormError("неизвестный элемент формы: %s" % element)
     first = max_id(text) + 1
-    fragment = templates[element].format(
+    fragment = _localize_items(templates[element].format(
         name=name, id=first, id2=first + 1, id3=first + 2,
-        dataPath=data_path, title=title or name)
+        dataPath=data_path, title=title or name))
     return _insert_before(text, "</ChildItems>", fragment)
 
 
@@ -315,8 +334,8 @@ def apply_structural_case(text: str, spec: dict, kind: str,
     """Добавить структурный блок формы (реквизит, команду, параметр, события)."""
     text = re.sub(r"\n?\t<ChildItems>\s*</ChildItems>", "", text)
     section = spec["section"]
-    fragment = (spec["xml"].replace("{kind}", kind)
-                .replace("{owner}", owner_name))
+    fragment = _localize_items(spec["xml"].replace("{kind}", kind)
+                               .replace("{owner}", owner_name))
     if section == "CommandSet":
         match = re.search(r"<Form\b[^>]*>\r?\n", text)
         if not match:

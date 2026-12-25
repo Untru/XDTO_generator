@@ -17,11 +17,11 @@ import os
 import sys
 from pathlib import Path
 
-from .. import (children, defaults, form_model, generate, paths, textio,
-                versioning)
+from .. import (children, defaults, form_model, generate, languages, paths,
+                textio, versioning)
 from ..cases import form_fields, helpers, variants
 from ..model import xdto
-from ..render import det_uuid, template_set
+from ..render import template_set
 
 EDS = {"Table", "Cube", "DimensionTable"}
 
@@ -34,28 +34,27 @@ def _configuration(root: Path, objects, model=None,
                    xml_version: str = "2.20") -> None:
     from ..model import versions
 
+    active = languages.current()
+    lang_decls = [("Language", languages.info(code)["name"])
+                  for code in active]
+    default_lang = languages.info(active[0])["name"]
     declarations = generate._declarations(
-        [("Language", generate.DEFAULT_LANGUAGE), *objects], xml_version, model)
+        [*lang_decls, *objects], xml_version, model)
     compatibility, extension = versions.compatibility(xml_version)
-    data = defaults.configuration(name="Матрица", child_objects=declarations,
-                                  compatibility_mode=compatibility,
-                                  extension_compatibility_mode=extension,
-                                  model=model)
+    data = defaults.configuration(
+        name="Матрица", child_objects=declarations,
+        compatibility_mode=compatibility,
+        extension_compatibility_mode=extension,
+        default_language=("Language." + default_lang
+                          if not languages.is_default(active) else None),
+        model=model)
     data["hasExtensionProperties"] = False
     text = generate.filter_model(generate.apply_xml_version(
         template_set(paths.TEMPLATES).render(
             "Configuration_template.xml", {"configuration": data}),
         xml_version), model, kind="Configuration")
     _write(root / "Configuration.xml", text)
-    language = generate.apply_xml_version(
-        template_set(paths.TEMPLATES).render(
-            "Language_template.xml", {"language": {
-                "uuid": det_uuid("Language", generate.DEFAULT_LANGUAGE),
-                "name": generate.DEFAULT_LANGUAGE,
-                "synonym": [{"lang": "ru",
-                             "content": generate.DEFAULT_LANGUAGE}],
-                "languageCode": "ru"}}), xml_version)
-    _write(root / "Languages" / (generate.DEFAULT_LANGUAGE + ".xml"), language)
+    generate.write_languages(root, xml_version, model=model, codes=active)
 
 
 def build(dst, *, version: str | None = None,
@@ -63,7 +62,7 @@ def build(dst, *, version: str | None = None,
           with_forms: bool = True, form_limit: int | None = 2,
           form_parent: str = "Catalog", kinds=None,
           bodies: bool = False, model=None,
-          source: str = "platform", edt_dir=None) -> dict:
+          source: str = "platform", edt_dir=None, langs=None) -> dict:
     if model is None:
         model = xdto.XDToModel.from_source(
             version, source=source, edt_dir=edt_dir)
@@ -93,7 +92,8 @@ def build(dst, *, version: str | None = None,
     excluded_helper_kinds = set()
     blocked_helper_refs = set()
     generated_texts = []
-    with versioning.use(xml_version), versioning.use_model(model):
+    with versioning.use(xml_version), versioning.use_model(model), \
+            languages.use(langs if langs is not None else languages.current()):
         needs_form_model = with_forms or bodies
         if needs_form_model:
             form_model.require_complete()
@@ -204,8 +204,7 @@ def build(dst, *, version: str | None = None,
                 external = False
             generate.build_object(
                 spec["kind"], spec["name"], root, model=model,
-                synonym=[{"lang": "ru",
-                          "content": spec.get("marker") or spec["name"]}],
+                synonym=languages.items(spec.get("marker") or spec["name"]),
                 children=children_data,
                 modules=spec.get("modules", False), help=False,
                 external=external, indexes=False,
@@ -249,7 +248,8 @@ def combine(args) -> int:
                          with_forms=not args.no_forms,
                          form_limit=args.form_limit,
                          kinds=args.kinds, bodies=args.bodies,
-                         source=source, edt_dir=edt_dir)
+                         source=source, edt_dir=edt_dir,
+                         langs=getattr(args, "languages", None))
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("конфигурация не собралась: %s" % error, file=sys.stderr)
         return 2
