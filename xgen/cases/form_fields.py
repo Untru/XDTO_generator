@@ -32,14 +32,13 @@ def _skipped_value(kind: str, prop: str, value: str) -> bool:
     return False
 
 
-STRUCTURAL_KINDS = frozenset({
-    "FormAttribute", "FormCommand", "FormParameter",
-    "FormCommandSet", "FormEvents",
-})
+STRUCTURAL_KINDS = frozenset(
+    item["element_kind"]
+    for item in forms.settings().get("structural_cases") or ())
 
 
 def structural_specs(element: str | None = None) -> list[dict]:
-    """Структурные кейсы формы: реквизиты, команды, параметры, события."""
+    """Структурные кейсы формы: реквизиты, команды, контейнеры, события, УО."""
     current = versioning.current()
     result = []
     for item in forms.settings().get("structural_cases") or ():
@@ -48,6 +47,9 @@ def structural_specs(element: str | None = None) -> list[dict]:
             continue
         since = item.get("since")
         if since and not versioning.at_least(current, since):
+            continue
+        before = item.get("before")
+        if before and versioning.at_least(current, before):
             continue
         case = identity.variant(
             kind_name, item["property"], item["value"],
@@ -92,9 +94,9 @@ def root_specs(owner_kind: str = "Catalog", limit: int | None = None,
     }]
     base_form = render(owner_kind, "Форма", result[0])
     for prop in form_model.root_properties():
-        if prop["name"] in skip or not form_model.is_testable(prop):
+        if prop["name"] in skip or not form_model.is_testable(prop, "Form"):
             continue
-        domain = form_model.domain(prop)
+        domain = form_model.domain(prop, element_kind="Form")
         if limit is not None:
             domain = domain[:limit]
         for value in domain:
@@ -154,9 +156,9 @@ def specs(element: str | None = None, limit: int | None = None,
             "same_as_default": False,
         })
         for prop in form_model.properties(kind_name):
-            if not form_model.is_testable(prop):
+            if not form_model.is_testable(prop, kind_name):
                 continue
-            domain = form_model.domain(prop)
+            domain = form_model.domain(prop, element_kind=kind_name)
             if limit is not None:
                 domain = domain[:limit]
             for value in domain:
@@ -205,11 +207,22 @@ def render(kind: str, object_name: str, case: dict,
     inner = value.get("xml")
     if inner is None and "text" in value:
         inner = escape(str(value["text"]))
+    data_path = "Объект"
+    if case.get("property_type") == "path" and inner:
+        path_attrs = forms.settings().get("path_attributes") or {}
+        root_attr = inner.split(".", 1)[0]
+        if root_attr in path_attrs:
+            text = forms.ensure_attribute_xml(
+                text, root_attr, path_attrs[root_attr])
+        if case.get("element_kind") == "Table":
+            data_path = "Таблица1"
+        elif case.get("property") == "DataPath":
+            data_path = inner
     if case.get("element_kind") == "Form":
         return forms.set_root_property(text, case.get("property"), inner)
     return forms.add_model_element(text, case["element_kind"], case["name"],
                                    case.get("property"), inner or "",
-                                   attrs=attrs)
+                                   data_path=data_path, attrs=attrs)
 
 
 def count(limit: int | None = None) -> dict:

@@ -395,11 +395,108 @@ class Cases(unittest.TestCase):
                     xml = form_fields.render("Catalog", "Catalog_1", case)
                     root = ET.fromstring(xml.encode("utf-8"))
                     self.assertTrue(root.tag.endswith("Form"))
-                    self.assertNotIn("<ChildItems>", xml)
+                    if case["structural"]["section"] == "ChildItems":
+                        self.assertIn("<ChildItems>", xml)
+                    else:
+                        self.assertNotIn("<ChildItems>", xml)
         with versioning.use("2.21"):
             cmds_221 = form_fields.specs("FormCommand")
             self.assertTrue(any(c["property"] == "ActionPurpose"
                                 for c in cmds_221))
+
+    def test_nested_containers_ca_and_element_events_render_and_version(self):
+        from xgen import versioning
+
+        kinds = ("FormTable", "FormPages", "FormUsualGroup",
+                 "FormCommandBar", "FormConditionalAppearance",
+                 "FormElementEvents")
+        for version, expect_cb_type in (("2.20", True), ("2.21", False),
+                                        ("2.22", False)):
+            with versioning.use(version):
+                for ek in kinds:
+                    cases = form_fields.specs(ek)
+                    self.assertTrue(cases, (version, ek))
+                    for case in cases:
+                        with self.subTest(version=version, kind=ek,
+                                          prop=case["property"]):
+                            xml = form_fields.render(
+                                "Catalog", "Catalog_1", case)
+                            root = ET.fromstring(xml.encode("utf-8"))
+                            self.assertTrue(root.tag.endswith("Form"))
+                            if ek == "FormTable":
+                                self.assertIn("<RowFilter xsi:nil=\"true\"/>",
+                                              xml)
+                                self.assertEqual(
+                                    "<CheckBoxType>Auto</CheckBoxType>" in xml,
+                                    expect_cb_type)
+                            if ek == "FormConditionalAppearance":
+                                self.assertLess(
+                                    xml.index("<Attributes>"),
+                                    xml.index("<ConditionalAppearance>"))
+                                self.assertLess(
+                                    xml.index("</ConditionalAppearance>"),
+                                    xml.index("</Attributes>"))
+                                for param in ("ЦветФона", "ЦветТекста", "Шрифт"):
+                                    self.assertIn(
+                                        "<dcscor:parameter>%s</dcscor:parameter>"
+                                        % param, xml)
+                            if ek == "FormElementEvents":
+                                self.assertIn("<Events>", xml)
+
+    def test_path_properties_unlocked_and_skipped_with_provenance(self):
+        from xgen import versioning
+
+        prof = form_model.profile()
+        self.assertIn("model_path_values", prof["provenance"])
+        self.assertIn("model_skipped_path_properties", prof["provenance"])
+        skipped = prof["model"]["skipped_path_properties"]["InputField"]
+        self.assertEqual(set(skipped), {
+            "MultipleValueDataPath",
+            "MultipleValuePictureDataPath",
+            "MultipleValuePresentDataPath",
+        })
+
+        with versioning.use("2.21"):
+            cat_paths = [c for c in form_fields.specs(owner_kind="Catalog")
+                         if c.get("property_type") == "path"]
+            self.assertEqual(len(cat_paths), 46)
+            for case in cat_paths:
+                xml = form_fields.render("Catalog", "Catalog_1", case)
+                ET.fromstring(xml.encode("utf-8"))
+                self.assertEqual(xml.count("<%s>" % case["property"]), 1, case)
+                self.assertLessEqual(xml.count("<DataPath>"), 1, case)
+                if case["element_kind"] == "Table":
+                    self.assertIn('<Attribute name="Таблица1"', xml)
+                    self.assertIn('<RowFilter xsi:nil="true"/>', xml)
+                else:
+                    self.assertIn('<Attribute name="РеквизитСтрока"', xml)
+
+            cat_root_paths = {c["property"]
+                              for c in form_fields.specs("Form", owner_kind="Catalog")
+                              if c.get("property_type") == "path"}
+            self.assertEqual(cat_root_paths, set())
+            rep_paths = [c for c in form_fields.specs("Form", owner_kind="Report")
+                         if c.get("property_type") == "path"]
+            self.assertEqual({c["property"] for c in rep_paths},
+                             {"ReportResult", "DetailsData", "VariantAppearance"})
+            for case in rep_paths:
+                xml = form_fields.render("Report", "Report_1", case)
+                ET.fromstring(xml.encode("utf-8"))
+                self.assertIn('<Attribute name="%s"' % case["value"]["text"], xml)
+
+            rb_vis = next(c for c in form_fields.specs("RadioButtonField")
+                          if c.get("property") == "Visible"
+                          and c["value"]["described"] == "false")
+            rb_xml = form_fields.render("Catalog", "Catalog_1", rb_vis)
+            self.assertLess(rb_xml.index("<Visible>false</Visible>"),
+                            rb_xml.index("<RadioButtonType>Auto</RadioButtonType>"))
+        with versioning.use("2.20"):
+            cb_vis = next(c for c in form_fields.specs("CheckBoxField")
+                          if c.get("property") == "Visible"
+                          and c["value"]["described"] == "false")
+            cb_xml = form_fields.render("Catalog", "Catalog_1", cb_vis)
+            self.assertLess(cb_xml.index("<Visible>false</Visible>"),
+                            cb_xml.index("<CheckBoxType>Auto</CheckBoxType>"))
 
     def test_variant_changes_one_property(self):
         cases = form_fields.specs("InputField", limit=2)

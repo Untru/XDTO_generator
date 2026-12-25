@@ -17,7 +17,9 @@
     "serialization_additions": "обязательные дочерние элементы-дополнения Table/PDFDocumentField (проба платформы)",
     "cases_absent_values": "снято с импорта/экспорта 2.21: значение нормализуется к отсутствию свойства или другому значению и не переживает импорт",
     "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке",
-    "model_root_owner_properties": "свойства корня Form, зависящие от вида владельца (Catalog/Document/Report), измерены импортом/экспортом 8.3.27/8.5.1/8.5.4"
+    "model_root_owner_properties": "свойства корня Form, зависящие от вида владельца (Catalog/Document/Report), измерены импортом/экспортом 8.3.27/8.5.1/8.5.4",
+    "model_path_values": "тестовые привязки path-свойств (LFEDataPath) к реквизитам/колонкам формы, проверены импортом/экспортом 8.3.27.2214, 8.5.1.1529 и 8.5.4.2072",
+    "model_skipped_path_properties": "path-свойства, которые 1С кодирует внутренними числовыми путями (1/<id>[/<col_id>]) при выгрузке формы (измерено 8.3.27.2214, 8.5.1.1529, 8.5.4.2072)"
   },
   "model": {
     "kinds_since": {
@@ -170,7 +172,28 @@
         "ReportFormType",
         "AutoShowState",
         "ReportResultViewMode",
-        "ViewModeApplicationOnSetReportResult"
+        "ViewModeApplicationOnSetReportResult",
+        "ReportResult",
+        "DetailsData",
+        "VariantAppearance"
+      ]
+    },
+    "path_values": {
+      "DataPath": "РеквизитСтрока",
+      "FooterDataPath": "РеквизитСтрока",
+      "HeaderDataPath": "РеквизитСтрока",
+      "TitleDataPath": "РеквизитСтрока",
+      "RowPictureDataPath": "Таблица1.КолонкаЧисло",
+      "ReportResult": "РезультатОтчета",
+      "DetailsData": "ДанныеРасшифровки",
+      "VariantAppearance": "ОформлениеВарианта",
+      "Table.DataPath": "Таблица1"
+    },
+    "skipped_path_properties": {
+      "InputField": [
+        "MultipleValueDataPath",
+        "MultipleValuePictureDataPath",
+        "MultipleValuePresentDataPath"
       ]
     }
   },
@@ -250,6 +273,28 @@
           }
         ]
       },
+      "CheckBoxField": {
+        "anchored": [
+          {
+            "anchor": "FooterDataPath",
+            "offset": 0.5,
+            "tags": [
+              "CheckBoxType"
+            ]
+          }
+        ]
+      },
+      "RadioButtonField": {
+        "anchored": [
+          {
+            "anchor": "FooterDataPath",
+            "offset": 0.5,
+            "tags": [
+              "RadioButtonType"
+            ]
+          }
+        ]
+      },
       "Table": {
         "anchored": [
           {
@@ -258,6 +303,13 @@
             "tags": [
               "TitleHeight",
               "TitleLocation"
+            ]
+          },
+          {
+            "anchor": "RowPictureDataPath",
+            "offset": 0.5,
+            "tags": [
+              "RowFilter"
             ]
           }
         ]
@@ -363,11 +415,35 @@
       {
         "id": "data-path",
         "has_property": "DataPath",
+        "unless_prop": "DataPath",
         "require_data_path": true,
         "add": [
           {
             "tag": "DataPath",
             "xml": "<DataPath>{data_path}</DataPath>"
+          }
+        ]
+      },
+      {
+        "id": "table-row-filter-vt-datapath",
+        "element": "Table",
+        "prop": "DataPath",
+        "value": "Таблица1",
+        "add": [
+          {
+            "tag": "RowFilter",
+            "xml": "<RowFilter xsi:nil=\"true\"/>"
+          }
+        ]
+      },
+      {
+        "id": "table-row-filter-vt",
+        "element": "Table",
+        "prop": "RowPictureDataPath",
+        "add": [
+          {
+            "tag": "RowFilter",
+            "xml": "<RowFilter xsi:nil=\"true\"/>"
           }
         ]
       },
