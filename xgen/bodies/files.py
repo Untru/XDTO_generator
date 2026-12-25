@@ -102,14 +102,90 @@ def _add_implicit_rights(data: dict, rights: list[str]) -> list[str]:
     return rights
 
 
-def rights_xml(config_name: str, rights: list[str] | None = None) -> str:
+def _rights_object_key(name: str) -> tuple[str, str]:
+    """Порядок `<object>` в `Ext/Rights.xml`: по uuid объекта, как в платформе."""
+    from ..render import det_uuid
+
+    parts = name.split(".")
+    if len(parts) == 4 and parts[2] == "StandardAttribute":
+        return (det_uuid(parts[0], parts[1]).lower(), parts[3])
+    if len(parts) == 4:
+        return (det_uuid("%s.%s" % (parts[0], parts[2]),
+                         "%s.%s" % (parts[1], parts[3]), "child").lower(), "")
+    if len(parts) == 2:
+        return (det_uuid(parts[0], parts[1]).lower(), "")
+    return (name, "")
+
+
+def _render_right_item(item) -> str:
+    from xml.sax.saxutils import escape
+
+    if isinstance(item, str):
+        name, value, restriction = item, True, None
+    else:
+        name = item["name"]
+        value = bool(item.get("value", True))
+        restriction = item.get("restriction")
+    lines = [
+        "\t\t<right>",
+        "\t\t\t<name>%s</name>" % escape(name),
+        "\t\t\t<value>%s</value>" % ("true" if value else "false"),
+    ]
+    if restriction:
+        lines.extend([
+            "\t\t\t<restrictionByCondition>",
+            "\t\t\t\t<condition>%s</condition>" % escape(restriction),
+            "\t\t\t</restrictionByCondition>",
+        ])
+    lines.append("\t\t</right>\n")
+    return "\n".join(lines)
+
+
+def rights_xml(config_name: str, rights: list[str] | None = None, *,
+               flags: dict | None = None, objects: list[dict] | None = None,
+               templates: list[dict] | None = None) -> str:
+    from xml.sax.saxutils import escape
+
     data = settings()
-    rights = _add_implicit_rights(
-        data, list(rights or data["defaultRights"]))
-    blocks = "".join(data["templates"]["right"].format(name=name)
-                     for name in rights)
-    return data["templates"]["rights"].format(config=config_name,
-                                              rights=blocks)
+    role_flags = flags or {}
+    set_new = bool(role_flags.get("setForNewObjects", False))
+    set_attr = bool(role_flags.get("setForAttributesByDefault", True))
+    indep = bool(role_flags.get("independentRightsOfChildObjects", False))
+    entries = []
+    root_list = data["defaultRights"] if rights is None else rights
+    if root_list:
+        root_rights = (list(root_list) if set_new
+                       else _add_implicit_rights(data, list(root_list)))
+        entries.append(("Configuration." + config_name, root_rights))
+    for obj in objects or ():
+        entries.append((obj["name"], obj.get("rights") or ()))
+    entries.sort(key=lambda pair: _rights_object_key(pair[0]))
+    body = []
+    for obj_name, obj_rights in entries:
+        blocks = "".join(_render_right_item(item) for item in obj_rights)
+        body.append("\t<object>\n\t\t<name>%s</name>\n%s\t</object>\n"
+                    % (escape(obj_name), blocks))
+    for tpl in templates or ():
+        body.append(
+            "\t<restrictionTemplate>\n"
+            "\t\t<name>%s</name>\n"
+            "\t\t<condition>%s</condition>\n"
+            "\t</restrictionTemplate>\n"
+            % (escape(tpl["name"]), escape(tpl["condition"])))
+    header = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<Rights xmlns="http://v8.1c.ru/8.2/roles"'
+        ' xmlns:xs="http://www.w3.org/2001/XMLSchema"'
+        ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
+        ' xsi:type="Rights" version="2.20">\n'
+        "\t<setForNewObjects>%s</setForNewObjects>\n"
+        "\t<setForAttributesByDefault>%s</setForAttributesByDefault>\n"
+        "\t<independentRightsOfChildObjects>%s</independentRightsOfChildObjects>\n"
+        % ("true" if set_new else "false",
+           "true" if set_attr else "false",
+           "true" if indep else "false")
+    )
+    return header + "".join(body) + "</Rights>\n"
 
 
 def wsdefinition(name: str, state: str = "filled") -> str:
@@ -689,8 +765,14 @@ def _build_rights(ctx):
 
 def _case_rights(ctx):
     content = ((ctx["data"].get("content") or {}).get("rights") or {})
-    return {"Ext/Rights.xml": rights_xml(
-        ctx["config_name"], content.get(ctx["state"]))}
+    spec = content.get(ctx["state"])
+    if isinstance(spec, dict):
+        root = spec.get("root")
+        root_rights = None if root == "default" else root
+        return {"Ext/Rights.xml": rights_xml(
+            ctx["config_name"], root_rights, flags=spec.get("flags"),
+            objects=spec.get("objects"), templates=spec.get("templates"))}
+    return {"Ext/Rights.xml": rights_xml(ctx["config_name"], spec)}
 
 
 def _build_wsdefinition(ctx):
