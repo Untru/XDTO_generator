@@ -387,6 +387,27 @@ def _cmd_verify(args) -> int:
                              xml_version=args.xml_version,
                              report_type=args.report_type,
                              language=args.language)
+        if args.merge:
+            from .pair import merge as pair_merge
+
+            meta = json.loads((args.set / "pair.json").read_text(encoding="utf-8"))
+            merge_opts = meta.get("expected_merge") or {}
+            merge_res = pair_merge.verify_merge(
+                ibcmd_exe, designer_exe, args.set / "left", args.set / "right",
+                Path(work) / "merge",
+                objects=merge_opts.get("objects"),
+                rule=merge_opts.get("rule", "GetFromSecondConfiguration"),
+                relation=merge_opts.get("relation", "ConfigurationsNotRelated"),
+                platform_version=args.version or "unknown",
+                xml_version=args.xml_version,
+                allow_deletion=bool(merge_opts.get("allow_deletion")),
+                object_order=merge_opts.get("object_order"))
+            result["merge"] = merge_res
+            (args.set / "merge.json").write_text(
+                json.dumps(merge_res, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
+            if merge_res["status"] != "platform_proven":
+                result["evidence"]["status"] = "merge_mismatch"
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("пара не доказана: %s" % error, file=sys.stderr)
         return 2
@@ -587,9 +608,15 @@ def main(argv=None) -> int:
                                         "minimal-unchecked", "extension",
                                         "external",                                        "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
+                                        "pairwise", "pair-structural",
                                         "children", "form",
                                         "form-elements", "sheets", "templates"))
     p_gen.add_argument("--child")
+    p_gen.add_argument("--case",
+                       help="структурный кейс pair-structural: "
+                            "rename, child-add, child-remove, child-reorder, all")
+    p_gen.add_argument("--seed", type=int, default=0,
+                       help="seed генератора pairwise (по умолчанию 0)")
     p_gen.add_argument("--form")
     p_gen.add_argument("--attribute", action="append")
     p_gen.add_argument("--command", action="append")
@@ -683,6 +710,8 @@ def main(argv=None) -> int:
     p_verify.add_argument("--language",
                           help="код языка сеанса /CompareCfg, en → /Len")
     p_verify.add_argument("--isolate", action="store_true")
+    p_verify.add_argument("--merge", action="store_true",
+                          help="дополнительно проверить /MergeCfg (инвариант I10)")
     p_verify.set_defaults(func=_cmd_verify)
 
     p_cov = sub.add_parser("coverage", help="карта покрытия по XDTO-модели",
