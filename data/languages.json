@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "default": "ru",
+  "languages": {
+    "ru": {
+      "name": "Русский",
+      "code": "ru",
+      "synonyms": {
+        "ru": "Русский",
+        "en": "Russian",
+        "ro": "Rusă"
+      }
+    },
+    "en": {
+      "name": "English",
+      "code": "en",
+      "synonyms": {
+        "ru": "Английский",
+        "en": "English",
+        "ro": "Engleză"
+      }
+    },
+    "ro": {
+      "name": "Română",
+      "code": "ro",
+      "synonyms": {
+        "ru": "Румынский",
+        "en": "Romanian",
+        "ro": "Română"
+      }
+    }
+  }
+}

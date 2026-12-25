@@ -306,11 +306,15 @@ def domain(prop: dict, limit: int = 4,
         values = enums().get(prop.get("type")) or []
         return [{"text": value, "described": value} for value in values[:limit]]
     if form == "localized":
+        from . import languages
+
+        xml = "".join(
+            "<v8:item><v8:lang>%s</v8:lang>"
+            "<v8:content>Значение</v8:content></v8:item>" % code
+            for code in languages.current())
         return [
             {"text": "", "xml": "", "described": "empty"},
-            {"text": "", "described": "localized",
-             "xml": "<v8:item><v8:lang>ru</v8:lang>"
-                    "<v8:content>Значение</v8:content></v8:item>"},
+            {"text": "", "described": "localized", "xml": xml},
         ]
     if form == "string":
         return [{"text": "Значение", "described": "Значение"},

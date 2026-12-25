@@ -58,8 +58,12 @@ def text(value) -> dict:
     return {"attrs": {}, "inner": escape(str(value))}
 
 
-def local(value, lang="ru") -> dict:
+def local(value, lang: str | None = None) -> dict:
     # Многострочно, как у платформы: `element` выровняет блок по месту вставки.
+    if lang is None:
+        from . import languages
+
+        return {"attrs": {}, "inner": languages.items_xml(value)}
     return {"attrs": {}, "inner": (
         "<v8:item>\n\t<v8:lang>%s</v8:lang>\n\t<v8:content>%s</v8:content>\n"
         "</v8:item>" % (lang, escape(str(value))))}

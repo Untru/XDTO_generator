@@ -15,7 +15,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .. import paths, textio, values, versioning
+from .. import languages, paths, textio, values, versioning
 from ..errors import XgenError
 
 BODY_ROOT = paths.BODIES
@@ -57,13 +57,25 @@ def module(property_name: str, kind: str, name: str) -> str:
     return text
 
 
-def help_files(lang: str = "ru") -> dict[str, str]:
+def help_files(lang: str | None = None, langs=None) -> dict[str, str]:
     data = settings()
-    return {
-        "Ext/Help.xml": data["templates"]["help"].format(lang=lang),
-        "Ext/Help/%s.html" % lang: data["external"]["helpText"].format(
-            kind="Help", name=lang),
-    }
+    if langs is not None:
+        codes = sorted(langs)
+    elif lang is not None:
+        codes = [lang]
+    else:
+        codes = sorted(languages.current())
+    if len(codes) == 1:
+        xml = data["templates"]["help"].format(lang=codes[0])
+    else:
+        pages = "\n".join("\t<Page>%s</Page>" % code for code in codes)
+        xml = data["templates"]["help"].replace(
+            "\t<Page>{lang}</Page>", pages)
+    files = {"Ext/Help.xml": xml}
+    for code in codes:
+        files["Ext/Help/%s.html" % code] = data["external"]["helpText"].format(
+            kind="Help", name=code)
+    return files
 
 
 def _help_extra(extra: str) -> str:
@@ -740,11 +752,20 @@ def _case_module(ctx):
 def _build_help(ctx):
     if not ctx["help"]:
         return {}
+    if ctx.get("langs") is not None:
+        return help_files(langs=ctx["langs"])
+    if not languages.is_default() and ctx["lang"] == "ru":
+        return help_files(langs=languages.current())
     return help_files(ctx["lang"])
 
 
 def _case_help(ctx):
-    files = dict(help_files("ru"))
+    if ctx.get("langs") is not None:
+        files = dict(help_files(langs=ctx["langs"]))
+    elif not languages.is_default():
+        files = dict(help_files(langs=languages.current()))
+    else:
+        files = dict(help_files("ru"))
     state = ctx["state"]
     if state == "empty":
         return {path: "" for path in files}
@@ -1020,6 +1041,7 @@ def producer_context(model, kind: str, name: str, property_name: str,
         "indexes": options.get("indexes", True),
         "config_name": options.get("config_name", "Конфигурация"),
         "lang": options.get("lang", "ru"),
+        "langs": options.get("langs"),
         "form_type": options.get("form_type", "Managed"),
         "index_fields": options.get("index_fields"),
         "state": options.get("state"),
@@ -1040,7 +1062,7 @@ def producer_content(property_name: str, **options) -> dict | None:
 def build(model, kind: str, name: str, dst: Path, *,
           modules: bool = True, help: bool = True, rights: bool = True,
           indexes: bool = True, config_name: str = "Конфигурация",
-          lang: str = "ru", form_type: str = "Managed",
+          lang: str = "ru", langs=None, form_type: str = "Managed",
           index_fields: list[str] | None = None) -> list[Path]:
     """Построить внешние файлы вида. Возвращает список путей."""
     dst = Path(dst)
@@ -1055,7 +1077,8 @@ def build(model, kind: str, name: str, dst: Path, *,
         ctx = producer_context(
             model, kind, name, property_name, modules=modules, help=help,
             rights=rights, indexes=indexes, config_name=config_name,
-            lang=lang, form_type=form_type, index_fields=index_fields)
+            lang=lang, langs=langs, form_type=form_type,
+            index_fields=index_fields)
         for relative, data in (handler[0](ctx) or {}).items():
             path = dst / relative
             written.append(_write_bytes(path, data)

@@ -11,7 +11,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from . import defaults, paths, textio, versioning
+from . import defaults, languages, paths, textio, versioning
 from .errors import GenerateError, ValuesError
 from .modelfilter import filter_model
 from .render import TemplateError, det_uuid, template_set
@@ -113,8 +113,8 @@ def object_data(kind: str, name: str, uuid: str | None = None,
     data.update({
         "name": name,
         "uuid": uuid or det_uuid(kind, name),
-        "synonym": synonym if synonym is not None else
-                   [{"lang": "ru", "content": name}],
+        "synonym": (languages.items(name) if synonym is None
+                    else languages.expand_items(synonym)),
         "generatedTypes": generated_types(kind, name, marker, model),
         "standardAttributes": standard_attributes(kind),
         "standardTabularSections":
@@ -282,7 +282,7 @@ def _matrix(model, kind: str, base_name: str, limit: int | None = None,
             children["type"] = spec["type"]
         text = render_object(
             kind, spec["name"], uuid=spec["uuid"],
-            synonym=[{"lang": "ru", "content": spec["marker"]}],
+            synonym=languages.items(spec["marker"]),
             marker=spec["marker"], children=children or None)
         if spec["property"]:
             text = values.apply_overrides(text, [
@@ -326,7 +326,7 @@ def _matrix(model, kind: str, base_name: str, limit: int | None = None,
                                              config_name=config_name):
             text = render_object(
                 kind, spec["name"], uuid=spec["uuid"],
-                synonym=[{"lang": "ru", "content": spec["marker"]}],
+                synonym=languages.items(spec["marker"]),
                 marker=spec["marker"], children=spec.get("children"))
             if spec.get("overrides"):
                 from . import values
@@ -732,6 +732,37 @@ def build_configuration(dst, objects, name: str = "Конфигурация",
             **options)
 
 
+def write_languages(root: Path, xml_version: str, model=None,
+                    codes=None, single_name: str | None = None
+                    ) -> tuple[list[tuple[str, str]], str, list[Path]]:
+    """Записать `Languages/*.xml` и вернуть декларации и основной язык."""
+    languages_dir = root / "Languages"
+    written: list[Path] = []
+    if single_name is not None:
+        entries = [(single_name, "ru", [{"lang": "ru", "content": single_name}])]
+    else:
+        active = tuple(codes) if codes is not None else languages.current()
+        entries = [
+            (languages.info(code)["name"], code,
+             languages.language_synonym(code, active))
+            for code in active
+        ]
+    for lang_name, lang_code, synonym in entries:
+        text = filter_model(apply_xml_version(
+            template_set(paths.TEMPLATES).render(
+                "Language_template.xml", {"language": {
+                    "uuid": det_uuid("Language", lang_name),
+                    "name": lang_name,
+                    "synonym": synonym,
+                    "languageCode": lang_code}}),
+            xml_version), model)
+        target = languages_dir / ("%s.xml" % lang_name)
+        textio.write_xml(target, text)
+        written.append(target)
+    declarations = [("Language", name) for name, _, _ in entries]
+    return declarations, entries[0][0], written
+
+
 def _build_configuration(dst, objects, name: str = "Конфигурация",
                          model=None, version: str | None = None,
                          xml_version: str = "2.20",
@@ -754,8 +785,16 @@ def _build_configuration(dst, objects, name: str = "Конфигурация",
         model = xdto.XDToModel.from_platform_bin(platform.find(version))
     root = Path(dst)
     objects = list(dict.fromkeys(objects))
-    declarations = _declarations([("Language", language), *objects],
-                                 xml_version, model)
+    single_name = language if language != DEFAULT_LANGUAGE else None
+    active = languages.current()
+    if single_name is not None:
+        lang_decls = [("Language", single_name)]
+        default_lang = single_name
+    else:
+        lang_decls = [("Language", languages.info(code)["name"])
+                      for code in active]
+        default_lang = languages.info(active[0])["name"]
+    declarations = _declarations([*lang_decls, *objects], xml_version, model)
     from .model import versions as version_data
 
     default_compat, default_extension = version_data.compatibility(xml_version)
@@ -767,6 +806,9 @@ def _build_configuration(dst, objects, name: str = "Конфигурация",
         name=name, uuid=uuid, child_objects=declarations,
         compatibility_mode=compatibility_mode,
         extension_compatibility_mode=extension_compatibility_mode,
+        default_language=("Language." + default_lang
+                          if single_name is not None or not languages.is_default(active)
+                          else None),
         model=model)
     # Поля расширения пишутся только для конфигурации-расширения; обычная
     # конфигурация их не содержит ни в 2.20, ни в 2.21.
@@ -777,16 +819,9 @@ def _build_configuration(dst, objects, name: str = "Конфигурация",
         xml_version), model, kind="Configuration")
     root.mkdir(parents=True, exist_ok=True)
     textio.write_xml(root / "Configuration.xml", text)
-    language_text = filter_model(apply_xml_version(
-        template_set(paths.TEMPLATES).render(
-            "Language_template.xml", {"language": {
-                "uuid": det_uuid("Language", language), "name": language,
-                "synonym": [{"lang": "ru", "content": language}],
-                "languageCode": "ru"}}),
-        xml_version), model)
-    languages = root / "Languages"
-    textio.write_xml(languages / ("%s.xml" % language), language_text)
-    written = [root / "Configuration.xml", languages / ("%s.xml" % language)]
+    _, _, lang_files = write_languages(
+        root, xml_version, model=model, codes=active, single_name=single_name)
+    written = [root / "Configuration.xml", *lang_files]
     for kind, object_name in objects:
         extra = dict(options)
         extra.update((object_options or {}).get((kind, object_name)) or {})

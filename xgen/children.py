@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from . import values
+from . import languages, values
 from .render import det_uuid
 
 STRING_TYPE = values.fragment("string_type")
@@ -74,7 +74,7 @@ def child_data(child_kind: str, name: str, parent_kind: str,
         "uuid": det_uuid("%s.%s" % (parent_kind, child_kind),
                          "%s.%s" % (parent_name, name), "child"),
         "name": name,
-        "synonym": [{"lang": "ru", "content": name}],
+        "synonym": languages.items(name),
         "comment": "",
     }
     if child_kind in ("Attribute", "Dimension", "Resource", "Field",
