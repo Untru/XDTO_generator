@@ -29,11 +29,48 @@ def _skipped_value(kind: str, prop: str, value: str) -> bool:
     return False
 
 
+STRUCTURAL_KINDS = frozenset({
+    "FormAttribute", "FormCommand", "FormParameter",
+    "FormCommandSet", "FormEvents",
+})
+
+
+def structural_specs(element: str | None = None) -> list[dict]:
+    """Структурные кейсы формы: реквизиты, команды, параметры, события."""
+    current = versioning.current()
+    result = []
+    for item in forms.settings().get("structural_cases") or ():
+        kind_name = item["element_kind"]
+        if element is not None and kind_name != element:
+            continue
+        since = item.get("since")
+        if since and not versioning.at_least(current, since):
+            continue
+        case = identity.variant(
+            kind_name, item["property"], item["value"],
+            role="form-structural")
+        result.append({
+            "element_kind": kind_name,
+            "name": kind_name,
+            "uuid": case["uuid"],
+            "marker": case["marker"],
+            "property": item["property"],
+            "property_type": "structural",
+            "default": None,
+            "value": {"described": item["value"]},
+            "structural": item,
+            "same_as_default": False,
+        })
+    return result
+
+
 def specs(element: str | None = None, limit: int | None = None,
           include_default: bool = False) -> list[dict]:
     form_model.require_complete()
+    if element in STRUCTURAL_KINDS:
+        return structural_specs(element)
     kinds = [element] if element else list(form_model.kinds())
-    result = []
+    result = structural_specs() if element is None else []
     for kind_name in kinds:
         base = identity.variant("Form.%s" % kind_name, None, None,
                                 role="element-default")
@@ -90,6 +127,9 @@ def render(kind: str, object_name: str, case: dict,
     # `UseAlways/Field` в каркасе — поля документа (RegisterRecords);
     # у других видов их нет.
     text = re.sub(r"\n[ \t]*<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
+    if case.get("structural"):
+        return forms.apply_structural_case(
+            text, case["structural"], kind, object_name)
     value = case.get("value") or {}
     inner = value.get("xml")
     if inner is None and "text" in value:

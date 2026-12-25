@@ -295,6 +295,40 @@ def _insert_model_fragment(text, fragment):
     return _insert_child_before_closing(text, "ChildItems", fragment)
 
 
+def apply_structural_case(text: str, spec: dict, kind: str,
+                          owner_name: str) -> str:
+    """Добавить структурный блок формы (реквизит, команду, параметр, события)."""
+    text = re.sub(r"\n?\t<ChildItems>\s*</ChildItems>", "", text)
+    section = spec["section"]
+    fragment = (spec["xml"].replace("{kind}", kind)
+                .replace("{owner}", owner_name))
+    if section == "CommandSet":
+        match = re.search(r"<Form\b[^>]*>\r?\n", text)
+        if not match:
+            raise FormError("в форме нет корневого тега Form")
+        return text[:match.end()] + fragment + text[match.end():]
+    if section == "Events":
+        match = re.search(
+            r"\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
+            text, flags=re.S)
+        if match:
+            return text[:match.end()] + fragment + text[match.end():]
+        return _insert_before(text, "\t<Attributes>", fragment)
+    if section == "Attributes":
+        if "<Attributes>" not in text:
+            text = _insert_before(text, "</Form>",
+                                  "\t<Attributes>\n\t</Attributes>\n")
+        return _insert_before(text, "\t</Attributes>", fragment)
+    if section == "Commands":
+        text = _ensure_block(text, "Commands", "Attributes")
+        return _insert_before(text, "\t</Commands>", fragment)
+    if section == "Parameters":
+        anchor = "Commands" if "</Commands>" in text else "Attributes"
+        text = _ensure_block(text, "Parameters", anchor)
+        return _insert_before(text, "\t</Parameters>", fragment)
+    raise FormError("неизвестная секция формы: %s" % section)
+
+
 def add_model_element(text: str, element_kind: str, name: str,
                       prop: str | None = None, value_xml: str = "",
                       data_path: str = "Объект") -> str:
