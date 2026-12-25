@@ -55,23 +55,31 @@ class Base(unittest.TestCase):
         class CubeDimModel(FakeModel):
             def properties(self, kind):
                 if kind == "Dimension":
-                    return [Property("FillFromFillingValue", "boolean",
-                                     "d4p1", False, False, None, 1)]
+                    return [
+                        Property("FillFromFillingValue", "boolean",
+                                 "d4p1", False, False, None, 1),
+                        Property("FillValue", "string", "d4p1",
+                                 False, False, None, 1),
+                    ]
                 return []
 
-        with versioning.use("2.20"):
+        properties = {"FillFromFillingValue", "FillValue"}
+        with versioning.use("2.17"):
             specs = children.specs(CubeDimModel(), "Cube", "Dimension",
                                    limit=1)
-            self.assertTrue(any(s["property"] == "FillFromFillingValue"
-                                for s in specs))
-            for spec in specs:
-                text = children.render("Cube", "Куб1", spec)
-                self.assertIn("<FillFromFillingValue>", text)
+            self.assertTrue(properties <= {
+                spec["property"] for spec in specs if spec["property"]})
+            base = children.render("Cube", "Куб1", specs[0])
+            self.assertIn("<FillFromFillingValue>", base)
+            self.assertIn("<FillValue", base)
         with versioning.use("2.16"):
             specs = children.specs(CubeDimModel(), "Cube", "Dimension",
                                    limit=1)
-            self.assertFalse(any(s["property"] == "FillFromFillingValue"
-                                 for s in specs))
+            self.assertFalse(properties & {
+                spec["property"] for spec in specs if spec["property"]})
+            base = children.render("Cube", "Куб1", specs[0])
+            self.assertNotIn("<FillFromFillingValue>", base)
+            self.assertNotIn("<FillValue", base)
 
 
 class RealModel(unittest.TestCase):
