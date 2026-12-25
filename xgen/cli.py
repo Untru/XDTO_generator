@@ -584,8 +584,8 @@ def main(argv=None) -> int:
     p_gen = sub.add_parser("gen", help="сборка объектов",
                            parents=[source_parent])
     p_gen.add_argument("what", choices=("object", "matrix", "build", "config",
-                                        "external", "minimal-unchecked",
-                                        "form-fields", "combine",
+                                        "minimal-unchecked", "extension",
+                                        "external",                                        "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
                                         "children", "form",
                                         "form-elements", "sheets"))
@@ -645,6 +645,17 @@ def main(argv=None) -> int:
                        help="режим совместимости конфигурации, например Version8_3_27")
     p_gen.add_argument("--object", action="append",
                        help="Kind:Name для gen config (можно несколько)")
+    p_gen.add_argument("--purpose", choices=("Patch", "Customization", "AddOn"),
+                       default="Customization",
+                       help="назначение расширения для gen extension")
+    p_gen.add_argument("--prefix", default="Расш_",
+                       help="префикс имён собственных объектов для gen extension")
+    p_gen.add_argument("--base-dir", type=Path,
+                       help="каталог XML-выгрузки базовой конфигурации для UUID в gen extension")
+    p_gen.add_argument("--no-keep-mapping", action="store_true",
+                       help="KeepMappingToExtendedConfigurationObjectsByIDs=false")
+    p_gen.add_argument("--no-own", action="store_true",
+                       help="не добавлять собственные объекты в gen extension")
     p_gen.set_defaults(func=_cmd_gen)
 
     p_cf = sub.add_parser("cf", help="CF-контейнер: unpack/pack/info")

@@ -537,7 +537,8 @@ def form_elements(args) -> int:
 
 def validate(args) -> str | None:
     """Обязательные аргументы по подкоманде."""
-    if args.what in ("config", "minimal-unchecked", "external"):
+    if args.what in ("config", "minimal-unchecked", "extension",
+                      "external"):
         return None
     if args.what in ("matrix", "pair", "pairs"):
         # `--kind` не обязателен: без него режим берёт все виды (all).
@@ -634,6 +635,35 @@ def form_fields(args) -> int:
     print("%s: %d форм -> %s" % (args.kind, written, args.dst))
     return 0
 
+def extension(args) -> int:
+    from ..cases import extensions as ext_cases
+
+    target = Path(args.dst)
+    if target == Path("out/matrix"):
+        target = Path("out/extension")
+    try:
+        written = ext_cases.build_extension(
+            target,
+            name=args.name or "ТестРасширение",
+            prefix=args.prefix,
+            purpose=args.purpose,
+            base_dir=getattr(args, "base_dir", None),
+            xml_version=args.xml_version,
+            compatibility_mode=getattr(args, "compatibility", None),
+            keep_mapping_by_ids=not getattr(args, "no_keep_mapping", False),
+            include_own=not getattr(args, "no_own", False),
+            include_form=not getattr(args, "no_forms", False),
+            model=_model(args),
+        )
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("расширение не собралось: %s" % error, file=sys.stderr)
+        return 2
+    print("расширение %s (%s): %d файлов -> %s"
+          % (args.name or "ТестРасширение", args.purpose,
+             len(written), target))
+    return 0
+
+
 def external(args) -> int:
     """Сборка (и опциональная проверка) внешних обработок/отчётов."""
     from .. import external as ext_builder
@@ -674,6 +704,7 @@ def external(args) -> int:
         print("внешний объект не собрался: %s" % error, file=sys.stderr)
         return 2
     return 0
+    return 0
 
 
 def run(args) -> int:
@@ -692,6 +723,7 @@ def _run(args) -> int:
     handlers = {
         "matrix": matrix,
         "minimal-unchecked": minimal_unchecked,
+        "extension": extension,
         "pairs": pairs,
         "config": configuration,
         "build": build,
