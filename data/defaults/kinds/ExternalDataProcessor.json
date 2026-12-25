@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "kind": "ExternalDataProcessor",
+  "collection": "ExternalDataProcessors",
+  "authoritative": true,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "observed_at": "2026-12-25",
+    "method": "LoadExternalDataProcessorOrReportFromFiles -> DumpExternalDataProcessorOrReportToFiles"
+  },
+  "minimal_form": "InternalInfo+Name+ChildObjects",
+  "requires": [
+    "InternalInfo"
+  ],
+  "constants": {
+    "classId": "c3831ec8-d8d5-4f93-8a22-f9bfae07327f"
+  },
+  "properties": [
+    {
+      "name": "DefaultForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryForm",
+      "form": "empty"
+    }
+  ],
+  "children": [],
+  "refused": null
+}

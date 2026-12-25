@@ -1,0 +1,20 @@
+{
+  "kind": "ExternalReport",
+  "collection": "ExternalReports",
+  "context": "externalReport",
+  "external": true,
+  "extension": ".erf",
+  "childTemplatePrefix": "Report",
+  "roles": [
+    [
+      "ExternalReportObject",
+      "Object"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "ReportTabularSection",
+    "ReportTabularSectionRow"
+  ],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

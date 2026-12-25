@@ -81,6 +81,26 @@ def dump_config(exe, work, ib, target, *, timeout: int = 900) -> str:
                "-Format", "Hierarchical", timeout=timeout)
 
 
+def load_external(exe, work, ib, xml_file, target_bin, *,
+                  timeout: int = 120) -> str:
+    """`/LoadExternalDataProcessorOrReportFromFiles`."""
+    target_bin = Path(target_bin).resolve()
+    target_bin.parent.mkdir(parents=True, exist_ok=True)
+    return run(exe, work, ib, "/LoadExternalDataProcessorOrReportFromFiles",
+               str(Path(xml_file).resolve()), str(target_bin),
+               timeout=timeout)
+
+
+def dump_external(exe, work, ib, source_bin, xml_file, *,
+                  timeout: int = 120) -> str:
+    """`/DumpExternalDataProcessorOrReportToFiles ... -Format Hierarchical`."""
+    xml_file = Path(xml_file).resolve()
+    xml_file.parent.mkdir(parents=True, exist_ok=True)
+    return run(exe, work, ib, "/DumpExternalDataProcessorOrReportToFiles",
+               str(xml_file), str(Path(source_bin).resolve()),
+               "-Format", "Hierarchical", timeout=timeout)
+
+
 def compare_cfg(exe, work, ib, cf, report, *, mapping: str = "ByObjectIDs",
                 report_type: str = "Brief", language: str | None = None,
                 timeout: int = 900) -> dict:

@@ -46,8 +46,15 @@ def child_lists() -> dict:
 
 def tabular_section_types(parent_kind: str, parent_name: str,
                           name: str) -> list[dict]:
-    prefix = parent_kind + "TabularSection"
-    row = parent_kind + "TabularSectionRow"
+    from . import generate
+
+    info = generate.descriptors().get(parent_kind) or {}
+    prefixes = info.get("tabularSectionPrefixes")
+    if prefixes and len(prefixes) == 2:
+        prefix, row = prefixes
+    else:
+        prefix = parent_kind + "TabularSection"
+        row = parent_kind + "TabularSectionRow"
     return [
         {"name": "%s.%s.%s" % (prefix, parent_name, name),
          "category": "TabularSection",

@@ -585,7 +585,7 @@ def main(argv=None) -> int:
                            parents=[source_parent])
     p_gen.add_argument("what", choices=("object", "matrix", "build", "config",
                                         "minimal-unchecked", "extension",
-                                        "form-fields", "combine",
+                                        "external",                                        "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
                                         "children", "form",
                                         "form-elements", "sheets"))

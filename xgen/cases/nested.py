@@ -201,7 +201,7 @@ def nested_chain_render(parent_kind: str, parent_name: str, spec: dict,
 
 def self_path_specs(model, kind: str, rules: dict) -> list[dict]:
     """Ссылка на собственный макет (`selfPaths`): схема СКД отчёта."""
-    if kind != "Report":
+    if kind not in ("Report", "ExternalReport"):
         return []
     result = []
     empty = identity.variant(kind, "MainDataCompositionSchema", "empty")
@@ -214,7 +214,7 @@ def self_path_specs(model, kind: str, rules: dict) -> list[dict]:
     })
     case = identity.variant(kind, "MainDataCompositionSchema",
                             "self:Template")
-    value = "Report.%s.Template.%s" % (case["name"], TEMPLATE_NAME)
+    value = "%s.%s.Template.%s" % (kind, case["name"], TEMPLATE_NAME)
     result.append({
         "kind": kind, "name": case["name"], "uuid": case["uuid"],
         "marker": case["marker"], "property": "MainDataCompositionSchema",

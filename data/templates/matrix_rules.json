@@ -822,7 +822,9 @@
   "choiceParameterDataPath": "Document.Документ_UpdateDBCfg.Attribute.Реквизит_UpdateDBCfg",
   "formExtendedPresentationKinds": [
     "DataProcessor",
-    "Report"
+    "Report",
+    "ExternalDataProcessor",
+    "ExternalReport"
   ],
   "standardAttributePropertyExclusions": {
     "ChartOfAccounts": [
