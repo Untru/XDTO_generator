@@ -65,6 +65,12 @@ def format_version(text: str, xml_version: str | None = None) -> str:
             match = ROOT_DEFAULT_XMLNS.search(text)
             text = (text[:match.end()] + " " + PALETTE_NS
                     + text[match.end():])
+        elif "<AppearanceTemplate " in text:
+            # В макете оформления СКД 2.21+ pal идёт после dcscor.
+            dcscor_ns = ('xmlns:dcscor="http://v8.1c.ru/8.1/'
+                         'data-composition-system/core"')
+            if dcscor_ns in text:
+                text = text.replace(dcscor_ns, dcscor_ns + " " + PALETTE_NS, 1)
         elif "<dcsset:settings" in text:
             # В настройках СКД 2.21 пространство палитры входит в список
             # объявлений элемента `dcsset:settings`.

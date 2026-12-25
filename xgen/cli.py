@@ -588,7 +588,7 @@ def main(argv=None) -> int:
                                         "external",                                        "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
                                         "children", "form",
-                                        "form-elements", "sheets"))
+                                        "form-elements", "sheets", "templates"))
     p_gen.add_argument("--child")
     p_gen.add_argument("--form")
     p_gen.add_argument("--attribute", action="append")
