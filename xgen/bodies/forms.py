@@ -310,9 +310,19 @@ def _insert_model_fragment(text, fragment):
     return _insert_child_before_closing(text, "ChildItems", fragment)
 
 
+def ensure_attribute_xml(text: str, name: str, attr_xml: str) -> str:
+    """Добавить готовый XML реквизита формы, если его ещё нет."""
+    if '<Attribute name="%s"' % name in text:
+        return text
+    if "<Attributes>" not in text:
+        text = _insert_before(text, "</Form>",
+                              "\t<Attributes>\n\t</Attributes>\n")
+    return _insert_before(text, "\t</Attributes>", attr_xml)
+
+
 def apply_structural_case(text: str, spec: dict, kind: str,
                           owner_name: str) -> str:
-    """Добавить структурный блок формы (реквизит, команду, параметр, события)."""
+    """Добавить структурный блок формы (реквизиты, контейнеры, события, УО)."""
     text = re.sub(r"\n?\t<ChildItems>\s*</ChildItems>", "", text)
     section = spec["section"]
     fragment = (spec["xml"].replace("{kind}", kind)
@@ -321,27 +331,35 @@ def apply_structural_case(text: str, spec: dict, kind: str,
         match = re.search(r"<Form\b[^>]*>\r?\n", text)
         if not match:
             raise FormError("в форме нет корневого тега Form")
-        return text[:match.end()] + fragment + text[match.end():]
-    if section == "Events":
+        text = text[:match.end()] + fragment + text[match.end():]
+    elif section == "Events":
         match = re.search(
             r"\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
             text, flags=re.S)
         if match:
-            return text[:match.end()] + fragment + text[match.end():]
-        return _insert_before(text, "\t<Attributes>", fragment)
-    if section == "Attributes":
+            text = text[:match.end()] + fragment + text[match.end():]
+        else:
+            text = _insert_before(text, "\t<Attributes>", fragment)
+    elif section == "ChildItems":
+        anchor = "\t<Attributes>" if "\t<Attributes>" in text else "</Form>"
+        text = _insert_before(text, anchor, fragment)
+    elif section in ("Attributes", "ConditionalAppearance"):
         if "<Attributes>" not in text:
             text = _insert_before(text, "</Form>",
                                   "\t<Attributes>\n\t</Attributes>\n")
-        return _insert_before(text, "\t</Attributes>", fragment)
-    if section == "Commands":
+        text = _insert_before(text, "\t</Attributes>", fragment)
+    elif section == "Commands":
         text = _ensure_block(text, "Commands", "Attributes")
-        return _insert_before(text, "\t</Commands>", fragment)
-    if section == "Parameters":
+        text = _insert_before(text, "\t</Commands>", fragment)
+    elif section == "Parameters":
         anchor = "Commands" if "</Commands>" in text else "Attributes"
         text = _ensure_block(text, "Parameters", anchor)
-        return _insert_before(text, "\t</Parameters>", fragment)
-    raise FormError("неизвестная секция формы: %s" % section)
+        text = _insert_before(text, "\t</Parameters>", fragment)
+    else:
+        raise FormError("неизвестная секция формы: %s" % section)
+    for extra in spec.get("extra") or ():
+        text = apply_structural_case(text, extra, kind, owner_name)
+    return text
 def _insert_root_tag(text: str, tag: str, line: str, order: dict) -> str:
     text = re.sub(
         r"\n?\t<%s\b[^>]*?(?:/>|>.*?</%s>)" % (re.escape(tag), re.escape(tag)),

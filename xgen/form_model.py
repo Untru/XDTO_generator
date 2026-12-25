@@ -16,8 +16,9 @@ from pathlib import Path
 from . import paths, versioning
 from .errors import XgenError
 
-# Сложные/структурные свойства: у них нет автономного скалярного домена.
-SKIP_FORMS = {"path"}
+# Сложные/структурные свойства без автономного скалярного домена.
+# `path` разблокирован через `model.path_values` / `skipped_path_properties`.
+SKIP_FORMS: set[str] = set()
 
 # Строковые свойства, значение которых — имя команды формы: без объявленной
 # команды платформа отвергает форму.
@@ -265,7 +266,25 @@ def from_platform_bin(bin_dir, enums_in: dict | None = None) -> dict:
     return require_complete(result)
 
 
-def domain(prop: dict, limit: int = 4) -> list[dict]:
+def _path_value(prop: dict, element_kind: str | None = None) -> str | None:
+    """Тестовое значение path-свойства из `forms_profile.json`."""
+    mapping = (profile().get("model") or {}).get("path_values") or {}
+    name = prop.get("name") or ""
+    if element_kind and "%s.%s" % (element_kind, name) in mapping:
+        return mapping["%s.%s" % (element_kind, name)]
+    return mapping.get(name)
+
+
+def _is_skipped_path(prop: dict, element_kind: str | None = None) -> bool:
+    """Проверка, кодирует ли 1С это path-свойство внутренним числовым ID."""
+    skipped = (profile().get("model") or {}).get("skipped_path_properties") or {}
+    name = prop.get("name")
+    return name in (skipped.get(element_kind or "") or ()) or name in (
+        skipped.get("*") or ())
+
+
+def domain(prop: dict, limit: int = 4,
+           element_kind: str | None = None) -> list[dict]:
     """Значения свойства: `[{text, xml, described}]`."""
     form = prop.get("form")
     default = prop.get("default")
@@ -296,13 +315,23 @@ def domain(prop: dict, limit: int = 4) -> list[dict]:
     if form == "string":
         return [{"text": "Значение", "described": "Значение"},
                 {"text": "Значение2", "described": "Значение2"}]
+    if form == "path":
+        if _is_skipped_path(prop, element_kind):
+            return []
+        value = _path_value(prop, element_kind)
+        return [{"text": value, "described": value}] if value else []
     custom = (profile().get("model") or {}).get("domains") or {}
     if form in custom:
         return [dict(item) for item in custom[form][:limit]]
     return []
 
 
-def is_testable(prop: dict) -> bool:
-    return (prop.get("name") not in SKIP_NAMES
-            and prop.get("form") in ("boolean", "number", "enum", "localized",
-                                     "string", "color", "font", "picture"))
+def is_testable(prop: dict, element_kind: str | None = None) -> bool:
+    if prop.get("name") in SKIP_NAMES:
+        return False
+    form = prop.get("form")
+    if form == "path":
+        return (not _is_skipped_path(prop, element_kind)
+                and bool(_path_value(prop, element_kind)))
+    return form in ("boolean", "number", "enum", "localized",
+                    "string", "color", "font", "picture")
