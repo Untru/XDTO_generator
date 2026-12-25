@@ -35,8 +35,9 @@ def cases() -> list[dict]:
     add("FontAuto", font=sheets.font_auto())
     add("FontWindows", font=sheets.font_windows())
     add("FontAbsolute", font=sheets.font_absolute())
+    add("FontStyleNormal", font=sheets.font_style("style:NormalTextFont"))
     for name in data["fonts"]:
-        if name in ("AutoFont", "WindowsFont", "Absolute"):
+        if name in ("AutoFont", "WindowsFont", "Absolute", "StyleItem"):
             continue
         add("Font_" + name, font=sheets.font_style("style:" + name))
     return result

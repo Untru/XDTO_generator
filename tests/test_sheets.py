@@ -19,8 +19,9 @@ class Cases(unittest.TestCase):
                          "Sheet_ColWeb_AliceBlue", "Sheet_ColWin_ActiveBorder",
                          "Sheet_ColRgb_12AB34", "Sheet_Pattern1", "Sheet_FontAuto",
                          "Sheet_FontWindows", "Sheet_FontAbsolute",
-                         "Sheet_Font_StyleItem", "Sheet_ColBackColorAuto"):
+                         "Sheet_FontStyleNormal", "Sheet_ColBackColorAuto"):
             self.assertIn(expected, names)
+        self.assertNotIn("Sheet_Font_StyleItem", names)
 
 
 class Render(unittest.TestCase):

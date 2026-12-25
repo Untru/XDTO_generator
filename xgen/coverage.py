@@ -36,6 +36,15 @@ EXCLUDED = {
     "Synonym": "поле-маркер",
     "ObjectBelonging": "только для расширений",
     "ExtendedConfigurationObject": "только для расширений",
+    "ActionOnConfigurationObjectMissing": "только для расширений (8.5.4)",
+    "ActionOnConfigurationExtensionChangeError": "только для расширений (8.5.4)",
+    "ActionOnExtendedConfigurationObjectsMissing": "только для расширений (8.5.4)",
+    "DefaultExtensionPropertyCheckAction": "только для расширений (8.5.4)",
+    "TypeReductionByConfigurationExtensionMode": "только для расширений (8.5.4)",
+}
+
+EXCLUDED_BY_KIND = {
+    ("CommonModule", "Client"): "устаревшее свойство 8.2 (исключено в matrix_rules.json)",
 }
 
 # Типы, которым нужен пул адресатов, а не новый провайдер.
@@ -188,6 +197,10 @@ def kind_report(model, kind: str) -> dict:
         if prop.name in EXCLUDED:
             excluded.append({"name": prop.name,
                              "reason": EXCLUDED[prop.name]})
+            continue
+        if (kind, prop.name) in EXCLUDED_BY_KIND:
+            excluded.append({"name": prop.name,
+                             "reason": EXCLUDED_BY_KIND[(kind, prop.name)]})
             continue
         if prop.type_name == "ExternalProperty":
             external.append(prop.name)
