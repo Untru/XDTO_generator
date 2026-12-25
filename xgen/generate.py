@@ -121,6 +121,9 @@ def object_data(kind: str, name: str, uuid: str | None = None,
             defaults.standard_tabular_sections(kind),
         "xmlVersion": xml_version,
     })
+    if "classId" in data:
+        data.setdefault("objectId",
+                        det_uuid("%s.ContainedObject" % kind, name))
     for key in LIST_KEYS:
         data.setdefault(key, [])
     for key in list(data):
@@ -188,10 +191,17 @@ def render_object(kind: str, name: str, uuid: str | None = None,
 def child_template(parent_kind: str, child_kind: str) -> str:
     """Шаблон ребёнка: `<Вид><Child>_template.xml`, иначе `<Child>_template.xml`."""
     templates = template_set(paths.TEMPLATES).partials
-    for name in ("%s%s_template.xml" % (parent_kind, child_kind),
-                 "%s_template.xml" % child_kind):
+    prefixes = [parent_kind]
+    alias = (descriptors().get(parent_kind) or {}).get("childTemplatePrefix")
+    if alias and alias != parent_kind:
+        prefixes.append(alias)
+    for prefix in prefixes:
+        name = "%s%s_template.xml" % (prefix, child_kind)
         if name in templates:
             return name
+    name = "%s_template.xml" % child_kind
+    if name in templates:
+        return name
     raise GenerateError("нет шаблона ребёнка %s.%s" % (parent_kind, child_kind))
 
 
