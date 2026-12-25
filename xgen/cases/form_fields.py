@@ -18,7 +18,10 @@ def _skipped_value(kind: str, prop: str, value: str) -> bool:
     for item in rules.get("absent_values") or []:
         if not versioning.at_least(current, item.get("since")):
             continue
-        if item.get("property") != prop or str(item.get("value")) != value:
+        if item.get("property") != prop:
+            continue
+        expected = str(item.get("value"))
+        if expected not in ("*", value):
             continue
         if item.get("kind") in ("*", kind):
             return True
@@ -52,6 +55,7 @@ def root_specs(owner_kind: str = "Catalog", limit: int | None = None,
         "value": None,
         "same_as_default": False,
     }]
+    base_form = render(owner_kind, "Форма", result[0])
     for prop in form_model.root_properties():
         if prop["name"] in skip or not form_model.is_testable(prop):
             continue
@@ -59,6 +63,10 @@ def root_specs(owner_kind: str = "Catalog", limit: int | None = None,
         if limit is not None:
             domain = domain[:limit]
         for value in domain:
+            # Пустой localized-текст платформа опускает: тег не пишется,
+            # и такой кейс совпал бы с базовой формой.
+            if value.get("xml") == "" and not value.get("text"):
+                continue
             same = value["described"] == prop.get("default")
             if same and not include_default:
                 continue
@@ -66,7 +74,7 @@ def root_specs(owner_kind: str = "Catalog", limit: int | None = None,
                 continue
             case = identity.variant(
                 "Form", prop["name"], value["described"], role="root")
-            result.append({
+            item = {
                 "element_kind": "Form",
                 "name": "Форма",
                 "uuid": case["uuid"],
@@ -76,7 +84,10 @@ def root_specs(owner_kind: str = "Catalog", limit: int | None = None,
                 "default": prop.get("default"),
                 "value": value,
                 "same_as_default": same,
-            })
+            }
+            if render(owner_kind, "Форма", item) == base_form:
+                continue
+            result.append(item)
     return result
 
 
@@ -148,13 +159,15 @@ def render(kind: str, object_name: str, case: dict,
     # у других видов их нет.
     text = re.sub(r"\n[ \t]*<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
     value = case.get("value") or {}
+    attrs = value.get("attrs", "")
     inner = value.get("xml")
     if inner is None and "text" in value:
         inner = escape(str(value["text"]))
     if case.get("element_kind") == "Form":
         return forms.set_root_property(text, case.get("property"), inner)
     return forms.add_model_element(text, case["element_kind"], case["name"],
-                                   case.get("property"), inner)
+                                   case.get("property"), inner or "",
+                                   attrs=attrs)
 
 
 def count(limit: int | None = None) -> dict:

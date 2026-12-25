@@ -163,7 +163,9 @@ def _model_rank(order, element_kind, tag, serialization):
     return rank
 
 
-def _model_value_line(prop, value_xml):
+def _model_value_line(prop, value_xml, attrs=""):
+    if attrs:
+        return "\t\t\t<%s %s/>" % (prop, attrs)
     if value_xml is None:
         return "\t\t\t<%s/>" % prop
     if "<" not in value_xml:
@@ -205,7 +207,7 @@ def _rule_matches(rule, element_kind, prop, value_xml, props, data_path):
 
 
 def _model_property_lines(element_kind, props, order, prop, value_xml,
-                          data_path, serialization):
+                          data_path, serialization, attrs=""):
     regular = []
 
     def add(tag, line):
@@ -217,10 +219,11 @@ def _model_property_lines(element_kind, props, order, prop, value_xml,
                              props, data_path):
             continue
         for item in rule.get("add") or []:
-            xml = item["xml"].replace("{data_path}", data_path)
+            xml = (item["xml"].replace("{data_path}", data_path)
+                   .replace("{value}", value_xml or ""))
             add(item["tag"], "\t\t\t" + xml)
-    if prop and value_xml != "":
-        line = _model_value_line(prop, value_xml)
+    if prop and (value_xml != "" or attrs):
+        line = _model_value_line(prop, value_xml, attrs=attrs)
         count = next((rule.get("count", 1)
                       for rule in serialization.get("property_repeat") or []
                       if _rule_matches(rule, element_kind, prop, value_xml,
@@ -355,7 +358,7 @@ def set_root_property(text: str, prop: str | None = None,
 
 def add_model_element(text: str, element_kind: str, name: str,
                       prop: str | None = None, value_xml: str = "",
-                      data_path: str = "Объект") -> str:
+                      data_path: str = "Объект", attrs: str = "") -> str:
     """Элемент любого вида из XSD-модели, с одним явным свойством."""
     first = max_id(text) + 1
     model_props = form_model.properties(element_kind)
@@ -363,7 +366,8 @@ def add_model_element(text: str, element_kind: str, name: str,
     order = {item["name"]: index for index, item in enumerate(model_props)}
     serialization = form_model.profile()["serialization"]
     lines = _model_property_lines(
-        element_kind, props, order, prop, value_xml, data_path, serialization)
+        element_kind, props, order, prop, value_xml, data_path, serialization,
+        attrs=attrs)
     children, _ = _model_child_lines(element_kind, name, first, first + 1,
                                      serialization)
     lines.extend(children)

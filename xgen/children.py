@@ -74,6 +74,11 @@ def child_data(child_kind: str, name: str, parent_kind: str,
                       "AddressingAttribute"):
         data.update({"type": STRING_TYPE, "fillValue": NIL_FILL_VALUE,
                      "choiceParameterLinks": []})
+        if parent_kind == "Cube" and child_kind == "Dimension":
+            from . import versioning
+
+            data["showFillFields"] = versioning.at_least(
+                versioning.current(), "2.17")
     elif child_kind == "TabularSection":
         data.update({
             "generatedTypes": tabular_section_types(parent_kind, parent_name, name),
