@@ -535,6 +535,84 @@ def form_elements(args) -> int:
     return 0
 
 
+def pairwise(args) -> int:
+    """L2 pairwise-покрытие совместимых свойств одного вида."""
+    from ..cases import pairwise as pairwise_cases
+
+    model = _model(args)
+    target = Path(args.dst)
+    try:
+        document = pairwise_cases.build(
+            model, args.kind, target, limit=args.limit,
+            seed=getattr(args, "seed", 0), version=args.version,
+            xml_version=args.xml_version)
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("pairwise не собрался: %s" % error, file=sys.stderr)
+        return 2
+    cov = document["coverage"]
+    print("%s pairwise: %d объектов, %d факторов, пары %d/%d (%.3f) -> %s"
+          % (args.kind, document["objects"], len(document["factors"]),
+             cov["covered_pairs"], cov["total_pairs"], cov["ratio"], target))
+    if getattr(args, "verify", False):
+        return verify_set.run(args, target, collection=document["collection"])
+    return 0
+
+
+def pair_structural(args) -> int:
+    """Структурные парные кейсы: rename, child-add/remove/reorder."""
+    from ..pair import merge as pair_merge
+    from ..pair import structural
+
+    model = _model(args)
+    target = Path(args.dst)
+    selected = getattr(args, "case", None) or "all"
+    child_kind = args.child or structural.DEFAULT_CHILD
+    try:
+        if selected == "all":
+            built = structural.build_all(
+                args.kind, target, model=model, version=args.version,
+                xml_version=args.xml_version, child_kind=child_kind)
+            case_dirs = [(name, target / name, built["documents"][name])
+                         for name in structural.CASES]
+        else:
+            doc = structural.build(
+                args.kind, selected, target, model=model,
+                version=args.version, xml_version=args.xml_version,
+                child_kind=child_kind)
+            case_dirs = [(selected, target, doc)]
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("структурная пара не собралась: %s" % error, file=sys.stderr)
+        return 2
+    for name, path, doc in case_dirs:
+        print("%s/%s -> %s" % (args.kind, name, path))
+    if not getattr(args, "verify", False):
+        return 0
+    ibcmd, designer = verify_set._executables(args)
+    base_work = verify_set._work(args, target)
+    failed = False
+    for name, path, doc in case_dirs:
+        merge_opts = doc.get("expected_merge") or {}
+        res = pair_merge.verify_merge(
+            ibcmd, designer, path / "left", path / "right",
+            base_work / name,
+            objects=merge_opts.get("objects"),
+            rule=merge_opts.get("rule", "GetFromSecondConfiguration"),
+            relation=merge_opts.get("relation", "ConfigurationsNotRelated"),
+            platform_version=args.version or "unknown",
+            xml_version=args.xml_version,
+            allow_deletion=bool(merge_opts.get("allow_deletion")),
+            object_order=merge_opts.get("object_order"))
+        import json
+
+        (path / "merge.json").write_text(
+            json.dumps(res, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+        print("I10 %s/%s: %s" % (args.kind, name, res["status"]))
+        if res["status"] != "platform_proven":
+            failed = True
+    return 2 if failed else 0
+
+
 def validate(args) -> str | None:
     """Обязательные аргументы по подкоманде."""
     if args.what in ("config", "minimal-unchecked"):
@@ -555,6 +633,10 @@ def validate(args) -> str | None:
         if args.name:
             return "имя пары вычисляется из маркера; --name не используется"
         return None
+    if args.what == "pairwise":
+        return None if args.kind else "нужен --kind"
+    if args.what == "pair-structural":
+        return None if args.kind else "нужен --kind"
     if args.what == "children":
         return None if (args.kind and args.child) else "нужны --kind и --child"
     if args.what == "form-elements":
@@ -655,6 +737,8 @@ def _run(args) -> int:
         "build": build,
         "pair": pair,
         "pair-case": pair_case,
+        "pairwise": pairwise,
+        "pair-structural": pair_structural,
         "children": child_cases,
         "form": form,
         "form-elements": form_elements,
