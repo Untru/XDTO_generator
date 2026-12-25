@@ -584,7 +584,7 @@ def main(argv=None) -> int:
     p_gen = sub.add_parser("gen", help="сборка объектов",
                            parents=[source_parent])
     p_gen.add_argument("what", choices=("object", "matrix", "build", "config",
-                                        "minimal-unchecked",
+                                        "external", "minimal-unchecked",
                                         "form-fields", "combine",
                                         "pair", "pair-case", "pairs",
                                         "children", "form",

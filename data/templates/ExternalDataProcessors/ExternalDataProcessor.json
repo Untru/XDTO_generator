@@ -1,0 +1,20 @@
+{
+  "kind": "ExternalDataProcessor",
+  "collection": "ExternalDataProcessors",
+  "context": "externalDataProcessor",
+  "external": true,
+  "extension": ".epf",
+  "childTemplatePrefix": "DataProcessor",
+  "roles": [
+    [
+      "ExternalDataProcessorObject",
+      "Object"
+    ]
+  ],
+  "tabularSectionPrefixes": [
+    "DataProcessorTabularSection",
+    "DataProcessorTabularSectionRow"
+  ],
+  "standardAttributes": [],
+  "unsupportedChildren": []
+}

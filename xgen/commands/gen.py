@@ -537,7 +537,7 @@ def form_elements(args) -> int:
 
 def validate(args) -> str | None:
     """Обязательные аргументы по подкоманде."""
-    if args.what in ("config", "minimal-unchecked"):
+    if args.what in ("config", "minimal-unchecked", "external"):
         return None
     if args.what in ("matrix", "pair", "pairs"):
         # `--kind` не обязателен: без него режим берёт все виды (all).
@@ -634,6 +634,48 @@ def form_fields(args) -> int:
     print("%s: %d форм -> %s" % (args.kind, written, args.dst))
     return 0
 
+def external(args) -> int:
+    """Сборка (и опциональная проверка) внешних обработок/отчётов."""
+    from .. import external as ext_builder
+    from ..model import platform as discovery
+
+    try:
+        kinds = ext_builder.resolve_kinds(args.kind)
+        model = _model(args)
+        target = Path(args.dst)
+        if target == Path("out/matrix"):
+            target = Path("out/external")
+        if args.name and len(kinds) > 1:
+            print("--name допустим только для одного --kind", file=sys.stderr)
+            return 2
+        for kind in kinds:
+            name = args.name or kind
+            out_dir = target / generate.collection_of(kind)
+            written = ext_builder.build(
+                kind, name, out_dir, model=model, version=args.version,
+                xml_version=args.xml_version)
+            print("%s.%s: %d файлов -> %s"
+                  % (kind, name, len(written), out_dir))
+            if getattr(args, "verify", False):
+                designer_exe = (Path(args.designer) if args.designer
+                                else discovery.designer(args.version))
+                work_root = (Path(args.work) if args.work
+                             else Path("scratch/verify/external"))
+                work = work_root / kind
+                result = ext_builder.verify(
+                    designer_exe, kind, name, out_dir, work)
+                print("  round-trip: %d/%d exact, missing=%d, extra=%d, diffs=%d"
+                      % (result["exact"], result["total"],
+                         len(result["missing"]), len(result["extra"]),
+                         len(result["diffs"])))
+                if not result["ok"]:
+                    return 2
+    except Exception as error:  # noqa: BLE001 - CLI: показать причину
+        print("внешний объект не собрался: %s" % error, file=sys.stderr)
+        return 2
+    return 0
+
+
 def run(args) -> int:
     """Точка входа `gen`: краевые числа — только по флагу `--edge-values`."""
     with values.use_edge_numbers(getattr(args, "edge_values", False)):
@@ -653,6 +695,7 @@ def _run(args) -> int:
         "pairs": pairs,
         "config": configuration,
         "build": build,
+        "external": external,
         "pair": pair,
         "pair-case": pair_case,
         "children": child_cases,

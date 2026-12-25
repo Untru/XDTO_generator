@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "kind": "ExternalReport",
+  "collection": "ExternalReports",
+  "authoritative": true,
+  "source": {
+    "platform_version": "8.3.27.2214",
+    "xml_version": "2.20",
+    "observed_at": "2026-12-25",
+    "method": "LoadExternalDataProcessorOrReportFromFiles -> DumpExternalDataProcessorOrReportToFiles"
+  },
+  "minimal_form": "InternalInfo+Name+ChildObjects",
+  "requires": [
+    "InternalInfo"
+  ],
+  "constants": {
+    "classId": "e41aff26-25cf-4bb6-b6c1-3f478a75f374"
+  },
+  "properties": [
+    {
+      "name": "DefaultForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliaryForm",
+      "form": "empty"
+    },
+    {
+      "name": "MainDataCompositionSchema",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultSettingsForm",
+      "form": "empty"
+    },
+    {
+      "name": "AuxiliarySettingsForm",
+      "form": "empty"
+    },
+    {
+      "name": "DefaultVariantForm",
+      "form": "empty"
+    },
+    {
+      "name": "VariantsStorage",
+      "form": "empty"
+    },
+    {
+      "name": "SettingsStorage",
+      "form": "empty"
+    }
+  ],
+  "children": [],
+  "refused": null
+}
