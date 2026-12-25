@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "note": "Данные для генерации расширений конфигурации (CFE). Свойства и порядок сверены с живой выгрузкой 1С 8.3.27.2214 (2.20), 8.5.1.1529 (2.21) и 8.5.4.2072 (2.22).",
+  "purposes": ["Patch", "Customization", "AddOn"],
+  "defaultPurpose": "Customization",
+  "defaultRoleName": "ОсновнаяРоль",
+  "defaultFormName": "ФормаЭлемента",
+  "defaultEnumValueName": "Значение1",
+  "rootObjectBelonging": "Adopted",
+  "rootClassIds": [
+    "9cd510cd-abfc-11d4-9434-004095e12fc7",
+    "9fcd25a0-4822-11d4-9414-008048da11f9",
+    "e3687481-0a87-462c-a166-9f34594f9bba",
+    "9de14907-ec23-4a07-96f0-85521cb6b53b",
+    "51f2d5d8-ea4d-4064-8892-82951750031e",
+    "e68182ea-4237-4383-967f-90c1e3370bc7",
+    "fb282519-d103-4dd3-bc12-cb271d631dfc"
+  ],
+  "enums": {
+    "ActionOnExtensionCheckFailure": ["Error", "Warning", "Ignore", "Auto"],
+    "TypeReductionMode": ["TransformValues", "DeleteData", "Deny"]
+  },
+  "resilienceSince": "2.22",
+  "captionSince": "2.21",
+  "resilienceDefaults": {
+    "actionOnConfigurationObjectMissing": "Auto",
+    "actionOnConfigurationExtensionChangeError": "Warning",
+    "defaultExtensionPropertyCheckAction": "Warning",
+    "typeReductionByConfigurationExtensionMode": "TransformValues",
+    "actionOnExtendedConfigurationObjectsMissing": {
+      "adoptedObject": "Warning",
+      "notifiedObject": "Warning",
+      "checkedObject": "Error",
+      "extendedObject": "Error"
+    }
+  },
+  "adoptedDefaults": {
+    "scriptVariant": "Russian",
+    "formType": "Managed",
+    "commandGroup": "FormCommandBarImportant",
+    "commonModule": {
+      "global": "false",
+      "clientManagedApplication": "false",
+      "server": "true",
+      "externalConnection": "false",
+      "clientOrdinaryApplication": "false",
+      "serverCall": "false"
+    },
+    "propertyStates": {
+      "Role": "Rights",
+      "Form": "Form"
+    },
+    "emptyInternalInfo": ["CommonModule", "EnumValue"],
+    "baseForm": {
+      "commandBarName": "ФормаКоманднаяПанель",
+      "addedControlName": "Надпись",
+      "addedControlId": 1000001,
+      "contextMenuSuffix": "КонтекстноеМеню",
+      "contextMenuId": 1000002,
+      "tooltipSuffix": "РасширеннаяПодсказка",
+      "tooltipId": 1000003
+    }
+  },
+  "baseObjects": [
+    {"kind": "CommonModule", "name": "БазовыйМодуль"},
+    {"kind": "Catalog", "name": "БазовыйСправочник"},
+    {"kind": "Document", "name": "БазовыйДокумент"},
+    {"kind": "Enum", "name": "БазовоеПеречисление"},
+    {"kind": "Role", "name": "БазоваяРоль"}
+  ],
+  "ownObjects": [
+    {"kind": "CommonModule", "suffix": "СвойМодуль"},
+    {"kind": "Catalog", "suffix": "СвойСправочник"}
+  ],
+  "ownChildren": {
+    "Catalog": {
+      "attributeSuffix": "Реквизит",
+      "tabularSectionSuffix": "ТабличнаяЧасть",
+      "commandSuffix": "Команда"
+    },
+    "Document": {
+      "attributeSuffix": "РеквизитДокумента"
+    }
+  }
+}

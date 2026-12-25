@@ -1,0 +1,14 @@
+<EnumValue uuid="{{adoptedEnumValue.uuid}}">
+	{{#if adoptedEnumValue.hasInternalInfo}}
+	<InternalInfo/>
+	{{/if}}
+	<Properties>
+		<ObjectBelonging>{{adoptedEnumValue.objectBelonging}}</ObjectBelonging>
+		<Name>{{adoptedEnumValue.name}}</Name>
+		<Comment/>
+		<ExtendedConfigurationObject>{{adoptedEnumValue.extendedConfigurationObject}}</ExtendedConfigurationObject>
+		{{#if adoptedEnumValue.hasResilience}}
+		<ActionOnConfigurationObjectMissing>{{adoptedEnumValue.actionOnConfigurationObjectMissing}}</ActionOnConfigurationObjectMissing>
+		{{/if}}
+	</Properties>
+</EnumValue>
