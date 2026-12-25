@@ -602,32 +602,34 @@ def form_fields(args) -> int:
     if args.element:
         element = args.element[-1] if isinstance(args.element, list) \
             else args.element
-    try:
-        cases = fields.specs(element, limit=args.limit)
-    except Exception as error:  # noqa: BLE001 - CLI: показать причину
-        print("кейсы формы не собрались: %s" % error, file=sys.stderr)
-        return 2
-    collection = generate.collection_of(args.kind)
-    target = Path(args.dst)
-    written = 0
-    for case in cases:
-        parent = "%s_%s" % (args.kind, case["uuid"].replace("-", "")[:32])
-        form_name = "Форма1"
-        parent_text = generate.render_object(
-            args.kind, parent, children={"forms": [{"name": form_name}]})
-        form = children.children.child_data("Form", form_name, args.kind,
-                                            parent)
-        parent_path = target / collection / ("%s.xml" % parent)
-        textio.write_xml(parent_path, parent_text)
-        form_path = target / collection / parent / "Forms" / (
-            form_name + ".xml")
-        textio.write_xml(form_path,
-                         generate.render_child(args.kind, "Form", form))
-        body = fields.render(args.kind, parent, case)
-        body_path = target / collection / parent / "Forms" / form_name / (
-            "Ext/Form.xml")
-        textio.write_xml(body_path, body)
-        written += 1
+    with versioning.use(args.xml_version):
+        try:
+            cases = fields.specs(element, limit=args.limit)
+        except Exception as error:  # noqa: BLE001 - CLI: показать причину
+            print("кейсы формы не собрались: %s" % error, file=sys.stderr)
+            return 2
+        collection = generate.collection_of(args.kind)
+        target = Path(args.dst)
+        written = 0
+        for case in cases:
+            parent = "%s_%s" % (
+                args.kind, case["uuid"].replace("-", "")[:32])
+            form_name = "Форма1"
+            parent_text = generate.render_object(
+                args.kind, parent, children={"forms": [{"name": form_name}]})
+            form = children.children.child_data("Form", form_name, args.kind,
+                                                parent)
+            parent_path = target / collection / ("%s.xml" % parent)
+            textio.write_xml(parent_path, parent_text)
+            form_path = target / collection / parent / "Forms" / (
+                form_name + ".xml")
+            textio.write_xml(form_path,
+                             generate.render_child(args.kind, "Form", form))
+            body = fields.render(args.kind, parent, case)
+            body_path = target / collection / parent / "Forms" / form_name / (
+                "Ext/Form.xml")
+            textio.write_xml(body_path, body)
+            written += 1
     print("%s: %d форм -> %s" % (args.kind, written, args.dst))
     return 0
 

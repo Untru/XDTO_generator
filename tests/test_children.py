@@ -48,6 +48,39 @@ class Base(unittest.TestCase):
         text = children.render("Document", "Документ1", spec)
         self.assertEqual(text.count("<Attribute uuid="), 1)
 
+    def test_cube_dimension_fill_fields_follow_xml_version(self):
+        from xgen import versioning
+        from xgen.model.xdto import Property
+
+        class CubeDimModel(FakeModel):
+            def properties(self, kind):
+                if kind == "Dimension":
+                    return [
+                        Property("FillFromFillingValue", "boolean",
+                                 "d4p1", False, False, None, 1),
+                        Property("FillValue", "string", "d4p1",
+                                 False, False, None, 1),
+                    ]
+                return []
+
+        properties = {"FillFromFillingValue", "FillValue"}
+        with versioning.use("2.17"):
+            specs = children.specs(CubeDimModel(), "Cube", "Dimension",
+                                   limit=1)
+            self.assertTrue(properties <= {
+                spec["property"] for spec in specs if spec["property"]})
+            base = children.render("Cube", "Куб1", specs[0])
+            self.assertIn("<FillFromFillingValue>", base)
+            self.assertIn("<FillValue", base)
+        with versioning.use("2.16"):
+            specs = children.specs(CubeDimModel(), "Cube", "Dimension",
+                                   limit=1)
+            self.assertFalse(properties & {
+                spec["property"] for spec in specs if spec["property"]})
+            base = children.render("Cube", "Куб1", specs[0])
+            self.assertNotIn("<FillFromFillingValue>", base)
+            self.assertNotIn("<FillValue", base)
+
 
 class RealModel(unittest.TestCase):
     @classmethod

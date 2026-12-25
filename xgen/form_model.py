@@ -16,8 +16,8 @@ from pathlib import Path
 from . import paths, versioning
 from .errors import XgenError
 
-# Сложные/структурные свойства: у них нет скалярного домена.
-SKIP_FORMS = {"path", "color", "font", "picture"}
+# Сложные/структурные свойства: у них нет автономного скалярного домена.
+SKIP_FORMS = {"path"}
 
 # Строковые свойства, значение которых — имя команды формы: без объявленной
 # команды платформа отвергает форму.
@@ -284,10 +284,13 @@ def domain(prop: dict, limit: int = 4) -> list[dict]:
     if form == "string":
         return [{"text": "Значение", "described": "Значение"},
                 {"text": "Значение2", "described": "Значение2"}]
+    custom = (profile().get("model") or {}).get("domains") or {}
+    if form in custom:
+        return [dict(item) for item in custom[form][:limit]]
     return []
 
 
 def is_testable(prop: dict) -> bool:
     return (prop.get("name") not in SKIP_NAMES
             and prop.get("form") in ("boolean", "number", "enum", "localized",
-                                     "string"))
+                                     "string", "color", "font", "picture"))

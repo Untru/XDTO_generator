@@ -18,7 +18,10 @@ def _skipped_value(kind: str, prop: str, value: str) -> bool:
     for item in rules.get("absent_values") or []:
         if not versioning.at_least(current, item.get("since")):
             continue
-        if item.get("property") != prop or str(item.get("value")) != value:
+        if item.get("property") != prop:
+            continue
+        expected = str(item.get("value"))
+        if expected not in ("*", value):
             continue
         if item.get("kind") in ("*", kind):
             return True
@@ -91,11 +94,13 @@ def render(kind: str, object_name: str, case: dict,
     # у других видов их нет.
     text = re.sub(r"\n[ \t]*<UseAlways>.*?</UseAlways>", "", text, flags=re.S)
     value = case.get("value") or {}
+    attrs = value.get("attrs", "")
     inner = value.get("xml")
     if inner is None and "text" in value:
         inner = escape(str(value["text"]))
     return forms.add_model_element(text, case["element_kind"], case["name"],
-                                   case.get("property"), inner)
+                                   case.get("property"), inner or "",
+                                   attrs=attrs)
 
 
 def count(limit: int | None = None) -> dict:

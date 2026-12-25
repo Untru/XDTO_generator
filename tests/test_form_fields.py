@@ -217,6 +217,107 @@ class Cases(unittest.TestCase):
         self.assertGreaterEqual(counts["kinds"], 30)
         self.assertGreater(counts["cases"], 2000)
 
+    def test_color_font_and_picture_properties_render_well_formed(self):
+        items = form_fields.specs("InputField")
+        by_type = {item.get("property_type"): item
+                   for item in items if item.get("property_type") in (
+                       "color", "font", "picture")}
+        self.assertEqual(set(by_type), {"color", "font", "picture"})
+        for ptype, case in by_type.items():
+            with self.subTest(property_type=ptype):
+                text = form_fields.render("Catalog", "Catalog_1", case)
+                root = ET.fromstring(text.encode("utf-8"))
+                self.assertTrue(root.tag.endswith("Form"))
+                self.assertIn("<%s" % case["property"], text)
+        font_xml = form_fields.render("Catalog", "Catalog_1", by_type["font"])
+        self.assertIn('kind="', font_xml)
+        pic_xml = form_fields.render("Catalog", "Catalog_1", by_type["picture"])
+        self.assertIn("<xr:Ref>StdPicture.", pic_xml)
+
+    def test_color_picture_version_rules_and_button_order(self):
+        from xgen import versioning
+
+        with versioning.use("2.20"):
+            self.assertTrue(form_fields._skipped_value(
+                "InputField", "MultipleValuesPicture", "StdPicture.AddListItem"))
+        with versioning.use("2.21"):
+            self.assertFalse(form_fields._skipped_value(
+                "InputField", "MultipleValuesPicture", "StdPicture.AddListItem"))
+            self.assertFalse(form_fields._skipped_value(
+                "PictureField", "PictureColor", "web:AliceBlue"))
+            pf = next(item for item in form_fields.specs("PictureField")
+                      if item.get("property") == "TextColor")
+            rendered = form_fields.render("Catalog", "Catalog_1", pf)
+            self.assertIn("<TextColor>", rendered)
+            self.assertIn("<PictureColor>", rendered)
+        with versioning.use("2.22"):
+            self.assertTrue(form_fields._skipped_value(
+                "PictureField", "PictureColor", "web:AliceBlue"))
+            self.assertTrue(form_fields._skipped_value(
+                "PictureDecoration", "PictureColor", "web:AliceBlue"))
+            pf = next(item for item in form_fields.specs("PictureField")
+                      if item.get("property") == "TextColor")
+            rendered = form_fields.render("Catalog", "Catalog_1", pf)
+            self.assertIn("<TextColor>", rendered)
+            self.assertNotIn("<PictureColor>", rendered)
+        btn = next(item for item in form_fields.specs("Button")
+                   if item.get("property") == "TextColor")
+        btn_xml = form_fields.render("Catalog", "Catalog_1", btn)
+        self.assertLess(btn_xml.index("<DataPath>"),
+                        btn_xml.index("<TextColor>"))
+
+    def test_cli_form_fields_uses_selected_xml_version(self):
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from xgen import versioning
+        from xgen.commands import gen
+
+        def run_cli(version):
+            real_specs = form_fields.specs
+            real_render = form_fields.render
+            seen = []
+
+            def specs(element=None, limit=None):
+                seen.append(versioning.current())
+                return real_specs(element, limit)
+
+            def render(kind, name, case):
+                seen.append(versioning.current())
+                return real_render(kind, name, case)
+
+            with tempfile.TemporaryDirectory() as directory:
+                args = SimpleNamespace(
+                    what="form-fields", kind="Catalog",
+                    element=["PictureField"], limit=4,
+                    dst=Path(directory), xml_version=version,
+                    edge_values=False)
+                with mock.patch.object(form_fields, "specs",
+                                       side_effect=specs), \
+                        mock.patch.object(form_fields, "render",
+                                          side_effect=render), \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    code = gen.run(args)
+                self.assertEqual(code, 0)
+                forms = [
+                    path.read_text(encoding="utf-8-sig")
+                    for path in Path(directory).rglob("Ext/Form.xml")]
+            self.assertTrue(seen)
+            self.assertEqual(set(seen), {version})
+            return [text for text in forms if "<TextColor>" in text]
+
+        old = run_cli("2.20")
+        new = run_cli("2.21")
+        self.assertTrue(old)
+        self.assertTrue(new)
+        self.assertTrue(all("<PictureColor>" not in text for text in old))
+        self.assertTrue(all("<PictureColor>" in text for text in new))
+
     def test_variant_changes_one_property(self):
         cases = form_fields.specs("InputField", limit=2)
         base, variant = cases[0], cases[1]
