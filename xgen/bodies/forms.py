@@ -46,6 +46,18 @@ def base(kind: str, name: str, form_kind: str = "object") -> str:
             text, count=1, flags=re.S)
         text = re.sub(r"\n\t\t\t<UseAlways>.*?</UseAlways>",
                       "", text, flags=re.S)
+    elif kind == "Report" and form_kind == "object":
+        text = re.sub(
+            r"\t<AutoTime>.*?</RepostOnWrite>\n",
+            "\t<ReportFormType>Main</ReportFormType>\n"
+            "\t<AutoShowState>Auto</AutoShowState>\n"
+            "\t<ReportResultViewMode>Auto</ReportResultViewMode>\n"
+            "\t<ViewModeApplicationOnSetReportResult>Auto"
+            "</ViewModeApplicationOnSetReportResult>\n",
+            text, count=1, flags=re.S)
+        text = re.sub(r"\n\t\t\t<SavedData>.*?</SavedData>", "", text)
+        text = re.sub(r"\n\t\t\t<UseAlways>.*?</UseAlways>",
+                      "", text, flags=re.S)
     return text.replace("{{kind}}", kind).replace("{{object.name}}", name)
 
 
@@ -293,6 +305,52 @@ def _insert_model_fragment(text, fragment):
         text = _insert_child_before_closing(
             text, "Form", "\t<ChildItems>\n\t</ChildItems>\n")
     return _insert_child_before_closing(text, "ChildItems", fragment)
+
+
+def _insert_root_tag(text: str, tag: str, line: str, order: dict) -> str:
+    text = re.sub(
+        r"\n?\t<%s\b[^>]*?(?:/>|>.*?</%s>)" % (re.escape(tag), re.escape(tag)),
+        "", text, count=1, flags=re.S)
+    rank = order.get(tag, 10 ** 6)
+    anchor_pos = text.find("\t<AutoCommandBar")
+    if anchor_pos < 0:
+        anchor_pos = text.find("\t<Attributes>")
+    if anchor_pos < 0:
+        raise FormError("в форме нет точки вставки свойства корня")
+    head = text[:anchor_pos]
+    for match in re.finditer(r"\n(\t<([A-Za-z0-9_]+)\b)", head):
+        if order.get(match.group(2), 10 ** 6) > rank:
+            return text[:match.start(1)] + line + text[match.start(1):]
+    return text[:anchor_pos] + line + text[anchor_pos:]
+
+
+def set_root_property(text: str, prop: str | None = None,
+                      value_xml: str | None = None) -> str:
+    """Поставить свойство корня `<Form>` в порядке XDTO-модели."""
+    text = re.sub(r"\n?\t<ChildItems>\s*</ChildItems>", "", text)
+    if not prop or value_xml == "":
+        return text
+    if value_xml is None:
+        line = "\t<%s/>\n" % prop
+    elif "<" not in value_xml:
+        line = "\t<%s>%s</%s>\n" % (prop, value_xml, prop)
+    else:
+        from ..xmlwrite import inner_lines
+
+        body = "".join("\n\t\t" + part for part in inner_lines(value_xml))
+        line = "\t<%s>%s\n\t</%s>\n" % (prop, body, prop)
+    root_props = form_model.root_properties()
+    props_set = {item["name"] for item in root_props}
+    order = {item["name"]: index for index, item in enumerate(root_props)}
+    text = _insert_root_tag(text, prop, line, order)
+    rules = form_model.profile()["serialization"].get("property_rules") or []
+    for rule in rules:
+        if not _rule_matches(rule, "Form", prop, value_xml, props_set, ""):
+            continue
+        for item in rule.get("add") or []:
+            text = _insert_root_tag(
+                text, item["tag"], "\t" + item["xml"] + "\n", order)
+    return text
 
 
 def add_model_element(text: str, element_kind: str, name: str,

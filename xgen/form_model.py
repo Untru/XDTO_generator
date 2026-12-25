@@ -61,6 +61,12 @@ def properties(name: str) -> list[dict]:
     return list(kind(name)["properties"])
 
 
+def root_properties() -> list[dict]:
+    """Свойства корня управляемой формы (`Form`)."""
+    return list(active_document().get("root_properties")
+                or document().get("root_properties") or [])
+
+
 def enums() -> dict:
     return active_document().get("enums") or {}
 
@@ -191,9 +197,15 @@ def _build_form_model(path, types, all_enums, predefined, rules):
                  if prop["name"] not in skip]
         kinds_list.append({"element": kind_name, "type": kind_name,
                            "properties": props})
+    root_props = []
+    if "Form" in types:
+        skip = ignored.get("*", set()) | ignored.get("Form", set())
+        root_props = [prop for prop in _flatten_props(types, all_enums, "Form")
+                      if prop["name"] not in skip]
     removed = model_rules.get("removed_enum_values") or {}
     all_enums = _apply_removed_enums(all_enums, removed)
     return {"schema_version": 1, "source": str(path), "kinds": kinds_list,
+            "root_properties": root_props,
             "predefined_children": predefined, "enums": all_enums}
 
 

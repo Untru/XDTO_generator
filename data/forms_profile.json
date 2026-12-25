@@ -7,6 +7,7 @@
     "model_removed_enum_values": "значения перечислений, которые платформа не принимает в модели форм",
     "model_simple_types": "простые XSD-типы logform → форма значения (XSD v8.1c.ru-8.3-xcf-logform.xsd)",
     "model_kinds_since": "появление видов logform по пробам ресурсов: PDFDocumentField есть с 8.3.21 и отсутствует в 8.3.7–8.3.20",
+    "model_root_owner_properties": "свойства корня Form, зависящие от вида владельца (Catalog/Document/Report), измерены импортом/экспортом 8.3.27/8.5.1/8.5.4",
     "serialization_tooltip_only": "виды элементов без ContextMenu: платформа пишет только ExtendedTooltip (включая Button)",
     "serialization_no_children": "виды элементов без обязательных дочерних ContextMenu/ExtendedTooltip",
     "serialization_auto_command_bar": "виды элементов с дочерним AutoCommandBar по выгрузке платформы",
@@ -108,6 +109,22 @@
       "TableFieldEditMode": [
         "Enter"
       ]
+    },
+    "root_owner_properties": {
+      "Catalog": [
+        "UseForFoldersAndItems"
+      ],
+      "Document": [
+        "AutoTime",
+        "UsePostingMode",
+        "RepostOnWrite"
+      ],
+      "Report": [
+        "ReportFormType",
+        "AutoShowState",
+        "ReportResultViewMode",
+        "ViewModeApplicationOnSetReportResult"
+      ]
     }
   },
   "serialization": {
@@ -173,6 +190,71 @@
       }
     },
     "property_rules": [
+      {
+        "id": "form-command-bar-none-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "None",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>false</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-command-bar-top-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "Top",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>true</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-command-bar-bottom-221",
+        "element": "Form",
+        "prop": "CommandBarLocation",
+        "value": "Bottom",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "ShowCommandBar",
+            "xml": "<ShowCommandBar>true</ShowCommandBar>"
+          }
+        ]
+      },
+      {
+        "id": "form-show-command-bar-true-221",
+        "element": "Form",
+        "prop": "ShowCommandBar",
+        "value": "true",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "CommandBarLocation",
+            "xml": "<CommandBarLocation>Top</CommandBarLocation>"
+          }
+        ]
+      },
+      {
+        "id": "form-show-command-bar-false-221",
+        "element": "Form",
+        "prop": "ShowCommandBar",
+        "value": "false",
+        "since": "2.21",
+        "add": [
+          {
+            "tag": "CommandBarLocation",
+            "xml": "<CommandBarLocation>None</CommandBarLocation>"
+          }
+        ]
+      },
       {
         "id": "button-type",
         "element": "Button",
@@ -406,6 +488,62 @@
         "value": "Picture",
         "since": "2.21",
         "reason": "платформа нормализует Picture к Button"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesLeftDataLeft",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsLeftTitlesLeft"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesLeftDataRight",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsRightTitlesLeft"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesRightDataLeft",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsLeftTitlesRight"
+      },
+      {
+        "kind": "Form",
+        "property": "ChildrenAlign",
+        "value": "TitlesRightDataRight",
+        "since": "2.0",
+        "reason": "устаревший алиас, платформа нормализует к ItemsRightTitlesRight"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "Auto",
+        "since": "2.21",
+        "reason": "значение по умолчанию в 8.5+, платформа опускает тег"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "Independent",
+        "since": "2.21",
+        "reason": "платформа нормализует Independent к DontBlock"
+      },
+      {
+        "kind": "Form",
+        "property": "WindowOpeningMode",
+        "value": "LockOwnerWindow",
+        "since": "2.21",
+        "reason": "платформа нормализует LockOwnerWindow к LockOwner"
+      },
+      {
+        "kind": "Form",
+        "property": "Group",
+        "value": "Auto",
+        "since": "2.21",
+        "reason": "значение по умолчанию в 8.5+, платформа опускает тег"
       }
     ],
     "absent_props_legacy": [

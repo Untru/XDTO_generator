@@ -603,7 +603,7 @@ def form_fields(args) -> int:
         element = args.element[-1] if isinstance(args.element, list) \
             else args.element
     try:
-        cases = fields.specs(element, limit=args.limit)
+        cases = fields.specs(element, limit=args.limit, owner_kind=args.kind)
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("кейсы формы не собрались: %s" % error, file=sys.stderr)
         return 2

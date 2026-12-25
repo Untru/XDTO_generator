@@ -216,6 +216,49 @@ class Cases(unittest.TestCase):
         counts = form_fields.count()
         self.assertGreaterEqual(counts["kinds"], 30)
         self.assertGreater(counts["cases"], 2000)
+        self.assertIn("Form", counts["by_kind"])
+        self.assertGreater(counts["by_kind"]["Form"], 40)
+
+    def test_form_root_properties_render_and_scope_by_owner(self):
+        from xgen import versioning
+
+        cat_specs = form_fields.specs("Form", owner_kind="Catalog")
+        cat_props = {item["property"] for item in cat_specs}
+        self.assertIn("WindowOpeningMode", cat_props)
+        self.assertIn("UseForFoldersAndItems", cat_props)
+        self.assertNotIn("AutoTime", cat_props)
+        self.assertNotIn("ReportFormType", cat_props)
+
+        doc_props = {item["property"]
+                     for item in form_fields.specs("Form", owner_kind="Document")}
+        self.assertIn("AutoTime", doc_props)
+        self.assertIn("UsePostingMode", doc_props)
+        self.assertNotIn("UseForFoldersAndItems", doc_props)
+
+        rep_props = {item["property"]
+                     for item in form_fields.specs("Form", owner_kind="Report")}
+        self.assertIn("ReportFormType", rep_props)
+        self.assertNotIn("AutoTime", rep_props)
+
+        width_case = next(item for item in cat_specs
+                          if item["property"] == "Width")
+        xml = form_fields.render("Catalog", "Catalog_1", width_case)
+        root = ET.fromstring(xml.encode("utf-8"))
+        self.assertTrue(root.tag.endswith("Form"))
+        self.assertLess(xml.index("<Width>"),
+                        xml.index("<UseForFoldersAndItems>"))
+        self.assertNotIn("<ChildItems>", xml)
+
+        with versioning.use("2.21"):
+            self.assertTrue(form_fields._skipped_value(
+                "Form", "WindowOpeningMode", "Independent"))
+            self.assertTrue(form_fields._skipped_value(
+                "Form", "Group", "Auto"))
+        with versioning.use("2.20"):
+            self.assertTrue(form_fields._skipped_value(
+                "Form", "ChildrenAlign", "TitlesLeftDataLeft"))
+            self.assertFalse(form_fields._skipped_value(
+                "Form", "WindowOpeningMode", "Independent"))
 
     def test_variant_changes_one_property(self):
         cases = form_fields.specs("InputField", limit=2)
