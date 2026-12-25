@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "note": "Тела общих макетов по значениям перечисления TemplateType. Все XML/HTML/TXT/BIN хранятся в data/bodies/templates/.",
+  "states": ["minimal", "filled", "varied"],
+  "types": {
+    "DataCompositionSchema": {
+      "files": [
+        {"path": "Ext/Template.xml", "mode": "xml", "assets": {
+          "minimal": "../dcs_template.xml",
+          "filled": "dcs_filled.xml",
+          "varied": "dcs_varied.xml"
+        }}
+      ]
+    },
+    "DataCompositionAppearanceTemplate": {
+      "files": [
+        {"path": "Ext/Template.xml", "mode": "xml", "assets": {
+          "minimal": "dcsat_minimal.xml",
+          "filled": "dcsat_filled.xml",
+          "varied": "dcsat_varied.xml"
+        }}
+      ]
+    },
+    "HTMLDocument": {
+      "files": [
+        {"path": "Ext/Template.xml", "mode": "xml", "assets": {
+          "minimal": "html_meta.xml",
+          "filled": "html_meta.xml",
+          "varied": "html_meta.xml"
+        }},
+        {"path": "Ext/Template/ru.html", "mode": "html", "assets": {
+          "minimal": "html_minimal.html",
+          "filled": "html_filled.html",
+          "varied": "html_varied.html"
+        }}
+      ]
+    },
+    "TextDocument": {
+      "files": [
+        {"path": "Ext/Template.txt", "mode": "text", "assets": {
+          "minimal": "text_minimal.txt",
+          "filled": "text_filled.txt",
+          "varied": "text_varied.txt"
+        }}
+      ]
+    },
+    "BinaryData": {
+      "files": [
+        {"path": "Ext/Template.bin", "mode": "binary", "assets": {
+          "minimal": "binary_minimal.bin",
+          "filled": "binary_filled.bin",
+          "varied": "binary_varied.bin"
+        }}
+      ]
+    },
+    "GraphicalSchema": {
+      "producer": "flowchart",
+      "path": "Ext/Template.xml"
+    },
+    "GeographicalSchema": {
+      "files": [
+        {"path": "Ext/Template.xml", "mode": "xml", "assets": {
+          "minimal": "geo_minimal.xml",
+          "filled": "geo_filled.xml",
+          "varied": "geo_varied.xml"
+        }}
+      ]
+    }
+  }
+}

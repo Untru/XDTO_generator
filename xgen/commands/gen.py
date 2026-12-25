@@ -561,7 +561,7 @@ def validate(args) -> str | None:
         return None if args.kind else "нужен --kind"
     if args.what == "form-fields":
         return None if args.kind else "нужен --kind"
-    if args.what == "sheets":
+    if args.what in ("sheets", "templates"):
         return None
     if not args.kind or not args.name:
         return "нужны --kind и --name"
@@ -592,6 +592,29 @@ def sheets(args) -> int:
     body = collection / all_spec["name"] / "Ext" / "Template.xml"
     textio.write_xml(body, sheet_cases.render_all())
     print("макеты: %d + All -> %s" % (written, target))
+    return 0
+
+
+def templates(args) -> int:
+    from ..cases import templates as template_cases
+
+    target = Path(args.dst)
+    collection = target / "CommonTemplates"
+    written = 0
+    with versioning.use(args.xml_version):
+        for case in template_cases.cases():
+            info = template_cases.spec(case)
+            name = info["name"]
+            textio.write_xml(
+                collection / ("%s.xml" % name),
+                template_cases.render_metadata(
+                    case, xml_version=args.xml_version))
+            for relative, payload in template_cases.render_files(case).items():
+                path = collection / name / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                textio.write_binary(path, payload)
+            written += 1
+    print("макеты (TemplateType): %d -> %s" % (written, target))
     return 0
 
 
@@ -660,6 +683,7 @@ def _run(args) -> int:
         "form-elements": form_elements,
         "form-fields": form_fields,
         "sheets": sheets,
+        "templates": templates,
     }
     if args.what == "object":
         try:
