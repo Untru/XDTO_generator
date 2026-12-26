@@ -339,6 +339,17 @@ def ensure_attribute_xml(text: str, name: str, attr_xml: str) -> str:
     return _insert_before(text, "\t</Attributes>", attr_xml)
 
 
+def ensure_command(text: str, name: str, title: str | None = None) -> str:
+    """Добавить команду формы с каноническим отступом, если её ещё нет."""
+    if '<Command name="%s"' % name in text:
+        return text
+    text = _ensure_block(text, "Commands", "Attributes")
+    fragment = _localize_items(settings()["command"].format(
+        name=name, id=max_id(text) + 1, title=title or name))
+    anchor = "\t</Commands>" if "\t</Commands>" in text else "</Commands>"
+    return _insert_before(text, anchor, fragment)
+
+
 def apply_structural_case(text: str, spec: dict, kind: str,
                           owner_name: str) -> str:
     """Добавить структурный блок формы (реквизиты, контейнеры, события, УО)."""
@@ -351,6 +362,13 @@ def apply_structural_case(text: str, spec: dict, kind: str,
         if not match:
             raise FormError("в форме нет корневого тега Form")
         text = text[:match.end()] + fragment + text[match.end():]
+    elif section == "AutoCommandBar":
+        replaced, count = re.subn(
+            r"\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
+            fragment, text, count=1, flags=re.S)
+        if not count:
+            raise FormError("в форме нет AutoCommandBar")
+        text = replaced
     elif section == "Events":
         match = re.search(
             r"\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",

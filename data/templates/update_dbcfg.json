@@ -210,6 +210,14 @@
       "chartOfAccounts": "ChartOfAccounts.ПланСчетов_UpdateDBCfg"
     },
     {
+      "kind": "Role",
+      "name": "Роль_UpdateDBCfg"
+    },
+    {
+      "kind": "FunctionalOption",
+      "name": "ФункциональнаяОпция_UpdateDBCfg"
+    },
+    {
       "kind": "CalculationRegister",
       "name": "РегистрРасчета_UpdateDBCfg",
       "resources": [

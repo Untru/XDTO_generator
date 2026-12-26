@@ -20,9 +20,9 @@ from .errors import XgenError
 # `path` разблокирован через `model.path_values` / `skipped_path_properties`.
 SKIP_FORMS: set[str] = set()
 
-# Строковые свойства, значение которых — имя команды формы: без объявленной
-# команды платформа отвергает форму.
-SKIP_NAMES = {"CommandName"}
+# Все строковые свойства элементов разблокированы (включая `Button.CommandName`
+# через правило `string_values` в `data/forms_profile.json` и объявление команды).
+SKIP_NAMES: set[str] = set()
 
 
 class FormModelError(XgenError):
@@ -317,6 +317,11 @@ def domain(prop: dict, limit: int = 4,
             {"text": "", "described": "localized", "xml": xml},
         ]
     if form == "string":
+        overrides = (profile().get("model") or {}).get("string_values") or {}
+        key = "%s.%s" % (element_kind, prop.get("name"))
+        custom_str = overrides.get(key) or overrides.get(prop.get("name"))
+        if custom_str:
+            return [dict(item) for item in custom_str[:limit]]
         return [{"text": "Значение", "described": "Значение"},
                 {"text": "Значение2", "described": "Значение2"}]
     if form == "path":

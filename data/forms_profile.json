@@ -18,8 +18,9 @@
     "cases_absent_values": "снято с импорта/экспорта 2.21: значение нормализуется к отсутствию свойства или другому значению и не переживает импорт",
     "cases_absent_props_legacy": "снято с выгрузок до указанной версии: свойство отсутствует в модели/выгрузке",
     "model_root_owner_properties": "свойства корня Form, зависящие от вида владельца (Catalog/Document/Report), измерены импортом/экспортом 8.3.27/8.5.1/8.5.4",
-    "model_path_values": "тестовые привязки path-свойств (LFEDataPath) к реквизитам/колонкам формы, проверены импортом/экспортом 8.3.27.2214, 8.5.1.1529 и 8.5.4.2072",
-    "model_skipped_path_properties": "path-свойства, которые 1С кодирует внутренними числовыми путями (1/<id>[/<col_id>]) при выгрузке формы (измерено 8.3.27.2214, 8.5.1.1529, 8.5.4.2072)"
+    "model_path_values": "тестовые привязки path-свойств (LFEDataPath) к реквизитам/колонкам формы, включая MultipleValue*DataPath к колонкам ValueListType (СписокЗначений1.Value/Picture/Presentation), проверены импортом/экспортом 8.3.27.2214, 8.5.1.1529 и 8.5.4.2072",
+    "model_skipped_path_properties": "пусто: все 3 InputField.MultipleValue*DataPath разблокированы привязкой DataPath=СписокЗначений1 (v8:ValueListType) (проверено byte-exact импортом/экспортом 8.3.27.2214, 8.5.1.1529, 8.5.4.2072)",
+    "model_string_values": "тестовое значение Button.CommandName = Form.Command.Команда1 с автодобавлением команды в <Commands> (проверено byte-exact импортом/экспортом 8.3.27.2214, 8.5.1.1529, 8.5.4.2072)"
   },
   "model": {
     "kinds_since": {
@@ -187,13 +188,18 @@
       "ReportResult": "РезультатОтчета",
       "DetailsData": "ДанныеРасшифровки",
       "VariantAppearance": "ОформлениеВарианта",
-      "Table.DataPath": "Таблица1"
+      "Table.DataPath": "Таблица1",
+      "InputField.MultipleValueDataPath": "СписокЗначений1.Value",
+      "InputField.MultipleValuePictureDataPath": "СписокЗначений1.Picture",
+      "InputField.MultipleValuePresentDataPath": "СписокЗначений1.Presentation"
     },
-    "skipped_path_properties": {
-      "InputField": [
-        "MultipleValueDataPath",
-        "MultipleValuePictureDataPath",
-        "MultipleValuePresentDataPath"
+    "skipped_path_properties": {},
+    "string_values": {
+      "Button.CommandName": [
+        {
+          "text": "Form.Command.Команда1",
+          "described": "Form.Command.Команда1"
+        }
       ]
     }
   },
@@ -382,6 +388,7 @@
       {
         "id": "button-command",
         "element": "Button",
+        "unless_prop": "CommandName",
         "add": [
           {
             "tag": "CommandName",
