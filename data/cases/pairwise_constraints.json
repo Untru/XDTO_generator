@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "note": "Декларативные ограничения совместимости для L2 pairwise (покрывающие массивы).",
+  "kinds": {
+    "WebService": {
+      "excludeProperties": ["DescriptorFileName"],
+      "reason": "имя файла публикации должно быть уникально в пределах конфигурации"
+    },
+    "HTTPService": {
+      "excludeProperties": ["RootURL"],
+      "reason": "корневой URL должен быть уникален в пределах конфигурации"
+    }
+  }
+}

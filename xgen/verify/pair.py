@@ -323,16 +323,17 @@ def _sides_with_retry(ibcmd, designer_exe, left_tree, right_tree, work, *,
 
 
 def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
-           xml_version: str, mapping: str = "ByObjectIDs",
+           xml_version: str, mapping: str | None = None,
            report_type: str = "Brief", language: str | None = None) -> dict:
     """Собрать `.cf` обеих сторон и прогнать `/CompareCfg`."""
     pair_dir = Path(pair_dir)
     work = Path(work).resolve()
     if work.exists():
-
         shutil.rmtree(work)
     work.mkdir(parents=True)
     document = json.loads((pair_dir / "pair.json").read_text(encoding="utf-8"))
+    if mapping is None:
+        mapping = document.get("compare_mapping") or "ByObjectIDs"
 
     report = _sides_with_retry(ibcmd, designer_exe, pair_dir / "left",
                                pair_dir / "right", work, mapping=mapping,

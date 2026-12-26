@@ -542,19 +542,41 @@ def form_elements(args) -> int:
 
 
 def pairwise(args) -> int:
-    """L2 pairwise-покрытие совместимых свойств одного вида."""
+    """L2 pairwise-покрытие совместимых свойств одного вида или всех (`all`)."""
     from ..cases import pairwise as pairwise_cases
 
     model = _model(args)
     target = Path(args.dst)
+    is_all = not args.kind or str(args.kind).strip().lower() == "all"
     try:
-        document = pairwise_cases.build(
-            model, args.kind, target, limit=args.limit,
-            seed=getattr(args, "seed", 0), version=args.version,
-            xml_version=args.xml_version)
+        document = (
+            pairwise_cases.build_all(
+                model, target, limit=args.limit,
+                seed=getattr(args, "seed", 0), version=args.version,
+                xml_version=args.xml_version)
+            if is_all else pairwise_cases.build(
+                model, args.kind, target, limit=args.limit,
+                seed=getattr(args, "seed", 0), version=args.version,
+                xml_version=args.xml_version)
+        )
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("pairwise не собрался: %s" % error, file=sys.stderr)
         return 2
+    if is_all:
+        print("all pairwise: %d объектов (+%d helpers), %d видов -> %s"
+              % (document["objects"], document["helpers"],
+                 len(document["kinds"]), target))
+        for kind, info in sorted(document["kinds"].items()):
+            cov = info["coverage"]
+            if info["status"] == "covered":
+                print("  %-32s %d obj, %d factors, %d/%d (%.3f)"
+                      % (kind, info["objects"], info["factors"],
+                         cov["covered_pairs"], cov["total_pairs"], cov["ratio"]))
+            else:
+                print("  %-32s %s (%s)" % (kind, info["status"], info["reason"]))
+        if getattr(args, "verify", False):
+            return verify_set.run(args, target, collection=None)
+        return 0
     cov = document["coverage"]
     print("%s pairwise: %d объектов, %d факторов, пары %d/%d (%.3f) -> %s"
           % (args.kind, document["objects"], len(document["factors"]),
@@ -564,8 +586,30 @@ def pairwise(args) -> int:
     return 0
 
 
+def _verify_structural_case(args, pair_merge, ibcmd, designer, base_work: Path,
+                            name: str, path: Path, doc: dict) -> dict:
+    if doc.get("base_dir"):
+        return pair_merge.verify_extension_pair(
+            ibcmd, path / doc["base_dir"], path / "left", path / "right",
+            base_work / name, ext_name=doc["object"]["name"],
+            platform_version=args.version or "unknown",
+            xml_version=args.xml_version)
+    merge_opts = doc.get("expected_merge") or {}
+    return pair_merge.verify_merge(
+        ibcmd, designer, path / "left", path / "right", base_work / name,
+        objects=merge_opts.get("objects"),
+        rule=merge_opts.get("rule", "GetFromSecondConfiguration"),
+        relation=merge_opts.get("relation", "ConfigurationsNotRelated"),
+        platform_version=args.version or "unknown",
+        xml_version=args.xml_version,
+        allow_deletion=bool(merge_opts.get("allow_deletion")),
+        object_order=merge_opts.get("object_order"))
+
+
 def pair_structural(args) -> int:
-    """Структурные парные кейсы: rename, child-add/remove/reorder."""
+    """Структурные парные кейсы: rename, collision, child-*, extension-adopted."""
+    import json
+
     from ..pair import merge as pair_merge
     from ..pair import structural
 
@@ -597,23 +641,12 @@ def pair_structural(args) -> int:
     base_work = verify_set._work(args, target)
     failed = False
     for name, path, doc in case_dirs:
-        merge_opts = doc.get("expected_merge") or {}
-        res = pair_merge.verify_merge(
-            ibcmd, designer, path / "left", path / "right",
-            base_work / name,
-            objects=merge_opts.get("objects"),
-            rule=merge_opts.get("rule", "GetFromSecondConfiguration"),
-            relation=merge_opts.get("relation", "ConfigurationsNotRelated"),
-            platform_version=args.version or "unknown",
-            xml_version=args.xml_version,
-            allow_deletion=bool(merge_opts.get("allow_deletion")),
-            object_order=merge_opts.get("object_order"))
-        import json
-
+        res = _verify_structural_case(
+            args, pair_merge, ibcmd, designer, base_work, name, path, doc)
         (path / "merge.json").write_text(
             json.dumps(res, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8")
-        print("I10 %s/%s: %s" % (args.kind, name, res["status"]))
+        print("%s %s/%s: %s" % (res["invariant"], args.kind, name, res["status"]))
         if res["status"] != "platform_proven":
             failed = True
     return 2 if failed else 0
@@ -641,7 +674,7 @@ def validate(args) -> str | None:
             return "имя пары вычисляется из маркера; --name не используется"
         return None
     if args.what == "pairwise":
-        return None if args.kind else "нужен --kind"
+        return None
     if args.what == "pair-structural":
         return None if args.kind else "нужен --kind"
     if args.what == "children":
