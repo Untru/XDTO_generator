@@ -350,11 +350,15 @@ def verify(ibcmd, designer_exe, pair_dir, work, *, platform_version: str,
            report_type: str = "Brief", language: str | None = None) -> dict:
     """Собрать `.cf` обеих сторон и прогнать `/CompareCfg`."""
     pair_dir = Path(pair_dir)
+    document = json.loads((pair_dir / "pair.json").read_text(encoding="utf-8"))
+    if document.get("case") == "structural/extension-adopted":
+        raise PairVerifyError(
+            "для CFE с общей базой используйте gen pair-structural "
+            "--case extension-adopted --verify в новом каталоге")
     work = Path(work).resolve()
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    document = json.loads((pair_dir / "pair.json").read_text(encoding="utf-8"))
     if mapping is None:
         mapping = document.get("compare_mapping") or "ByObjectIDs"
 

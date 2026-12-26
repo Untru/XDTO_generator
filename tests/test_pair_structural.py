@@ -292,6 +292,77 @@ class StructuralPairs(unittest.TestCase):
                 pair_verify.check_report(doc, compare_report.parse(text),
                                          mapping="ByObjectIDs")
 
+    def test_extension_transfer_preserves_identity_and_every_other_file(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "pair"
+            doc = structural.build("Catalog", "extension-adopted", dst)
+            left, right = dst / "left", dst / "right"
+            work = Path(tmp) / "work"
+
+            def verify():
+                return merge.verify_extension_pair(
+                    None, dst / "base", left, right, work,
+                    ext_name=doc["object"]["name"], ext_uuid=doc["object"]["uuid"])
+
+            def fake_create(_exe, _work, tree, ib):
+                self.assertEqual(tree, dst / "base")
+                ib.mkdir(parents=True)
+                return True, ""
+
+            def fake_run(_exe, side_work, *cmd):
+                if cmd[:2] == ("config", "export"):
+                    shutil.copytree(dst / side_work.name, cmd[-1])
+                return True, ""
+
+            with mock.patch.object(merge.platform, "create_from_tree",
+                                   side_effect=fake_create) as create, \
+                 mock.patch.object(merge.platform, "run", side_effect=fake_run):
+                result = verify()
+                self.assertEqual(result["status"], "platform_proven")
+                self.assertFalse(result["platform_merge_performed"])
+                self.assertEqual(result["transfer"]["mode"], "xml")
+                self.assertEqual(result["transfer"]["uuid"], doc["object"]["uuid"])
+                self.assertEqual(create.call_count, 1)
+                cfg = right / "Configuration.xml"
+                original = cfg.read_bytes()
+                for changed in (original.replace(b"AddOn", b"Customization"),
+                                original.replace(doc["object"]["uuid"].encode(), b"other"),
+                                original.replace(b"NamePrefix>", b"OtherPrefix>")):
+                    with self.subTest(), self.assertRaises(merge.MergeVerifyError):
+                        cfg.write_bytes(changed)
+                        verify()
+                cfg.write_bytes(original)
+                next((right / "Catalogs").glob("*.xml")).unlink()
+                with self.assertRaises(merge.MergeVerifyError):
+                    verify()
+                self.assertEqual(create.call_count, 1)
+
+    def test_verify_pair_cli_reports_zero_and_does_not_treat_cfe_as_cf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pair_dir = Path(tmp) / "pair"
+            pair_dir.mkdir()
+            doc = {"case": "structural/collision", "kind": "Catalog",
+                   "object": {"name": "X"}, "delta": [], "compare_mapping": "ByObjectName"}
+            meta = pair_dir / "pair.json"
+            meta.write_text(json.dumps(doc), encoding="utf-8")
+            args = ["verify", "pair", "--set", str(pair_dir), "--version", "8.3.27.2214",
+                    "--work", str(Path(tmp) / "work"), "--ibcmd", "stub", "--designer", "stub"]
+            with mock.patch.object(pair_verify, "_sides_with_retry",
+                                   return_value=compare_report.parse("")) as compare, \
+                 mock.patch.object(pair_verify, "_save_pair_artifacts",
+                                   return_value=({}, {}, {}, True)), \
+                 contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(cli.main(args), 0)
+                self.assertIn("различий 0", output.getvalue())
+                doc["case"] = "structural/extension-adopted"
+                meta.write_text(json.dumps(doc), encoding="utf-8")
+                with contextlib.redirect_stderr(io.StringIO()) as error:
+                    self.assertEqual(cli.main(args + ["--merge"]), 2)
+                self.assertIn("CFE", error.getvalue())
+                self.assertEqual(compare.call_count, 1)
+
     def test_cli_pair_structural_verify_dispatches_extension_adopted(self):
         with tempfile.TemporaryDirectory() as tmp:
             dst = Path(tmp) / "struct_verify"
