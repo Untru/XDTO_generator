@@ -127,8 +127,8 @@ def _rights_object_key(name: str, uuid_map: dict | None = None) -> tuple[str, st
         return (det_uuid("%s.%s" % (parts[0], parts[2]),
                          "%s.%s" % (parts[1], parts[3]), "child").lower(), "")
     if len(parts) == 6 and parts[2] == "TabularSection" and parts[4] == "Attribute":
-        return (det_uuid("%s.%s.%s" % (parts[0], parts[2], parts[4]),
-                         "%s.%s.%s" % (parts[1], parts[3], parts[5]),
+        return (det_uuid("%s.%s" % (parts[3], parts[4]),
+                         "%s.%s" % (parts[1], parts[5]),
                          "child").lower(), "")
     if len(parts) == 2:
         return (det_uuid(parts[0], parts[1]).lower(), "")

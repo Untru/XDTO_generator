@@ -3,8 +3,8 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from xgen import textio, versioning
-from xgen.bodies import ext_builders
+from xgen import children, textio, versioning
+from xgen.bodies import ext_builders, files
 
 
 class DeepExtBuilders(unittest.TestCase):
@@ -38,6 +38,43 @@ class DeepExtBuilders(unittest.TestCase):
             'xsi:type="dcsset:StructureItemChart"',
         ):
             self.assertIn(marker, text)
+
+    def test_nested_dataset_union_emits_item_at_depth_ge_2(self):
+        spec = {
+            "dataSources": [{"name": "DsLocal", "type": "Local"}],
+            "dataSets": [
+                {
+                    "type": "DataSetUnion",
+                    "name": "OuterUnion",
+                    "items": [
+                        {
+                            "type": "DataSetUnion",
+                            "name": "InnerUnion",
+                            "items": [
+                                {
+                                    "type": "DataSetQuery",
+                                    "name": "LeafQuery",
+                                    "dataSource": "DsLocal",
+                                    "query": "ВЫБРАТЬ 1 КАК F",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        }
+        text = self._assert_valid_1c_xml(ext_builders.build_dcs(spec))
+        ns = {"dcs": ext_builders.DCS_NS["xmlns"]}
+        root = ET.fromstring(text)
+        outer = root.find("dcs:dataSet", ns)
+        self.assertIsNotNone(outer)
+        inner = outer.find("dcs:item", ns)
+        self.assertIsNotNone(inner)
+        self.assertEqual(inner.findtext("dcs:name", namespaces=ns), "InnerUnion")
+        leaf = inner.find("dcs:item", ns)
+        self.assertIsNotNone(leaf)
+        self.assertEqual(leaf.findtext("dcs:name", namespaces=ns), "LeafQuery")
+        self.assertIsNone(inner.find("dcs:dataSet", ns))
 
     def test_deep_rights_covers_families_rls_and_templates(self):
         text = self._assert_valid_1c_xml(ext_builders.build_rights("DeepExtCfg"))
@@ -74,6 +111,44 @@ class DeepExtBuilders(unittest.TestCase):
         self.assertLess(
             text.index("TplByCode(MinCode)"),
             text.index("TplNotDeleted(Param)"))
+
+    def test_rights_object_key_aligns_with_tabular_attr_uuid_and_uuid_map(self):
+        ts_attr_path = "Catalog.Cat0.TabularSection.Tab0.Attribute.TabAttr0"
+        expected_uuid = children.child_data(
+            "Attribute", "TabAttr0", "Tab0", "Cat0")["uuid"].lower()
+        self.assertEqual(
+            files._rights_object_key(ts_attr_path),
+            (expected_uuid, ""),
+        )
+        custom_map = {
+            "Catalog.CatB": "00000000-0000-0000-0000-000000000001",
+            "Catalog.CatA": "00000000-0000-0000-0000-000000000002",
+        }
+        xml_text = files.rights_xml(
+            "Cfg", [],
+            objects=[
+                {"name": "Catalog.CatA", "rights": ["Read"]},
+                {"name": "Catalog.CatB", "rights": ["Read"]},
+            ],
+            uuid_map=custom_map,
+        )
+        self.assertLess(
+            xml_text.index("<name>Catalog.CatB</name>"),
+            xml_text.index("<name>Catalog.CatA</name>"),
+        )
+
+    def test_encode_xml_and_double_quote_attribute_escaping(self):
+        root = ET.Element("CommandInterface", ext_builders.CMD_IFACE_NS)
+        ET.SubElement(root, "Command", {"name": 'With "Quotes" & <Tag>'})
+        raw = ext_builders.encode_xml(root, xml_version="2.21")
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        self.assertFalse(raw.endswith(b"\n"))
+        decoded = raw.decode("utf-8-sig")
+        self.assertIn('version="2.21"', decoded)
+        self.assertIn('name="With &quot;Quotes&quot; &amp; &lt;Tag&gt;"', decoded)
+        parsed = ET.fromstring(decoded)
+        self.assertEqual(parsed[0].attrib["name"], 'With "Quotes" & <Tag>')
 
     def test_deep_predefined_all_four_kinds(self):
         cat = self._assert_valid_1c_xml(
@@ -136,11 +211,74 @@ class DeepExtBuilders(unittest.TestCase):
                 ):
                     self.assertIn(marker, text)
 
+    def test_builders_are_deterministic(self):
+        self.assertEqual(ext_builders.build_dcs(), ext_builders.build_dcs())
+        self.assertEqual(
+            ext_builders.build_rights("DetCfg"),
+            ext_builders.build_rights("DetCfg"),
+        )
+        for kind in ("Catalog", "ChartOfAccounts",
+                     "ChartOfCharacteristicTypes", "ChartOfCalculationTypes"):
+            self.assertEqual(
+                ext_builders.build_predefined(kind, "Owner0"),
+                ext_builders.build_predefined(kind, "Owner0"),
+            )
+        self.assertEqual(
+            ext_builders.build_flowchart("BP0"),
+            ext_builders.build_flowchart("BP0"),
+        )
+        self.assertEqual(
+            ext_builders.build_command_interface(section="Subsystem"),
+            ext_builders.build_command_interface(section="Subsystem"),
+        )
+
+    def test_invalid_inputs_raise_body_error(self):
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_predefined("UnknownKind", "Owner0")
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_predefined(
+                "UnknownKind", "Owner0",
+                spec={"xsiType": "X", "items": [
+                    {"name": "A", "code": "1", "description": "A"}]})
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_predefined(
+                "ChartOfCharacteristicTypes", "CoCT0",
+                spec={
+                    "xsiType": "PlanOfCharacteristicKindPredefinedItems",
+                    "items": [{
+                        "name": "Bad", "code": "1", "description": "Bad",
+                        "types": [{"type": "xs:bogus"}],
+                    }],
+                })
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_command_interface(section="UnknownSection")
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_command_interface(section="schema_version")
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_dcs({"dataSets": [
+                {"type": "DataSetBogus", "name": "D"}]})
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_dcs({"parameters": [
+                {"name": "P", "type": "boolean", "value": "true"}]})
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_dcs({"settingsVariant": {
+                "name": "V", "presentation": "V",
+                "structures": [{"type": "StructureItemBogus"}],
+            }})
+        with self.assertRaises(files.BodyError):
+            ext_builders.build_flowchart("BP0", spec={"items": [
+                {"tag": "BogusNode", "id": 1, "name": "N", "loc": [0, 0, 10, 10]}]})
+
     def test_versioning_for_2_21_and_2_22(self):
         for xml_ver in ("2.21", "2.22"):
             with self.subTest(xml_version=xml_ver), versioning.use(xml_ver):
                 dcs = self._assert_valid_1c_xml(
                     ext_builders.build_dcs(), xml_version=xml_ver)
+                rights = self._assert_valid_1c_xml(
+                    ext_builders.build_rights("VerCfg"), xml_version=xml_ver)
+                predef = self._assert_valid_1c_xml(
+                    ext_builders.build_predefined("Catalog", "Cat0"),
+                    xml_version=xml_ver)
                 fc = self._assert_valid_1c_xml(
                     ext_builders.build_flowchart("BP0"), xml_version=xml_ver)
                 ci = self._assert_valid_1c_xml(
@@ -148,8 +286,8 @@ class DeepExtBuilders(unittest.TestCase):
                 self.assertIn(
                     'xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette"',
                     dcs)
-                self.assertIn('version="%s"' % xml_ver, fc)
-                self.assertIn('version="%s"' % xml_ver, ci)
+                for text in (rights, predef, fc, ci):
+                    self.assertIn('version="%s"' % xml_ver, text)
 
 
 if __name__ == "__main__":
