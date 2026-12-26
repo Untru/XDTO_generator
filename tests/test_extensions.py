@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 import unittest
@@ -228,6 +229,135 @@ class ExtensionGeneration(unittest.TestCase):
                 self.tmp / "bad2", xml_version="2.22",
                 resilience={"actionOnConfigurationObjectMissing": "Nope"})
 
+    def test_invalid_and_version_mismatched_property_and_predefined_states(self):
+        for bad_state in ("UnknownState", "CheckedAuto", "CheckedManual"):
+            for ver in ("2.20", "2.21"):
+                with self.subTest(state=bad_state, xml_version=ver):
+                    with self.assertRaises(GenerateError):
+                        extensions.build_extension(
+                            self.tmp / ("bad_ps_%s_%s" % (ver, bad_state)),
+                            xml_version=ver,
+                            base_objects=[("Catalog", "БазCatalog")],
+                            include_own=False, include_form=False,
+                            property_overrides={"Catalog": [
+                                {"property": "CodeLength", "value": "15",
+                                 "state": bad_state},
+                            ]})
+        with self.assertRaises(GenerateError):
+            extensions.build_extension(
+                self.tmp / "bad_ps_222", xml_version="2.22",
+                base_objects=[("Catalog", "БазCatalog")],
+                include_own=False, include_form=False,
+                property_overrides={"Catalog": [
+                    {"property": "CodeLength", "value": "15",
+                     "state": "NotAState"},
+                ]})
+        for bad_ext_state in ("InvalidPredefState", ""):
+            with self.subTest(extensionState=bad_ext_state):
+                with self.assertRaises(GenerateError):
+                    extensions.build_extension(
+                        self.tmp / ("bad_predef_%s" % (bad_ext_state or "empty")),
+                        xml_version="2.22",
+                        base_objects=[("Catalog", "БазCatalog")],
+                        include_own=False, include_form=False,
+                        predefined_items={"Catalog": {
+                            "xsiType": "CatalogPredefinedItems",
+                            "items": [{
+                                "name": "Элем1", "code": "000000001",
+                                "description": "Элем1", "isFolder": "false",
+                                "extensionState": bad_ext_state,
+                            }],
+                        }})
+
+    def test_adopted_and_own_children_preserve_canonical_child_order(self):
+        out = self.tmp / "child_order"
+        extensions.build_extension(
+            out, name="Порядок", prefix="ПР_", xml_version="2.22",
+            base_objects=[("Catalog", "БазСправочник")],
+            include_own=False, include_own_children=True, include_form=True,
+            adopted_children={"Catalog": [
+                {"childKind": "TabularSection", "name": "БазТЧ"},
+                {"childKind": "Attribute", "name": "БазРеквизит",
+                 "stringLength": "10"},
+            ]})
+        cat = _read_xml(out / "Catalogs" / "БазСправочник.xml")
+        co = cat.find(".//{*}Catalog/{*}ChildObjects")
+        self.assertIsNotNone(co)
+        tags = [_local(child.tag) for child in list(co)]
+        self.assertEqual(
+            tags,
+            ["Attribute", "Attribute", "TabularSection", "TabularSection",
+             "Form", "Command"])
+        attr_names = [
+            child.find("./{*}Properties/{*}Name").text
+            for child in list(co) if _local(child.tag) == "Attribute"
+        ]
+        self.assertEqual(attr_names, ["БазРеквизит", "ПР_Реквизит"])
+
+    def test_base_dir_uuids_extracted_for_adopted_children(self):
+        base_dir = self.tmp / "base_children"
+        ext_dir = self.tmp / "ext_children"
+        nested_attr = child_mod.child_data(
+            "Attribute", "ОбщееИмя", "Catalog", "БазСправочник")
+        ts_first = child_mod.child_data(
+            "TabularSection", "ДругаяТЧ", "Catalog", "БазСправочник")
+        ts_first["attributes"] = [nested_attr]
+        ts_target = child_mod.child_data(
+            "TabularSection", "ОбщееИмя", "Catalog", "БазСправочник")
+        top_attr = child_mod.child_data(
+            "Attribute", "БазРеквизит", "Catalog", "БазСправочник")
+        base_form = child_mod.child_data(
+            "Form", "ФормаЭлемента", "Catalog", "БазСправочник")
+        base_ev = child_mod.child_data(
+            "EnumValue", "Значение1", "Enum", "БазПеречисление")
+        custom_children = {
+            ("Catalog", "БазСправочник"): {
+                "attributes": [top_attr],
+                "tabularSections": [ts_first, ts_target],
+                "forms": [base_form],
+            },
+            ("Enum", "БазПеречисление"): {
+                "enumValues": [base_ev],
+            },
+        }
+        with versioning.use("2.22"):
+            generate.build_configuration(
+                base_dir,
+                [("Catalog", "БазСправочник"), ("Enum", "БазПеречисление")],
+                name="БазаДети", xml_version="2.22",
+                object_children=custom_children)
+        extensions.build_extension(
+            ext_dir, name="РасшДети", prefix="РД_",
+            base_dir=base_dir, xml_version="2.22",
+            base_objects=[("Catalog", "БазСправочник"), ("Enum", "БазПеречисление")],
+            include_own=False, include_own_children=False, include_form=True,
+            adopted_children={"Catalog": [
+                {"childKind": "Attribute", "name": "БазРеквизит",
+                 "stringLength": "10"},
+                {"childKind": "TabularSection", "name": "ОбщееИмя"},
+            ]})
+        cat = _read_xml(ext_dir / "Catalogs" / "БазСправочник.xml")
+        co = cat.find(".//{*}Catalog/{*}ChildObjects")
+        adopted_attr = next(el for el in co if _local(el.tag) == "Attribute")
+        adopted_ts = next(el for el in co if _local(el.tag) == "TabularSection")
+        self.assertEqual(
+            adopted_attr.find("./{*}Properties/{*}ExtendedConfigurationObject").text,
+            top_attr["uuid"])
+        # Должен найтись uuid самой ТЧ «ОбщееИмя», а не вложенного реквизита в «ДругаяТЧ».
+        self.assertEqual(
+            adopted_ts.find("./{*}Properties/{*}ExtendedConfigurationObject").text,
+            ts_target["uuid"])
+        form_meta = _read_xml(
+            ext_dir / "Catalogs" / "БазСправочник" / "Forms" / "ФормаЭлемента.xml")
+        self.assertEqual(
+            _find_text(form_meta, "ExtendedConfigurationObject"),
+            base_form["uuid"])
+        enum = _read_xml(ext_dir / "Enums" / "БазПеречисление.xml")
+        ev = next(el for el in enum.iter() if _local(el.tag) == "EnumValue")
+        self.assertEqual(
+            ev.find("./{*}Properties/{*}ExtendedConfigurationObject").text,
+            base_ev["uuid"])
+
     def test_cli_gen_extension(self):
         out = self.tmp / "cli_ext"
         rc = cli.main([
@@ -240,6 +370,189 @@ class ExtensionGeneration(unittest.TestCase):
         self.assertEqual(_find_text(cfg, "Name"), "КлиРасш")
         self.assertEqual(_find_text(cfg, "ConfigurationExtensionPurpose"), "Patch")
         self.assertEqual(_find_text(cfg, "NamePrefix"), "КР_")
+
+
+class ExtensionMatrix(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="xgen-ext-matrix-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_matrix_kinds_version_gating(self):
+        k20 = extensions.matrix_kinds("2.20")
+        k21 = extensions.matrix_kinds("2.21")
+        k22 = extensions.matrix_kinds("2.22")
+        self.assertEqual(len(k20), 47)
+        self.assertEqual(len(k21), 48)
+        self.assertEqual(len(k22), 49)
+        self.assertNotIn("PaletteColor", k20)
+        self.assertIn("PaletteColor", k21)
+        self.assertNotIn("Queue", k21)
+        self.assertIn("Queue", k22)
+
+    def test_matrix_profile_enums_and_notes(self):
+        profile = extensions.load_profile()
+        self.assertEqual(
+            profile["enums"]["HandlerCallType"],
+            ["Before", "After", "Override", "ChangeAndValidate"])
+        self.assertEqual(
+            profile["enums"]["PropertyState222"],
+            ["NotSet", "Checked", "Extended", "Notify", "MultiState",
+             "CheckedAuto", "CheckedManual"])
+        self.assertIn("ExtendDataObject", profile["platformNotes"])
+        self.assertIn("Instead", profile["platformNotes"])
+
+    def test_matrix_build_222_covers_all_variants(self):
+        out = self.tmp / "mat222"
+        written = extensions.build_extension_matrix(
+            out, name="МатрРасш", prefix="МР_", xml_version="2.22")
+        self.assertTrue(written)
+        manifest = (out / "matrix_manifest.json").read_text(encoding="utf-8")
+        self.assertIn('"all_kinds"', manifest)
+        self.assertIn('"property_state_CheckedManual"', manifest)
+        self.assertIn('"form_events_ChangeAndValidate"', manifest)
+        self.assertIn('"res_ignore_deny"', manifest)
+
+        all_dir = out / "all_kinds"
+        # Adopted object specifics across all major families.
+        cat_txt = (all_dir / "Catalogs" / "БазCatalog.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<CodeLength>15</CodeLength>", cat_txt)
+        self.assertIn("<DescriptionLength>50</DescriptionLength>", cat_txt)
+        self.assertIn("<xr:Property>CodeLength</xr:Property>", cat_txt)
+        self.assertIn("<xr:State>Extended</xr:State>", cat_txt)
+        self.assertIn("CatalogTabularSection.БазCatalog.БазТЧ", cat_txt)
+        self.assertIn("БазРеквизит", cat_txt)
+
+        doc_txt = (all_dir / "Documents" / "БазDocument.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<NumberLength>12</NumberLength>", doc_txt)
+        self.assertIn("<xr:Property>NumberLength</xr:Property>", doc_txt)
+
+        ir_txt = (all_dir / "InformationRegisters" / "БазInformationRegister.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("БазРесурс", ir_txt)
+        self.assertIn("БазИзмерение", ir_txt)
+
+        ar_txt = (all_dir / "AccumulationRegisters" / "БазAccumulationRegister.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("БазРесурс", ar_txt)
+        self.assertIn("БазИзмерение", ar_txt)
+
+        ep_txt = (all_dir / "ExchangePlans" / "БазExchangePlan.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<xr:ThisNode>", ep_txt)
+
+        sub_txt = (all_dir / "Subsystems" / "БазSubsystem.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<xr:Property>CommandInterface</xr:Property>", sub_txt)
+        self.assertIn("<Content/>", sub_txt)
+
+        ct_txt = (all_dir / "CommonTemplates" / "БазCommonTemplate.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<TemplateType>SpreadsheetDocument</TemplateType>", ct_txt)
+        self.assertIn("<ActionOnConfigurationExtensionChangeError>", ct_txt)
+
+        cf_txt = (all_dir / "CommonForms" / "БазCommonForm.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<xr:Property>Form</xr:Property>", cf_txt)
+        self.assertIn("<ActionOnConfigurationExtensionChangeError>", cf_txt)
+
+        self.assertTrue((all_dir / "Queues" / "БазQueue.xml").is_file())
+        self.assertTrue((all_dir / "PaletteColors" / "БазPaletteColor.xml").is_file())
+
+        predef = (all_dir / "Catalogs" / "БазCatalog" / "Ext" / "Predefined.xml").read_text(encoding="utf-8-sig")
+        self.assertIn("<ExtensionState>AdoptedCheck</ExtensionState>", predef)
+        self.assertIn("<xr:Property>Predefined</xr:Property>", cat_txt)
+
+    def test_property_state_omission_and_explicit_variants(self):
+        out = self.tmp / "ps"
+        extensions.build_extension_matrix(out, xml_version="2.22")
+        for omitted in ("Checked", "CheckedAuto"):
+            txt = (out / ("property_state_%s" % omitted)
+                   / "Catalogs" / "БазCatalog.xml").read_text(encoding="utf-8-sig")
+            self.assertNotIn("<xr:PropertyState>", txt)
+            self.assertIn("<CodeLength>15</CodeLength>", txt)
+        for explicit in ("Extended", "Notify", "CheckedManual"):
+            txt = (out / ("property_state_%s" % explicit)
+                   / "Catalogs" / "БазCatalog.xml").read_text(encoding="utf-8-sig")
+            self.assertIn("<xr:State>%s</xr:State>" % explicit, txt)
+
+    def test_baseform_event_calltypes_and_reject_instead(self):
+        out = self.tmp / "ev"
+        extensions.build_extension_matrix(out, xml_version="2.22")
+        for ct in ("Before", "After", "Override", "ChangeAndValidate"):
+            fb = (out / ("form_events_%s" % ct) / "Catalogs" / "БазCatalog"
+                  / "Forms" / "ФормаЭлемента" / "Ext" / "Form.xml").read_text(encoding="utf-8-sig")
+            self.assertIn('name="OnOpen" callType="%s"' % ct, fb)
+            self.assertIn('name="OnCreateAtServer" callType="%s"' % ct, fb)
+            self.assertIn('name="OnChange" callType="%s"' % ct, fb)
+            self.assertIn("<BaseForm", fb)
+        with self.assertRaises(GenerateError):
+            extensions.build_extension(
+                self.tmp / "bad_ct", xml_version="2.22",
+                form_call_type="Instead")
+
+    def test_resilience_variants_enumerate_all_854_values(self):
+        out = self.tmp / "res"
+        extensions.build_extension_matrix(out, xml_version="2.22")
+        seen_check, seen_tr, seen_change = set(), set(), set()
+        for spec in extensions.resilience_variants():
+            cfg = _read_xml(out / spec["id"] / "Configuration.xml")
+            seen_check.add(_find_text(cfg, "ActionOnConfigurationObjectMissing"))
+            seen_check.add(_find_text(cfg, "DefaultExtensionPropertyCheckAction"))
+            seen_check.add(_find_text(cfg, "AdoptedObject"))
+            seen_check.add(_find_text(cfg, "NotifiedObject"))
+            seen_check.add(_find_text(cfg, "CheckedObject"))
+            seen_check.add(_find_text(cfg, "ExtendedObject"))
+            seen_tr.add(_find_text(cfg, "TypeReductionByConfigurationExtensionMode"))
+            cf = _read_xml(out / spec["id"] / "CommonForms" / "БазCommonForm.xml")
+            seen_change.add(_find_text(cf, "ActionOnConfigurationExtensionChangeError"))
+        self.assertEqual(seen_check, {"Error", "Warning", "Ignore", "Auto"})
+        self.assertEqual(seen_change, {"Error", "Warning", "Ignore", "Auto"})
+        self.assertEqual(seen_tr, {"TransformValues", "DeleteData", "Deny"})
+
+    def test_matrix_build_220_and_221_omit_resilience_and_use_three_property_states(self):
+        expected_kinds = {"2.20": 47, "2.21": 48}
+        for ver, count in expected_kinds.items():
+            with self.subTest(xml_version=ver):
+                out = self.tmp / ("mat_%s" % ver.replace(".", ""))
+                extensions.build_extension_matrix(
+                    out, name="МатрВерс", prefix="МВ_", xml_version=ver,
+                    compatibility_mode="Version8_3_27",
+                    keep_mapping_by_ids=False)
+                manifest = json.loads(
+                    (out / "matrix_manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(manifest["kinds"]), count)
+                ids = [item["id"] for item in manifest["variants"]]
+                ps_states = [item["propertyState"]
+                             for item in manifest["variants"]
+                             if "propertyState" in item]
+                self.assertEqual(ps_states, ["Checked", "Extended", "Notify"])
+                self.assertFalse(any(vid.startswith("res_") for vid in ids))
+                self.assertFalse((out / "property_state_CheckedAuto").exists())
+                self.assertFalse((out / "property_state_CheckedManual").exists())
+                cfg = _read_xml(out / "all_kinds" / "Configuration.xml")
+                self.assertEqual(
+                    _find_text(cfg, "ConfigurationExtensionCompatibilityMode"),
+                    "Version8_3_27")
+                self.assertEqual(
+                    _find_text(cfg, "KeepMappingToExtendedConfigurationObjectsByIDs"),
+                    "false")
+                self.assertIsNone(_find_text(cfg, "ActionOnConfigurationObjectMissing"))
+
+    def test_cli_gen_extension_matrix_mode(self):
+        out = self.tmp / "cli_mat"
+        rc = cli.main([
+            "gen", "extension", "--mode", "matrix",
+            "--name", "КлиМатр", "--prefix", "КМ_",
+            "--xml-version", "2.22",
+            "--compatibility", "Version8_3_27", "--no-keep-mapping",
+            "--dst", str(out),
+        ])
+        self.assertEqual(rc, 0)
+        self.assertTrue((out / "matrix_manifest.json").is_file())
+        self.assertTrue((out / "all_kinds" / "Configuration.xml").is_file())
+        cfg = _read_xml(out / "all_kinds" / "Configuration.xml")
+        self.assertEqual(
+            _find_text(cfg, "ConfigurationExtensionCompatibilityMode"),
+            "Version8_3_27")
+        self.assertEqual(
+            _find_text(cfg, "KeepMappingToExtendedConfigurationObjectsByIDs"),
+            "false")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,36 @@
+<{{adoptedChild.childKind}} uuid="{{adoptedChild.uuid}}">
+	{{#if adoptedChild.hasGeneratedTypes}}
+	<InternalInfo>
+		{{#each adoptedChild.generatedTypes}}
+		<xr:GeneratedType name="{{this.name}}" category="{{this.category}}">
+			<xr:TypeId>{{this.typeId}}</xr:TypeId>
+			<xr:ValueId>{{this.valueId}}</xr:ValueId>
+		</xr:GeneratedType>
+		{{/each}}
+	</InternalInfo>
+	{{/if}}
+	{{#if adoptedChild.emptyInternalInfo}}
+	<InternalInfo/>
+	{{/if}}
+	<Properties>
+		<ObjectBelonging>{{adoptedChild.objectBelonging}}</ObjectBelonging>
+		<Name>{{adoptedChild.name}}</Name>
+		<Comment/>
+		<ExtendedConfigurationObject>{{adoptedChild.extendedConfigurationObject}}</ExtendedConfigurationObject>
+		{{#if adoptedChild.hasResilience}}
+		<ActionOnConfigurationObjectMissing>{{adoptedChild.actionOnConfigurationObjectMissing}}</ActionOnConfigurationObjectMissing>
+		{{/if}}
+		{{#if adoptedChild.hasType}}
+		<Type>
+			<v8:Type>{{adoptedChild.typeName}}</v8:Type>
+			<v8:StringQualifiers>
+				<v8:Length>{{adoptedChild.stringLength}}</v8:Length>
+				<v8:AllowedLength>{{adoptedChild.allowedLength}}</v8:AllowedLength>
+			</v8:StringQualifiers>
+		</Type>
+		{{/if}}
+	</Properties>
+	{{#if adoptedChild.emptyChildObjects}}
+	<ChildObjects/>
+	{{/if}}
+</{{adoptedChild.childKind}}>
