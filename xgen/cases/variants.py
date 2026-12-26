@@ -66,8 +66,10 @@ LIST_TYPES = frozenset({
 })
 
 
-def limit_for(kind: str, prop, rules: dict) -> int:
+def limit_for(kind: str, prop, rules: dict) -> int | None:
     """Сколько состояний перебирать: свойство приоритетнее вида."""
+    if values.all_values():
+        return None
     by_property = (rules.get("maxValuesByProperty") or {}).get(prop.name)
     if by_property is not None:
         return int(by_property)
@@ -191,7 +193,8 @@ def _domain(model, kind: str, name: str, prop, rules: dict, objects=None):
     explicit = explicit_values(kind, prop.name, rules)
     domain = ([values.text(str(item)) for item in explicit] if explicit
               else values.domains(model, prop, ctx))
-    cap = (rules.get("maxValuesByProperty") or {}).get(prop.name)
+    cap = (None if values.all_values()
+           else (rules.get("maxValuesByProperty") or {}).get(prop.name))
     if cap:
         domain = domain[:int(cap)]
     if prop.name in (rules.get("requiredValues") or []):
@@ -254,8 +257,19 @@ def _standard_attributes(kind: str, prop_name: str, described: str,
 
 def specs(model, kind: str, base_name: str | None = None,
           rules: dict | None = None,
-          limit: int | None = None) -> list[dict]:
+          limit: int | None = None,
+          all_values: bool = False) -> list[dict]:
     """База + варианты по одному свойству. Детерминированный порядок."""
+    if all_values:
+        with values.use_all_values(True):
+            return _specs(model, kind, base_name, rules, limit)
+    return _specs(model, kind, base_name, rules, limit)
+
+
+def _specs(model, kind: str, base_name: str | None = None,
+           rules: dict | None = None,
+           limit: int | None = None) -> list[dict]:
+    """Реализация `specs` под текущим режимом `--all-values`."""
     rules = rules or load_rules()
     base = identity.variant(kind, None, None, role="default")
     name = base_name or base["name"]

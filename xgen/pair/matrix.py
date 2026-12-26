@@ -144,12 +144,18 @@ SKIP_PROPERTIES: dict[str, str] = {}
 
 
 def cases(model, kind: str, *, rules: dict | None = None,
-          limit: int | None = None, base_name: str | None = None):
+          limit: int | None = None, base_name: str | None = None,
+          all_values: bool = False):
     """Парные кейсы вида и список исключённых свойств (с причиной)."""
+    from .. import values
     from ..cases import variants
 
     rules = rules or variants.load_rules()
-    specs = variants.specs(model, kind, base_name, rules, limit)
+    if all_values:
+        with values.use_all_values(True):
+            specs = variants.specs(model, kind, base_name, rules, limit)
+    else:
+        specs = variants.specs(model, kind, base_name, rules, limit)
     skip = skippable(model, kind, rules)
     # Вариант с собственным телом/стилем — отдельный вид кейса: пара на
     # свойствах M1 его не выражает, поэтому классифицируем, а не теряем.
@@ -1415,13 +1421,17 @@ def _drop_side(side_dir: Path, collection: str, name: str) -> None:
 
 def build(model, kind, dst, *, limit: int | None = None,
           version: str | None = None, xml_version: str = "2.20",
-          bodies: bool = False, body_property: str | None = None) -> dict:
+          bodies: bool = False, body_property: str | None = None,
+          all_values: bool = False) -> dict:
     """Собрать парную матрицу одного или нескольких видов.
 
     `kind` — строка или список строк. В одном наборе каждый вид добавляет
     свои объекты в общий `Configuration.xml`; проверка остаётся одна.
     """
-    with versioning.use(xml_version), versioning.use_model(model):
+    from .. import values
+
+    with versioning.use(xml_version), versioning.use_model(model), \
+            values.use_all_values(all_values or values.all_values()):
         return _build(model, kind, dst, limit=limit, version=version,
                       xml_version=xml_version, bodies=bodies,
                       body_property=body_property)

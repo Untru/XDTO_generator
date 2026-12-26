@@ -48,6 +48,38 @@ class Model(unittest.TestCase):
         self.assertGreater(len(cases), 100)
         self.assertTrue(all(item["property"].startswith("StandardAttributes.")
                             for item in cases))
+        props = {item["property"].split(".")[-1] for item in cases}
+        self.assertIn("Synonym", props)
+        self.assertIn("Comment", props)
+
+    def test_standard_tabular_section_own_props_version_gated(self):
+        from xgen import versioning
+
+        with versioning.use("2.20"):
+            old = standard.tabular_section_variants(
+                self.model, "ChartOfAccounts", "CA", self.rules)
+        with versioning.use("2.21"):
+            new = standard.tabular_section_variants(
+                self.model, "ChartOfAccounts", "CA", self.rules)
+        old_own = [c for c in old if "StandardAttributes" not in c["property"]]
+        new_own = [c for c in new if "StandardAttributes" not in c["property"]]
+        self.assertEqual(old_own, [])
+        self.assertEqual(
+            {c["property"].split(".")[-1] for c in new_own},
+            {"Synonym", "Comment", "ToolTip", "FillChecking"})
+
+    def test_queue_excludes_composite_and_typeset_types(self):
+        with values.use_all_values(True):
+            cases = child_cases.specs(
+                self.model, "Queue", "Attribute", parent_name="Q",
+                rules=self.rules)
+        types = [c for c in cases if c.get("property") == "Type"]
+        self.assertTrue(types)
+        for item in types:
+            inner = item["value"]["inner"]
+            self.assertNotIn("cfg:", inner)
+            self.assertNotIn("ValueStorage", inner)
+            self.assertNotIn("TypeSet", inner)
 
     def test_tabular_attributes(self):
         cases = nested.tabular_attribute_specs(self.model, "Document",

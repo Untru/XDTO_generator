@@ -259,7 +259,9 @@ def cube_variant(eds_name: str, cube: str = CUBE) -> dict:
 
 def specs(model, rules: dict, limit: int | None = None) -> list[dict]:
     """Кейсы по свойствам Table/Cube/DimensionTable/Field/Function."""
-    cap = int(limit or rules.get("maxValuesPerProperty") or 6)
+    cap = (int(limit) if limit is not None
+           else (None if values.all_values()
+                 else int(rules.get("maxValuesPerProperty") or 6)))
     result = []
 
     def emit(model_kind: str, target: str, template: str,
@@ -296,7 +298,8 @@ def specs(model, rules: dict, limit: int | None = None) -> list[dict]:
             else:
                 domain = variants._domain(model, target, name_for_uuid, prop,
                                           rules)
-            domain = domain[:cap]
+            if cap is not None:
+                domain = domain[:cap]
             for raw in domain:
                 value = raw
                 style_type = None
@@ -364,8 +367,10 @@ def specs(model, rules: dict, limit: int | None = None) -> list[dict]:
     for prop in values.testable(model, "Function", rules) if "Function" in model.kinds else []:
         if not _present(function, prop):
             continue
-        for raw in variants._domain(model, "Function", FUNCTION, prop,
-                                    rules)[:cap]:
+        domain = variants._domain(model, "Function", FUNCTION, prop, rules)
+        if cap is not None:
+            domain = domain[:cap]
+        for raw in domain:
             described = values.describe(raw)
             property_name = "Function.%s" % prop.name
             case = identity.variant("ExternalDataSource", property_name,

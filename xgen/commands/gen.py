@@ -827,7 +827,8 @@ def run(args) -> int:
         print("ошибка языков: %s" % error, file=sys.stderr)
         return 2
     try:
-        with values.use_edge_numbers(getattr(args, "edge_values", False)):
+        with values.use_edge_numbers(getattr(args, "edge_values", False)), \
+                values.use_all_values(getattr(args, "all_values", False)):
             return _run(args)
     finally:
         lang_ctx.__exit__(None, None, None)

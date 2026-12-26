@@ -120,6 +120,34 @@ class Domains(unittest.TestCase):
         self.assertIn("xs:string", result[0]["inner"])
         self.assertIn("xs:decimal", result[1]["inner"])
 
+    def test_type_description_has_composite_and_typeset(self):
+        ctx = values.Context(
+            objects=[], kind="Constant",
+            ref_pool={"Catalog": ["Catalog.Спр"], "Document": ["Document.Док"]})
+        inners = [item["inner"] for item in values.domains(
+            self.model(), prop("Type", "TypeDescription"), ctx)]
+        composite = [s for s in inners if "v8:ValueStorage" in s]
+        self.assertEqual(len(composite), 3)
+        self.assertIn("cfg:CatalogRef.Спр", composite[0])
+        self.assertIn("cfg:DocumentRef.Док", composite[0])
+        self.assertIn("<v8:TypeSet>cfg:CatalogRef</v8:TypeSet>", composite[1])
+        self.assertIn("<v8:TypeSet>cfg:AnyIBRef</v8:TypeSet>", composite[2])
+
+    def test_type_description_gates_typeset_in_defined_type(self):
+        ctx = values.Context(
+            objects=[], kind="DefinedType",
+            ref_pool={"Catalog": ["Catalog.Спр"], "Document": ["Document.Док"]})
+        inners = [item["inner"] for item in values.domains(
+            self.model(), prop("Type", "TypeDescription"), ctx)]
+        self.assertTrue(any("v8:ValueStorage" in s for s in inners))
+        self.assertFalse(any("<v8:TypeSet>" in s for s in inners))
+
+    def test_use_all_values_context(self):
+        self.assertFalse(values.all_values())
+        with values.use_all_values(True):
+            self.assertTrue(values.all_values())
+        self.assertFalse(values.all_values())
+
     def test_unsupported_returns_empty(self):
         self.assertEqual(values.domains(self.model(), prop("X", "Unknown"), context()), [])
 
