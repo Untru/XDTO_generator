@@ -634,7 +634,9 @@ def pair_structural(args) -> int:
         print("структурная пара не собралась: %s" % error, file=sys.stderr)
         return 2
     for name, path, doc in case_dirs:
-        print("%s/%s -> %s" % (args.kind, name, path))
+        print("%s/%s -> %s" % (doc["kind"], name, path))
+        if doc.get("adopted_objects"):
+            print("  заимствованы: %s" % ", ".join(doc["adopted_objects"]))
     if not getattr(args, "verify", False):
         return 0
     ibcmd, designer = verify_set._executables(args)
@@ -646,7 +648,7 @@ def pair_structural(args) -> int:
         (path / "merge.json").write_text(
             json.dumps(res, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8")
-        print("%s %s/%s: %s" % (res["invariant"], args.kind, name, res["status"]))
+        print("%s %s/%s: %s" % (res["invariant"], doc["kind"], name, res["status"]))
         if res["status"] != "platform_proven":
             failed = True
     return 2 if failed else 0

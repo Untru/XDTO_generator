@@ -1,5 +1,7 @@
 """Тесты MergeSettings.xml (I10) и структурных парных кейсов."""
 
+import contextlib
+import io
 import json
 import re
 import tempfile
@@ -10,6 +12,7 @@ from unittest import mock
 
 from xgen import cli
 from xgen.pair import merge, structural
+from xgen.platform import compare_report
 from xgen.verify import pair as pair_verify
 
 
@@ -64,6 +67,37 @@ class MergeSettings(unittest.TestCase):
 
 
 class StructuralPairs(unittest.TestCase):
+    def test_preserves_nonempty_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for case in ("extension-adopted", "collision", "all"):
+                with self.subTest(case=case):
+                    dst = Path(tmp) / case
+                    note = dst / "left" / "notes.txt"
+                    note.parent.mkdir(parents=True)
+                    note.write_bytes(b"mine")
+                    with self.assertRaisesRegex(ValueError, "пустой каталог"):
+                        if case == "all":
+                            structural.build_all("Catalog", dst)
+                        else:
+                            structural.build("Catalog", case, dst)
+                    self.assertEqual(note.read_bytes(), b"mine")
+                    self.assertFalse((dst / "pair.json").exists())
+
+    def test_cli_extension_adopted_reports_actual_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "cfe"
+            args = ["gen", "pair-structural", "--case", "extension-adopted",
+                    "--dst", str(dst), "--kind"]
+            with contextlib.redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(cli.main(args + ["InformationRegister"]), 2)
+            self.assertIn("InformationRegister", error.getvalue())
+            self.assertFalse(dst.exists())
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(cli.main(args + ["Catalog"]), 0)
+            self.assertIn("Configuration/extension-adopted", output.getvalue())
+            self.assertIn("Catalog.", output.getvalue())
+            self.assertNotIn("Catalog/extension-adopted", output.getvalue())
+
     def test_build_all_six_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             dst = Path(tmp) / "struct"
@@ -92,6 +126,8 @@ class StructuralPairs(unittest.TestCase):
                 col["identity"],
                 {"uuid": "own", "name": "shared", "child_uuids": "own"})
             self.assertEqual(col["compare_mapping"], "ByObjectName")
+            self.assertEqual(col["expected_compare"], {
+                "objects": 0, "added": 0, "deleted": 0, "changed": 0, "order_only": 0})
             col_left = dst / "collision" / "left" / "Catalogs" / ("%s.xml" % col_name)
             col_right = dst / "collision" / "right" / "Catalogs" / ("%s.xml" % col_name)
             self.assertNotEqual(_extract_uuid(col_left), _extract_uuid(col_right))
@@ -213,6 +249,7 @@ class StructuralPairs(unittest.TestCase):
                 pair_dir.mkdir()
                 doc = {
                     "case": "structural/collision",
+                    "kind": "Catalog",
                     "object": {"name": "Catalog_X"},
                     "delta": [],
                 }
@@ -224,13 +261,16 @@ class StructuralPairs(unittest.TestCase):
 
                 def fake_sides(_ib, _des, _l, _r, _w, *, mapping, **_kw):
                     seen["mapping"] = mapping
-                    return {"objects": []}
+                    text = "" if mapping == "ByObjectName" else (
+                        "\t- ***Конфигурация.Тест\n"
+                        "\t\t- -->Справочник.Catalog_X\n"
+                        "\t\t- <---Справочник.Catalog_X")
+                    return compare_report.parse(text)
 
                 kwargs = {"platform_version": "8.3.27.2214", "xml_version": "2.20"}
                 if explicit is not None:
                     kwargs["mapping"] = explicit
                 with mock.patch.object(pair_verify, "_sides_with_retry", side_effect=fake_sides), \
-                     mock.patch.object(pair_verify, "check_report", return_value={}), \
                      mock.patch.object(pair_verify, "_save_pair_artifacts",
                                        return_value=({}, {}, {}, True)):
                     res = pair_verify.verify(
@@ -238,6 +278,19 @@ class StructuralPairs(unittest.TestCase):
                         Path(tmp) / ("w_%s_%s" % (declared, explicit)), **kwargs)
                 self.assertEqual(seen["mapping"], expected)
                 self.assertEqual(res["evidence"]["mapping"], expected)
+
+    def test_collision_rejects_extra_wrong_or_missing_objects(self):
+        doc = {"case": "structural/collision", "kind": "Catalog",
+               "object": {"name": "X"}, "compare_mapping": "ByObjectName"}
+        first = "\t\t- -->Справочник.X\n"
+        second = "\t\t- <---Справочник.X\n"
+        with self.assertRaises(pair_verify.PairVerifyError):
+            pair_verify.check_report(doc, compare_report.parse(first + second))
+        for text in ("", first, first + first, first + second + first,
+                     first + "\t\t- <---Документ.X", first + second.replace("X", "Y")):
+            with self.subTest(text=text), self.assertRaises(pair_verify.PairVerifyError):
+                pair_verify.check_report(doc, compare_report.parse(text),
+                                         mapping="ByObjectIDs")
 
     def test_cli_pair_structural_verify_dispatches_extension_adopted(self):
         with tempfile.TemporaryDirectory() as tmp:
