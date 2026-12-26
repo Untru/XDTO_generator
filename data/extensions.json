@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "note": "Данные для генерации расширений конфигурации (CFE). Свойства и порядок сверены с живой выгрузкой 1С 8.3.27.2214 (2.20), 8.5.1.1529 (2.21) и 8.5.4.2072 (2.22).",
+  "schema_version": 2,
+  "note": "Данные для генерации расширений конфигурации (CFE). Свойства, порядок и матрица заимствования сверены с живой выгрузкой 1С 8.3.27.2214 (2.20), 8.5.1.1529 (2.21) и 8.5.4.2072 (2.22).",
   "purposes": ["Patch", "Customization", "AddOn"],
   "defaultPurpose": "Customization",
   "defaultRoleName": "ОсновнаяРоль",
@@ -18,7 +18,17 @@
   ],
   "enums": {
     "ActionOnExtensionCheckFailure": ["Error", "Warning", "Ignore", "Auto"],
-    "TypeReductionMode": ["TransformValues", "DeleteData", "Deny"]
+    "TypeReductionMode": ["TransformValues", "DeleteData", "Deny"],
+    "PropertyState": ["NotSet", "Checked", "Extended", "Notify", "MultiState"],
+    "PropertyState222": ["NotSet", "Checked", "Extended", "Notify", "MultiState", "CheckedAuto", "CheckedManual"],
+    "HandlerCallType": ["Before", "After", "Override", "ChangeAndValidate"],
+    "PredefinedItemExtensionState": ["Native", "AdoptedCheck", "AdoptedNotify"]
+  },
+  "platformNotes": {
+    "ExtendDataObject": "Присутствует в XDTO CorrespondenceMissingActions на 8.5.4.2072, но ibcmd тихо отбрасывает тег xr:ExtendDataObject при экспорте; в round-trip участвуют только AdoptedObject, NotifiedObject, CheckedObject, ExtendedObject.",
+    "Instead": "Значение callType=\"Instead\" отсутствует в XDTO EventHandlerCallType/HandlerCallType; 1С 8.5.4.2072 тихо заменяет его на callType=\"Before\" при экспорте. Фактические значения: Before, After, Override, ChangeAndValidate.",
+    "CheckedOmission": "На 8.5.4.2072 состояния PropertyState Checked и CheckedAuto принимаются при импорте, но опускаются при экспорте как значения по умолчанию; явно сериализуются Extended, Notify и CheckedManual.",
+    "Language": "Объект Language создаётся конфигурацией автоматически и не включён в matrixKinds (в базовой конфигурации присутствует русский язык)."
   },
   "resilienceSince": "2.22",
   "captionSince": "2.21",
@@ -34,10 +44,67 @@
       "extendedObject": "Error"
     }
   },
+  "resilienceVariants": [
+    {
+      "id": "res_error_transform",
+      "actionOnConfigurationObjectMissing": "Error",
+      "actionOnConfigurationExtensionChangeError": "Error",
+      "defaultExtensionPropertyCheckAction": "Error",
+      "typeReductionByConfigurationExtensionMode": "TransformValues",
+      "actionOnExtendedConfigurationObjectsMissing": {
+        "adoptedObject": "Error",
+        "notifiedObject": "Error",
+        "checkedObject": "Error",
+        "extendedObject": "Error"
+      }
+    },
+    {
+      "id": "res_warning_delete",
+      "actionOnConfigurationObjectMissing": "Warning",
+      "actionOnConfigurationExtensionChangeError": "Warning",
+      "defaultExtensionPropertyCheckAction": "Warning",
+      "typeReductionByConfigurationExtensionMode": "DeleteData",
+      "actionOnExtendedConfigurationObjectsMissing": {
+        "adoptedObject": "Warning",
+        "notifiedObject": "Warning",
+        "checkedObject": "Warning",
+        "extendedObject": "Warning"
+      }
+    },
+    {
+      "id": "res_ignore_deny",
+      "actionOnConfigurationObjectMissing": "Ignore",
+      "actionOnConfigurationExtensionChangeError": "Ignore",
+      "defaultExtensionPropertyCheckAction": "Ignore",
+      "typeReductionByConfigurationExtensionMode": "Deny",
+      "actionOnExtendedConfigurationObjectsMissing": {
+        "adoptedObject": "Ignore",
+        "notifiedObject": "Ignore",
+        "checkedObject": "Ignore",
+        "extendedObject": "Ignore"
+      }
+    },
+    {
+      "id": "res_auto_transform",
+      "actionOnConfigurationObjectMissing": "Auto",
+      "actionOnConfigurationExtensionChangeError": "Auto",
+      "defaultExtensionPropertyCheckAction": "Auto",
+      "typeReductionByConfigurationExtensionMode": "TransformValues",
+      "actionOnExtendedConfigurationObjectsMissing": {
+        "adoptedObject": "Auto",
+        "notifiedObject": "Auto",
+        "checkedObject": "Auto",
+        "extendedObject": "Auto"
+      }
+    }
+  ],
   "adoptedDefaults": {
     "scriptVariant": "Russian",
     "formType": "Managed",
     "commandGroup": "FormCommandBarImportant",
+    "templateType": "SpreadsheetDocument",
+    "childStringType": "xs:string",
+    "childAllowedLength": "Variable",
     "commonModule": {
       "global": "false",
       "clientManagedApplication": "false",
@@ -48,13 +115,35 @@
     },
     "propertyStates": {
       "Role": "Rights",
-      "Form": "Form"
+      "Form": "Form",
+      "CommonForm": "Form",
+      "Subsystem": "CommandInterface"
     },
-    "emptyInternalInfo": ["CommonModule", "EnumValue"],
+    "omittedPropertyStates": ["Checked", "CheckedAuto"],
+    "thisNodeKinds": ["ExchangePlan"],
+    "changeErrorKinds": ["CommonForm", "CommonTemplate"],
+    "childObjectsKinds": [
+      "Subsystem", "FilterCriterion", "ExchangePlan", "WebService",
+      "HTTPService", "Queue", "SettingsStorage", "Catalog", "Document",
+      "Sequence", "DocumentJournal", "Enum", "Report", "DataProcessor",
+      "InformationRegister", "AccumulationRegister", "ChartOfCharacteristicTypes",
+      "ChartOfAccounts", "AccountingRegister", "ChartOfCalculationTypes",
+      "CalculationRegister", "BusinessProcess", "Task", "ExternalDataSource",
+      "IntegrationService"
+    ],
+    "emptyInternalInfo": [
+      "CommonModule", "EnumValue", "StyleItem", "Style", "CommonPicture",
+      "Interface", "SessionParameter", "CommonTemplate", "CommonAttribute",
+      "XDTOPackage", "HTTPService", "WebService", "EventSubscription",
+      "ScheduledJob", "FunctionalOption", "FunctionalOptionsParameter",
+      "CommonCommand", "CommandGroup", "DocumentNumerator", "Bot",
+      "WebSocketClient", "PaletteColor"
+    ],
     "baseForm": {
       "commandBarName": "ФормаКоманднаяПанель",
       "addedControlName": "Надпись",
       "addedControlId": 1000001,
+      "inputControlName": "Поле",
       "contextMenuSuffix": "КонтекстноеМеню",
       "contextMenuId": 1000002,
       "tooltipSuffix": "РасширеннаяПодсказка",
@@ -81,5 +170,101 @@
     "Document": {
       "attributeSuffix": "РеквизитДокумента"
     }
+  },
+  "matrixKinds": [
+    {"kind": "Subsystem", "minVersion": "2.20"},
+    {"kind": "StyleItem", "minVersion": "2.20"},
+    {"kind": "Style", "minVersion": "2.20"},
+    {"kind": "CommonPicture", "minVersion": "2.20"},
+    {"kind": "Interface", "minVersion": "2.20"},
+    {"kind": "SessionParameter", "minVersion": "2.20"},
+    {"kind": "Role", "minVersion": "2.20"},
+    {"kind": "CommonTemplate", "minVersion": "2.20"},
+    {"kind": "FilterCriterion", "minVersion": "2.20"},
+    {"kind": "CommonModule", "minVersion": "2.20"},
+    {"kind": "CommonAttribute", "minVersion": "2.20"},
+    {"kind": "ExchangePlan", "minVersion": "2.20"},
+    {"kind": "XDTOPackage", "minVersion": "2.20"},
+    {"kind": "WebService", "minVersion": "2.20"},
+    {"kind": "HTTPService", "minVersion": "2.20"},
+    {"kind": "WSReference", "minVersion": "2.20"},
+    {"kind": "EventSubscription", "minVersion": "2.20"},
+    {"kind": "ScheduledJob", "minVersion": "2.20"},
+    {"kind": "Queue", "minVersion": "2.22"},
+    {"kind": "SettingsStorage", "minVersion": "2.20"},
+    {"kind": "FunctionalOption", "minVersion": "2.20"},
+    {"kind": "FunctionalOptionsParameter", "minVersion": "2.20"},
+    {"kind": "DefinedType", "minVersion": "2.20"},
+    {"kind": "CommonCommand", "minVersion": "2.20"},
+    {"kind": "CommandGroup", "minVersion": "2.20"},
+    {"kind": "Constant", "minVersion": "2.20"},
+    {"kind": "CommonForm", "minVersion": "2.20"},
+    {"kind": "Catalog", "minVersion": "2.20"},
+    {"kind": "Document", "minVersion": "2.20"},
+    {"kind": "DocumentNumerator", "minVersion": "2.20"},
+    {"kind": "Sequence", "minVersion": "2.20"},
+    {"kind": "DocumentJournal", "minVersion": "2.20"},
+    {"kind": "Enum", "minVersion": "2.20"},
+    {"kind": "Report", "minVersion": "2.20"},
+    {"kind": "DataProcessor", "minVersion": "2.20"},
+    {"kind": "InformationRegister", "minVersion": "2.20"},
+    {"kind": "AccumulationRegister", "minVersion": "2.20"},
+    {"kind": "ChartOfCharacteristicTypes", "minVersion": "2.20"},
+    {"kind": "ChartOfAccounts", "minVersion": "2.20"},
+    {"kind": "AccountingRegister", "minVersion": "2.20"},
+    {"kind": "ChartOfCalculationTypes", "minVersion": "2.20"},
+    {"kind": "CalculationRegister", "minVersion": "2.20"},
+    {"kind": "BusinessProcess", "minVersion": "2.20"},
+    {"kind": "Task", "minVersion": "2.20"},
+    {"kind": "ExternalDataSource", "minVersion": "2.20"},
+    {"kind": "IntegrationService", "minVersion": "2.20"},
+    {"kind": "Bot", "minVersion": "2.20"},
+    {"kind": "WebSocketClient", "minVersion": "2.20"},
+    {"kind": "PaletteColor", "minVersion": "2.21"}
+  ],
+  "matrixPropertyOverrides": {
+    "Catalog": [
+      {"property": "CodeLength", "value": "15", "state": "Extended"},
+      {"property": "DescriptionLength", "value": "50", "state": "Extended"}
+    ],
+    "Document": [
+      {"property": "NumberLength", "value": "12", "state": "Extended"}
+    ]
+  },
+  "matrixAdoptedChildren": {
+    "Catalog": [
+      {"childKind": "Attribute", "name": "БазРеквизит", "stringLength": "10"},
+      {"childKind": "TabularSection", "name": "БазТЧ"}
+    ],
+    "InformationRegister": [
+      {"childKind": "Resource", "name": "БазРесурс", "stringLength": "10"},
+      {"childKind": "Dimension", "name": "БазИзмерение", "stringLength": "10"}
+    ],
+    "AccumulationRegister": [
+      {"childKind": "Resource", "name": "БазРесурс", "stringLength": "10"},
+      {"childKind": "Dimension", "name": "БазИзмерение", "stringLength": "10"}
+    ]
+  },
+  "matrixPredefined": {
+    "Catalog": {
+      "xsiType": "CatalogPredefinedItems",
+      "items": [
+        {"name": "Элем1", "code": "000000001", "description": "Элем1", "isFolder": "false", "extensionState": "AdoptedCheck"}
+      ]
+    }
+  },
+  "matrixFormEvents": {
+    "form": [
+      {"name": "OnOpen", "handlerSuffix": "ПриОткрытии"},
+      {"name": "OnCreateAtServer", "handlerSuffix": "ПриСозданииНаСервере"}
+    ],
+    "element": [
+      {"name": "OnChange", "handlerSuffix": "ПолеПриИзменении"}
+    ]
+  },
+  "matrixPropertyStateValues": {
+    "2.20": ["Checked", "Extended", "Notify"],
+    "2.21": ["Checked", "Extended", "Notify"],
+    "2.22": ["Checked", "Extended", "Notify", "CheckedAuto", "CheckedManual"]
   }
 }

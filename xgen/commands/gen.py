@@ -753,19 +753,30 @@ def extension(args) -> int:
     if target == Path("out/matrix"):
         target = Path("out/extension")
     try:
-        written = ext_cases.build_extension(
-            target,
-            name=args.name or "ТестРасширение",
-            prefix=args.prefix,
-            purpose=args.purpose,
-            base_dir=getattr(args, "base_dir", None),
-            xml_version=args.xml_version,
-            compatibility_mode=getattr(args, "compatibility", None),
-            keep_mapping_by_ids=not getattr(args, "no_keep_mapping", False),
-            include_own=not getattr(args, "no_own", False),
-            include_form=not getattr(args, "no_forms", False),
-            model=_model(args),
-        )
+        if getattr(args, "mode", "default") == "matrix":
+            written = ext_cases.build_extension_matrix(
+                target,
+                name=args.name or "ТестМатрица",
+                prefix=args.prefix,
+                purpose=args.purpose,
+                base_dir=getattr(args, "base_dir", None),
+                xml_version=args.xml_version,
+                model=_model(args),
+            )
+        else:
+            written = ext_cases.build_extension(
+                target,
+                name=args.name or "ТестРасширение",
+                prefix=args.prefix,
+                purpose=args.purpose,
+                base_dir=getattr(args, "base_dir", None),
+                xml_version=args.xml_version,
+                compatibility_mode=getattr(args, "compatibility", None),
+                keep_mapping_by_ids=not getattr(args, "no_keep_mapping", False),
+                include_own=not getattr(args, "no_own", False),
+                include_form=not getattr(args, "no_forms", False),
+                model=_model(args),
+            )
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("расширение не собралось: %s" % error, file=sys.stderr)
         return 2

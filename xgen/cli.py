@@ -687,6 +687,9 @@ def main(argv=None) -> int:
                        help="KeepMappingToExtendedConfigurationObjectsByIDs=false")
     p_gen.add_argument("--no-own", action="store_true",
                        help="не добавлять собственные объекты в gen extension")
+    p_gen.add_argument("--mode", choices=("default", "matrix"),
+                       default="default",
+                       help="режим gen extension: default или matrix (все виды, PropertyState, события, 8.5.4)")
     p_gen.set_defaults(func=_cmd_gen)
 
     p_cf = sub.add_parser("cf", help="CF-контейнер: unpack/pack/info")
