@@ -37,8 +37,6 @@ def child_name(child_kind: str) -> str:
 
 def _in_template(text: str, prop) -> bool:
     """Есть ли у свойства слот в шаблоне ребёнка (`_present`)."""
-    import re
-
     if re.search(r"<(?:xr:)?%s\b" % re.escape(prop.name), text):
         return True
     key = r"\{\{\{?\s*\w+\.%s\s*\}\}\}?" % re.escape(values.camel(prop.name))

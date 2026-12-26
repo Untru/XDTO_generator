@@ -1015,6 +1015,7 @@
     "Event": 9,
     "Shortcut": 19,
     "Picture": 7,
-    "HTTPMethod": 18
+    "HTTPMethod": 18,
+    "Type": 15
   }
 }

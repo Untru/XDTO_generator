@@ -147,15 +147,11 @@ def cases(model, kind: str, *, rules: dict | None = None,
           limit: int | None = None, base_name: str | None = None,
           all_values: bool = False):
     """Парные кейсы вида и список исключённых свойств (с причиной)."""
-    from .. import values
     from ..cases import variants
 
     rules = rules or variants.load_rules()
-    if all_values:
-        with values.use_all_values(True):
-            specs = variants.specs(model, kind, base_name, rules, limit)
-    else:
-        specs = variants.specs(model, kind, base_name, rules, limit)
+    specs = variants.specs(model, kind, base_name, rules, limit,
+                           all_values=all_values)
     skip = skippable(model, kind, rules)
     # Вариант с собственным телом/стилем — отдельный вид кейса: пара на
     # свойствах M1 его не выражает, поэтому классифицируем, а не теряем.

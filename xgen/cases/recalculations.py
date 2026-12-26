@@ -155,8 +155,8 @@ def _variant_specs(model, kind: str, rules: dict,
     result = []
     for prop in _slotted(model, rules, "Recalculation", RECALC_TEMPLATE):
         domain = _domain(model, prop, rules, "Recalculation")
-        cap = int(limit if limit is not None
-                  else variants.limit_for("Recalculation", prop, rules))
+        cap = (int(limit) if limit is not None
+               else variants.limit_for("Recalculation", prop, rules))
         property_name = "Recalculation.%s" % prop.name
         for raw in domain[:cap]:
             described = values.describe(raw)
@@ -172,8 +172,8 @@ def _variant_specs(model, kind: str, rules: dict,
             result.append(spec)
     for prop in _slotted(model, rules, "Dimension", DIM_TEMPLATE):
         domain = _domain(model, prop, rules, "Dimension")
-        cap = int(limit if limit is not None
-                  else variants.limit_for("Dimension", prop, rules))
+        cap = (int(limit) if limit is not None
+               else variants.limit_for("Dimension", prop, rules))
         property_name = "Recalculation.Dimension.%s" % prop.name
         owner = [{"tag": "Recalculation", "name": RECALC_NAME},
                  {"tag": "Dimension", "name": DIM_NAME}]

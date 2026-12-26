@@ -53,6 +53,7 @@ class Model(unittest.TestCase):
         self.assertIn("Comment", props)
 
     def test_standard_tabular_section_own_props_version_gated(self):
+        import re
         from xgen import versioning
 
         with versioning.use("2.20"):
@@ -61,12 +62,107 @@ class Model(unittest.TestCase):
         with versioning.use("2.21"):
             new = standard.tabular_section_variants(
                 self.model, "ChartOfAccounts", "CA", self.rules)
+            base_xml = generate.render_object("ChartOfAccounts", "CA")
         old_own = [c for c in old if "StandardAttributes" not in c["property"]]
         new_own = [c for c in new if "StandardAttributes" not in c["property"]]
         self.assertEqual(old_own, [])
         self.assertEqual(
             {c["property"].split(".")[-1] for c in new_own},
             {"Synonym", "Comment", "ToolTip", "FillChecking"})
+        for prop_name, needle in (
+                ("Synonym", "<v8:content>Synonym</v8:content>"),
+                ("Comment", "<xr:Comment>Comment</xr:Comment>"),
+                ("ToolTip", "<v8:content>ToolTip</v8:content>"),
+                ("FillChecking", "<xr:FillChecking>ShowError</xr:FillChecking>")):
+            case = next(
+                c for c in new_own
+                if c["property"].endswith("." + prop_name)
+                and c["synonym"]["value"] not in ("", "empty")
+                and (prop_name != "FillChecking"
+                     or c["synonym"]["value"] == "ShowError"))
+            rendered = values.apply_overrides(base_xml, case["overrides"])
+            match = re.search(
+                r"<xr:StandardTabularSection[^>]*>(.*?)<xr:StandardAttributes>",
+                rendered, re.S)
+            self.assertIsNotNone(match, prop_name)
+            self.assertIn(needle, match.group(1))
+
+    def test_default_mode_covers_composite_and_typeset(self):
+        for kind in ("Constant", "SessionParameter"):
+            cases = variants.specs(self.model, kind, kind + "_1", self.rules)
+            inners = [c["value"]["inner"] for c in cases
+                      if c.get("property") == "Type"]
+            self.assertTrue(any("v8:ValueStorage" in s for s in inners), kind)
+            self.assertTrue(
+                any("<v8:TypeSet>cfg:CatalogRef</v8:TypeSet>" in s
+                    for s in inners), kind)
+            self.assertTrue(
+                any("<v8:TypeSet>cfg:AnyIBRef</v8:TypeSet>" in s
+                    for s in inners), kind)
+            limited = [c for c in variants.specs(
+                self.model, kind, kind + "_1", self.rules, limit=1)
+                if c.get("property") == "Type"]
+            self.assertEqual(len(limited), 1)
+            self.assertIn("<v8:Type>xs:string</v8:Type>",
+                          limited[0]["value"]["inner"])
+        for parent_kind in ("Catalog", "Document"):
+            cases = child_cases.specs(
+                self.model, parent_kind, "Attribute",
+                parent_name=parent_kind + "_1", rules=self.rules)
+            inners = [c["value"]["inner"] for c in cases
+                      if c.get("property") == "Type"]
+            self.assertTrue(any("v8:ValueStorage" in s for s in inners),
+                            parent_kind)
+            self.assertTrue(
+                any("<v8:TypeSet>cfg:CatalogRef</v8:TypeSet>" in s
+                    for s in inners), parent_kind)
+            self.assertTrue(
+                any("<v8:TypeSet>cfg:AnyIBRef</v8:TypeSet>" in s
+                    for s in inners), parent_kind)
+            limited = [c for c in child_cases.specs(
+                self.model, parent_kind, "Attribute",
+                parent_name=parent_kind + "_1", rules=self.rules, limit=1)
+                if c.get("property") == "Type"]
+            self.assertEqual(len(limited), 1)
+            self.assertIn("<v8:Type>xs:string</v8:Type>",
+                          limited[0]["value"]["inner"])
+        defined = variants.specs(self.model, "DefinedType", "DT_1", self.rules)
+        dt_inners = [c["value"]["inner"] for c in defined
+                     if c.get("property") == "Type"]
+        self.assertTrue(any("v8:ValueStorage" in s for s in dt_inners))
+        self.assertFalse(any("<v8:TypeSet>" in s for s in dt_inners))
+        dt_limited = [c for c in variants.specs(
+            self.model, "DefinedType", "DT_1", self.rules, limit=1)
+            if c.get("property") == "Type"]
+        self.assertIn("<v8:Type>xs:string</v8:Type>",
+                      dt_limited[0]["value"]["inner"])
+
+    def test_all_values_nested_and_eds(self):
+        default_tab = [c for c in nested.tabular_attribute_specs(
+            self.model, "Document", self.rules)
+            if c["property"].endswith(".Type")]
+        with values.use_all_values(True):
+            full_tab = [c for c in nested.tabular_attribute_specs(
+                self.model, "Document", self.rules)
+                if c["property"].endswith(".Type")]
+        self.assertGreater(len(full_tab), len(default_tab))
+        tight_rules = dict(self.rules, maxValuesPerProperty=2,
+                           maxValuesByProperty={})
+        default_chain = [c for c in nested.nested_chain_specs(
+            self.model, "HTTPService", tight_rules)
+            if c["property"] == "URLTemplate.Method.HTTPMethod"]
+        with values.use_all_values(True):
+            full_chain = [c for c in nested.nested_chain_specs(
+                self.model, "HTTPService", tight_rules)
+                if c["property"] == "URLTemplate.Method.HTTPMethod"]
+        self.assertEqual(len(default_chain), 2)
+        self.assertGreater(len(full_chain), len(default_chain))
+        default_eds = [c for c in eds.specs(self.model, self.rules)
+                       if c["property"] == "Table.Field.Type"]
+        with values.use_all_values(True):
+            full_eds = [c for c in eds.specs(self.model, self.rules)
+                        if c["property"] == "Table.Field.Type"]
+        self.assertGreater(len(full_eds), len(default_eds))
 
     def test_queue_excludes_composite_and_typeset_types(self):
         with values.use_all_values(True):

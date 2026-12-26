@@ -2,7 +2,7 @@
 
 import unittest
 
-from xgen import generate, versioning
+from xgen import generate, values, versioning
 from xgen.cases import helpers, recalculations, variants
 from xgen.model import platform, xdto
 
@@ -200,6 +200,23 @@ class Recalculation(unittest.TestCase):
             self.assertEqual(item["child"]["kind"],
                              "Dimension" if prop == "LeadingRegisterData"
                              else "Recalculation")
+
+    def test_all_values_recalculations_and_matrix(self):
+        with versioning.use("2.21"), versioning.use_model(self.model), \
+                values.use_all_values(True):
+            specs = recalculations.specs(
+                self.model, "CalculationRegister", self.rules)
+            pairs = generate.matrix(
+                self.model, "CalculationRegister", "CalcAll",
+                rules=self.rules, xml_version="2.21")
+        props = {item["property"] for item in specs if item["property"]}
+        self.assertIn("Recalculation.DataLockControlMode", props)
+        self.assertIn("Recalculation.Dimension.LeadingRegisterData", props)
+        matrix_props = {spec["property"] for spec, _ in pairs
+                        if spec.get("property")}
+        self.assertIn("Recalculation.DataLockControlMode", matrix_props)
+        self.assertIn("Recalculation.Dimension.LeadingRegisterData",
+                      matrix_props)
 
 
 if __name__ == "__main__":

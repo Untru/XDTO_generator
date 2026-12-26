@@ -298,6 +298,19 @@ def _type_description(model, prop, ctx):
               {"attrs": {}, "inner": fragment("type_date")}]
     catalogs = ctx.ref_pool.get("Catalog") or []
     documents = ctx.ref_pool.get("Document") or []
+    if catalogs and documents:
+        values.append({"attrs": {}, "inner": fragment(
+            "composite_type",
+            catalog=escape(catalogs[0].split(".", 1)[-1]),
+            document=escape(documents[0].split(".", 1)[-1]))})
+    # Платформа отвергает v8:TypeSet в DefinedType («Недопустимый тип»).
+    if ctx.kind != "DefinedType":
+        if documents:
+            values.append({"attrs": {}, "inner": fragment(
+                "composite_type_typeset_catalog",
+                document=escape(documents[0].split(".", 1)[-1]))})
+        values.append({"attrs": {}, "inner": fragment(
+            "composite_type_typeset_any")})
     if catalogs:
         name = catalogs[0].split(".", 1)[-1]
         values.append({"attrs": {}, "inner":
@@ -327,21 +340,9 @@ def _type_description(model, prop, ctx):
         values.append({"attrs": {}, "inner":
                        fragment("document_ref", name=escape(name))})
     if catalogs and documents:
-        cat_name = escape(catalogs[0].split(".", 1)[-1])
-        doc_name = escape(documents[0].split(".", 1)[-1])
         values.append({"attrs": {}, "inner": "\n".join([
-            fragment("catalog_ref", name=cat_name),
-            fragment("document_ref", name=doc_name)])})
-        values.append({"attrs": {}, "inner": fragment(
-            "composite_type", catalog=cat_name, document=doc_name)})
-    # Платформа отвергает v8:TypeSet в DefinedType («Недопустимый тип»).
-    if ctx.kind != "DefinedType":
-        if documents:
-            values.append({"attrs": {}, "inner": fragment(
-                "composite_type_typeset_catalog",
-                document=escape(documents[0].split(".", 1)[-1]))})
-        values.append({"attrs": {}, "inner": fragment(
-            "composite_type_typeset_any")})
+            fragment("catalog_ref", name=escape(catalogs[0].split(".", 1)[-1])),
+            fragment("document_ref", name=escape(documents[0].split(".", 1)[-1]))])})
     return values
 
 
