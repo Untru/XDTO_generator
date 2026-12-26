@@ -6,8 +6,11 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
+from xgen import cli
 from xgen.pair import merge, structural
+from xgen.verify import pair as pair_verify
 
 
 def _extract_uuid(path: Path) -> str:
@@ -20,6 +23,14 @@ def _extract_uuid(path: Path) -> str:
 def _child_attr_names(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8-sig")
     return re.findall(r"<Attribute\b[^>]*>.*?<Name>([^<]+)</Name>", text, re.S)
+
+
+def _xml_elem(path: Path) -> ET.Element:
+    return ET.fromstring(path.read_text(encoding="utf-8-sig"))
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
 
 
 class MergeSettings(unittest.TestCase):
@@ -129,6 +140,8 @@ class StructuralPairs(unittest.TestCase):
             ext_dir = dst / "extension-adopted"
             ext_doc = json.loads(
                 (ext_dir / "pair.json").read_text(encoding="utf-8"))
+            self.assertEqual(ext_doc["kind"], "Configuration")
+            self.assertGreaterEqual(len(ext_doc["adopted_objects"]), 5)
             self.assertEqual(
                 ext_doc["identity"],
                 {"uuid": "shared", "name": "shared", "child_uuids": "shared"})
@@ -152,6 +165,109 @@ class StructuralPairs(unittest.TestCase):
                     self.assertNotEqual(data, right_files[rel])
                 else:
                     self.assertEqual(data, right_files[rel], rel)
+
+    def test_collision_information_register_distinct_types_and_children(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "col_ir"
+            doc = structural.build(
+                "InformationRegister", "collision", dst, xml_version="2.20")
+            name = doc["object"]["name"]
+            left_root = _xml_elem(
+                dst / "left" / "InformationRegisters" / ("%s.xml" % name))
+            right_root = _xml_elem(
+                dst / "right" / "InformationRegisters" / ("%s.xml" % name))
+
+            def extract(root: ET.Element):
+                obj = next(el for el in root if _local(el.tag) == "InformationRegister")
+                props = next(el for el in obj if _local(el.tag) == "Properties")
+                syn = [el.text for el in props.iter() if _local(el.tag) == "content"]
+                obj_name = next(el.text for el in props if _local(el.tag) == "Name")
+                type_ids = {el.text for el in obj.iter() if _local(el.tag) == "TypeId"}
+                val_ids = {el.text for el in obj.iter() if _local(el.tag) == "ValueId"}
+                resources = {
+                    next(c.text for c in el.iter() if _local(c.tag) == "Name"): el.attrib["uuid"]
+                    for el in obj.iter() if _local(el.tag) == "Resource"
+                }
+                return obj.attrib["uuid"], obj_name, syn, type_ids, val_ids, resources
+
+            lu, ln, ls, lt, lv, lr = extract(left_root)
+            ru, rn, rs, rt, rv, rr = extract(right_root)
+            self.assertEqual(ln, rn)
+            self.assertEqual(ls, rs)
+            self.assertNotEqual(lu, ru)
+            self.assertTrue(lt and lv)
+            self.assertTrue(lt.isdisjoint(rt))
+            self.assertTrue(lv.isdisjoint(rv))
+            self.assertIn("Resource1", lr)
+            self.assertEqual(set(lr), set(rr))
+            self.assertNotEqual(lr["Resource1"], rr["Resource1"])
+
+    def test_verify_pair_honors_compare_mapping_from_pair_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for declared, explicit, expected in (
+                ("ByObjectName", None, "ByObjectName"),
+                (None, None, "ByObjectIDs"),
+                ("ByObjectName", "ByObjectIDs", "ByObjectIDs"),
+            ):
+                pair_dir = Path(tmp) / ("p_%s_%s" % (declared, explicit))
+                pair_dir.mkdir()
+                doc = {
+                    "case": "structural/collision",
+                    "object": {"name": "Catalog_X"},
+                    "delta": [],
+                }
+                if declared is not None:
+                    doc["compare_mapping"] = declared
+                (pair_dir / "pair.json").write_text(
+                    json.dumps(doc), encoding="utf-8")
+                seen = {}
+
+                def fake_sides(_ib, _des, _l, _r, _w, *, mapping, **_kw):
+                    seen["mapping"] = mapping
+                    return {"objects": []}
+
+                kwargs = {"platform_version": "8.3.27.2214", "xml_version": "2.20"}
+                if explicit is not None:
+                    kwargs["mapping"] = explicit
+                with mock.patch.object(pair_verify, "_sides_with_retry", side_effect=fake_sides), \
+                     mock.patch.object(pair_verify, "check_report", return_value={}), \
+                     mock.patch.object(pair_verify, "_save_pair_artifacts",
+                                       return_value=({}, {}, {}, True)):
+                    res = pair_verify.verify(
+                        Path("ibcmd"), Path("1cv8"), pair_dir,
+                        Path(tmp) / ("w_%s_%s" % (declared, explicit)), **kwargs)
+                self.assertEqual(seen["mapping"], expected)
+                self.assertEqual(res["evidence"]["mapping"], expected)
+
+    def test_cli_pair_structural_verify_dispatches_extension_adopted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "struct_verify"
+            merged_calls, ext_calls = [], []
+
+            def fake_merge(_ib, _des, left, _right, _work, **_kw):
+                merged_calls.append(Path(left).parent.name)
+                return {"schema_version": 1, "invariant": "I10",
+                        "status": "platform_proven"}
+
+            def fake_ext(_ib, base, _left, _right, _work, **kw):
+                ext_calls.append((Path(base).parent.name, kw["ext_name"]))
+                return {"schema_version": 1, "invariant": "CFE",
+                        "status": "platform_proven"}
+
+            with mock.patch("xgen.commands.verify_set._executables",
+                            return_value=(Path("ibcmd"), Path("1cv8"))), \
+                 mock.patch.object(merge, "verify_merge", side_effect=fake_merge), \
+                 mock.patch.object(merge, "verify_extension_pair", side_effect=fake_ext):
+                rc = cli.main([
+                    "gen", "pair-structural", "--kind", "Catalog",
+                    "--case", "all", "--verify", "--xml-version", "2.20",
+                    "--dst", str(dst), "--work", str(Path(tmp) / "work"),
+                ])
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(ext_calls), 1)
+            self.assertEqual(ext_calls[0][0], "extension-adopted")
+            self.assertNotIn("extension-adopted", merged_calls)
+            self.assertEqual(len(merged_calls), 5)
 
 
 if __name__ == "__main__":

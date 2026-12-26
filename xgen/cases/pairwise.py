@@ -261,7 +261,10 @@ def extract_factors(model, kind: str, *, rules: dict | None = None,
         if only is not None and prop not in only:
             continue
         if prop in extra_skip:
-            drop(prop, "исключено правилами pairwise")
+            reason = (kind_cfg.get("reason")
+                      if prop in skip_cfg and kind_cfg.get("reason")
+                      else "исключено правилами pairwise")
+            drop(prop, reason)
             continue
         if prop in dep_reasons:
             drop(prop, dep_reasons[prop])
@@ -383,7 +386,7 @@ def _apply_specs(specs, objects, uuids, synonyms, markers, children,
         key = item["key"]
         objects.append(key)
         uuids[key], markers[key] = item["uuid"], item["marker"]
-        synonyms[key] = [{"lang": "ru", "content": item["marker"]}]
+        synonyms[key] = languages.items(item["marker"])
         if item["children"]:
             children[key] = item["children"]
         overrides[key] = item["overrides"]
@@ -391,6 +394,33 @@ def _apply_specs(specs, objects, uuids, synonyms, markers, children,
             helper_input.append({"kind": key[0], "name": key[1],
                                  "uuid": item["uuid"],
                                  "overrides": item["overrides"]})
+
+
+def _collect_kind(model, kind: str, *, limit: int | None, seed: int,
+                  rules: dict, exclude: set[str] | None,
+                  constraints: dict) -> tuple[list[dict] | None, dict | None, str | None]:
+    if kind in EDS_SUBKINDS:
+        return None, None, "подвид ExternalDataSource"
+    if not generate.has_template(kind):
+        return None, None, "нет шаблона вида"
+    factors, excluded = extract_factors(
+        model, kind, rules=rules, limit=limit,
+        exclude=exclude, constraints=constraints)
+    if not factors:
+        empty_cov = {"covered_pairs": 0, "total_pairs": 0,
+                     "ratio": 1.0, "uncovered": []}
+        entry = {"status": "skipped", "reason": "нет независимых факторов",
+                 "objects": 0, "factors": 0, "excluded": excluded,
+                 "coverage": empty_cov}
+        return None, entry, "нет независимых факторов"
+    specs, records, labels, cov = _row_specs(
+        kind, factors, seed=seed, rules=rules, constraints=constraints)
+    entry = {
+        "status": "covered" if len(factors) >= 2 else "single_factor",
+        "reason": cov.get("reason"), "objects": len(records),
+        "factors": len(labels), "excluded": excluded, "coverage": cov,
+    }
+    return specs, entry, None
 
 
 def build_all(model, dst, *, kinds: list[str] | None = None,
@@ -410,34 +440,16 @@ def build_all(model, dst, *, kinds: list[str] | None = None,
     per_kind, skipped = {}, []
     with versioning.use(xml_version), versioning.use_model(model):
         for kind in selected:
-            reason = ("подвид ExternalDataSource" if kind in EDS_SUBKINDS
-                      else "нет шаблона вида" if not generate.has_template(kind)
-                      else None)
-            if reason:
-                skipped.append({"kind": kind, "reason": reason})
-                continue
-            factors, excluded = extract_factors(
-                model, kind, rules=rules, limit=limit,
+            specs, entry, skip_reason = _collect_kind(
+                model, kind, limit=limit, seed=seed, rules=rules,
                 exclude=exclude, constraints=constraints)
-            if not factors:
-                skipped.append({"kind": kind, "reason": "нет независимых факторов"})
-                per_kind[kind] = {
-                    "status": "skipped", "reason": "нет независимых факторов",
-                    "objects": 0, "factors": 0, "excluded": excluded,
-                    "coverage": {"covered_pairs": 0, "total_pairs": 0,
-                                 "ratio": 1.0, "uncovered": []},
-                }
-                continue
-            specs, records, labels, cov = _row_specs(
-                kind, factors, seed=seed, rules=rules, constraints=constraints)
-            _apply_specs(specs, objects, uuids, synonyms, markers, children,
-                         overrides, helper_input)
-            per_kind[kind] = {
-                "status": "covered" if len(factors) >= 2 else "single_factor",
-                "reason": cov.get("reason"), "objects": len(records),
-                "factors": len(labels), "excluded": excluded, "coverage": cov,
-            }
-
+            if skip_reason:
+                skipped.append({"kind": kind, "reason": skip_reason})
+            if entry is not None:
+                per_kind[kind] = entry
+            if specs:
+                _apply_specs(specs, objects, uuids, synonyms, markers,
+                             children, overrides, helper_input)
         helper_specs = helpers.specs(helper_input)
         for spec in helper_specs:
             key = (spec["kind"], spec["name"])
@@ -445,7 +457,6 @@ def build_all(model, dst, *, kinds: list[str] | None = None,
             children[key] = helpers.children(spec)
             synonyms[key] = languages.items(spec.get("marker") or spec["name"])
             options[key] = {"modules": spec.get("modules", False), "help": False}
-
         dst = Path(dst)
         if dst.exists():
             shutil.rmtree(dst)

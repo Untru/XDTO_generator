@@ -172,3 +172,75 @@ def verify_merge(ibcmd, designer_exe, left_tree, right_tree, work, *,
         "merged_dir": str(merged_dir),
         "diff": diff,
     }
+
+
+def _xml_prop(tree: Path, tag: str, default: str = "") -> str:
+    root_xml = Path(tree) / "Configuration.xml"
+    if not root_xml.is_file():
+        return default
+    root = ET.fromstring(root_xml.read_bytes())
+    for elem in root.iter():
+        if elem.tag.rsplit("}", 1)[-1] == tag and elem.text:
+            return elem.text
+    return default
+
+
+def verify_extension_pair(ibcmd, base_tree, left_tree, right_tree, work, *,
+                          ext_name: str,
+                          platform_version: str = "8.3.27.2214",
+                          xml_version: str = "2.20") -> dict:
+    """Проверить пару CFE-расширений (`left`/`right`) над `base/` через `ibcmd`."""
+    from ..verify import pair as pair_verify
+
+    purpose_flag = {
+        "Customization": "customization", "AddOn": "add-on", "Patch": "patch",
+    }
+    work = Path(work).resolve()
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    base_ib = work / "base" / "ib"
+    with stage("extension base: импорт XML в ИБ"):
+        ok, output = platform.create_from_tree(
+            ibcmd, work / "base", Path(base_tree), base_ib)
+        if not ok:
+            raise MergeVerifyError(
+                "импорт base: %s" % platform.first_error(output))
+    sides = {}
+    for side, tree in (("left", Path(left_tree)), ("right", Path(right_tree))):
+        side_work = work / side
+        side_ib = side_work / "ib"
+        shutil.copytree(base_ib, side_ib)
+        exported = work / ("%s_platform" % side)
+        prefix = _xml_prop(tree, "NamePrefix", "РП_")
+        purpose = purpose_flag.get(
+            _xml_prop(tree, "ConfigurationExtensionPurpose"), "customization")
+        with stage("extension %s: create/import/export" % side):
+            steps = (
+                ("extension create", (
+                    "extension", "create", "--db-path=%s" % side_ib,
+                    "--name=%s" % ext_name, "--name-prefix=%s" % prefix,
+                    "--purpose=%s" % purpose)),
+                ("config import", (
+                    "config", "import", "--db-path=%s" % side_ib,
+                    "--extension=%s" % ext_name, tree)),
+                ("config export", (
+                    "config", "export", "--db-path=%s" % side_ib,
+                    "--extension=%s" % ext_name, exported)),
+            )
+            for label, cmd in steps:
+                ok, output = platform.run(ibcmd, side_work, *cmd)
+                if not ok:
+                    raise MergeVerifyError(
+                        "%s %s: %s" % (side, label, platform.first_error(output)))
+        sides[side] = pair_verify.compare_platform(tree, exported)
+    clean = all(item["clean"] for item in sides.values())
+    return {
+        "schema_version": 1,
+        "invariant": "CFE",
+        "status": "platform_proven" if clean else "platform_normalized",
+        "platform_version": platform_version,
+        "xml_version": xml_version,
+        "extension": ext_name,
+        "sides": sides,
+    }

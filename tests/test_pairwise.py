@@ -136,13 +136,32 @@ class BuildKind(unittest.TestCase):
                 else:
                     self.assertTrue(info.get("reason"), kind)
             self.assertGreaterEqual(covered, 30)
-            ws_excl = {e["property"] for e in doc["kinds"]["WebService"]["excluded"]}
-            hs_excl = {e["property"] for e in doc["kinds"]["HTTPService"]["excluded"]}
+            ws_excl = {e["property"]: e["reason"]
+                       for e in doc["kinds"]["WebService"]["excluded"]}
+            hs_excl = {e["property"]: e["reason"]
+                       for e in doc["kinds"]["HTTPService"]["excluded"]}
             self.assertIn("DescriptorFileName", ws_excl)
+            self.assertIn("уникально", ws_excl["DescriptorFileName"])
             self.assertIn("RootURL", hs_excl)
+            self.assertIn("уникален", hs_excl["RootURL"])
             stored = json.loads(
                 (dst / "pairwise.json").read_text(encoding="utf-8"))
             self.assertEqual(stored["objects"], doc["objects"])
+
+    def test_all_kinds_deterministic_rebuild(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d1 = Path(tmp) / "all1"
+            d2 = Path(tmp) / "all2"
+            kinds = ["Catalog", "CommonModule", "HTTPService", "WebService"]
+            doc1 = pairwise.build_all(
+                self.model, d1, kinds=kinds, limit=2, seed=0, xml_version="2.20")
+            doc2 = pairwise.build_all(
+                self.model, d2, kinds=kinds, limit=2, seed=0, xml_version="2.20")
+            self.assertEqual(doc1["inputs_sha256"], doc2["inputs_sha256"])
+            self.assertEqual(
+                (d1 / "pairwise.json").read_bytes(),
+                (d2 / "pairwise.json").read_bytes())
+            self.assertEqual(digest.tree_digest(d1), digest.tree_digest(d2))
 
     def test_cli_pairwise_omitted_kind(self):
         from xgen import cli

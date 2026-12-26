@@ -586,8 +586,30 @@ def pairwise(args) -> int:
     return 0
 
 
+def _verify_structural_case(args, pair_merge, ibcmd, designer, base_work: Path,
+                            name: str, path: Path, doc: dict) -> dict:
+    if doc.get("base_dir"):
+        return pair_merge.verify_extension_pair(
+            ibcmd, path / doc["base_dir"], path / "left", path / "right",
+            base_work / name, ext_name=doc["object"]["name"],
+            platform_version=args.version or "unknown",
+            xml_version=args.xml_version)
+    merge_opts = doc.get("expected_merge") or {}
+    return pair_merge.verify_merge(
+        ibcmd, designer, path / "left", path / "right", base_work / name,
+        objects=merge_opts.get("objects"),
+        rule=merge_opts.get("rule", "GetFromSecondConfiguration"),
+        relation=merge_opts.get("relation", "ConfigurationsNotRelated"),
+        platform_version=args.version or "unknown",
+        xml_version=args.xml_version,
+        allow_deletion=bool(merge_opts.get("allow_deletion")),
+        object_order=merge_opts.get("object_order"))
+
+
 def pair_structural(args) -> int:
-    """Структурные парные кейсы: rename, child-add/remove/reorder."""
+    """Структурные парные кейсы: rename, collision, child-*, extension-adopted."""
+    import json
+
     from ..pair import merge as pair_merge
     from ..pair import structural
 
@@ -619,23 +641,12 @@ def pair_structural(args) -> int:
     base_work = verify_set._work(args, target)
     failed = False
     for name, path, doc in case_dirs:
-        merge_opts = doc.get("expected_merge") or {}
-        res = pair_merge.verify_merge(
-            ibcmd, designer, path / "left", path / "right",
-            base_work / name,
-            objects=merge_opts.get("objects"),
-            rule=merge_opts.get("rule", "GetFromSecondConfiguration"),
-            relation=merge_opts.get("relation", "ConfigurationsNotRelated"),
-            platform_version=args.version or "unknown",
-            xml_version=args.xml_version,
-            allow_deletion=bool(merge_opts.get("allow_deletion")),
-            object_order=merge_opts.get("object_order"))
-        import json
-
+        res = _verify_structural_case(
+            args, pair_merge, ibcmd, designer, base_work, name, path, doc)
         (path / "merge.json").write_text(
             json.dumps(res, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8")
-        print("I10 %s/%s: %s" % (args.kind, name, res["status"]))
+        print("%s %s/%s: %s" % (res["invariant"], args.kind, name, res["status"]))
         if res["status"] != "platform_proven":
             failed = True
     return 2 if failed else 0
