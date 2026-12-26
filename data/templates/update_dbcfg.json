@@ -215,7 +215,8 @@
     },
     {
       "kind": "FunctionalOption",
-      "name": "ФункциональнаяОпция_UpdateDBCfg"
+      "name": "ФункциональнаяОпция_UpdateDBCfg",
+      "location": "Constant.Константа_UpdateDBCfg"
     },
     {
       "kind": "CalculationRegister",

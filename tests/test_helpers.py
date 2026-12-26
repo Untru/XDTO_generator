@@ -88,6 +88,10 @@ class Helpers(unittest.TestCase):
         selected = helpers.referenced_names([
             "<Name>Catalog.Справочник_UpdateDBCfg</Name>"])
         self.assertIn("Справочник_UpdateDBCfg", selected)
+        fo_selected = helpers.referenced_names([
+            "<Item>FunctionalOption.ФункциональнаяОпция_UpdateDBCfg</Item>"])
+        self.assertIn("ФункциональнаяОпция_UpdateDBCfg", fo_selected)
+        self.assertIn("Константа_UpdateDBCfg", fo_selected)
 
 
 if __name__ == "__main__":

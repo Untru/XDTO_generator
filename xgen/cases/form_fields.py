@@ -37,13 +37,17 @@ STRUCTURAL_KINDS = frozenset(
     for item in forms.settings().get("structural_cases") or ())
 
 
-def structural_specs(element: str | None = None) -> list[dict]:
+def structural_specs(element: str | None = None,
+                     owner_kind: str | None = None) -> list[dict]:
     """Структурные кейсы формы: реквизиты, команды, контейнеры, события, УО."""
     current = versioning.current()
     result = []
     for item in forms.settings().get("structural_cases") or ():
         kind_name = item["element_kind"]
         if element is not None and kind_name != element:
+            continue
+        owner_kinds = item.get("owner_kinds")
+        if owner_kind is not None and owner_kinds and owner_kind not in owner_kinds:
             continue
         since = item.get("since")
         if since and not versioning.at_least(current, since):
@@ -133,7 +137,7 @@ def specs(element: str | None = None, limit: int | None = None,
           owner_kind: str = "Catalog") -> list[dict]:
     form_model.require_complete()
     if element in STRUCTURAL_KINDS:
-        return structural_specs(element)
+        return structural_specs(element, owner_kind=owner_kind)
     if element == "Form":
         return root_specs(owner_kind=owner_kind, limit=limit,
                           include_default=include_default)
@@ -142,7 +146,7 @@ def specs(element: str | None = None, limit: int | None = None,
     if element is None:
         result.extend(root_specs(owner_kind=owner_kind, limit=limit,
                                  include_default=include_default))
-        result.extend(structural_specs())
+        result.extend(structural_specs(owner_kind=owner_kind))
     for kind_name in kinds:
         base = identity.variant("Form.%s" % kind_name, None, None,
                                 role="element-default")

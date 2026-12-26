@@ -200,7 +200,7 @@ def _sides_digest(dst: Path) -> dict:
     }
 
 
-def _build_extension_adopted(kind: str, dst: Path, *, model=None,
+def _build_extension_adopted(dst: Path, *, model=None,
                              version: str | None = None,
                              xml_version: str = "2.20") -> dict:
     """Собрать пару CFE-расширений над общей базой с одной дельтой свойства."""
@@ -262,7 +262,7 @@ def build(kind: str, case: str, dst, *, model=None,
     dst = Path(dst)
     if case == "extension-adopted":
         return _build_extension_adopted(
-            kind, dst, model=model, version=version, xml_version=xml_version)
+            dst, model=model, version=version, xml_version=xml_version)
     collection = generate.collection_of(kind)
     with versioning.use(xml_version):
         plan = _plan(kind, case, child_kind)

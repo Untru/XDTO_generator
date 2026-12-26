@@ -134,9 +134,15 @@ def _render_adopted_child(kind: str, name: str, spec: dict, ext_name: str,
     defaults = profile["adoptedDefaults"]
     gtypes = []
     if ckind == "TabularSection":
-        for cat in ("TabularSection", "TabularSectionRow"):
+        info = generate.descriptors().get(kind) or {}
+        prefixes = info.get("tabularSectionPrefixes")
+        ts_pref, row_pref = (
+            prefixes if prefixes and len(prefixes) == 2
+            else (kind + "TabularSection", kind + "TabularSectionRow"))
+        for cat, pref in (("TabularSection", ts_pref),
+                          ("TabularSectionRow", row_pref)):
             gtypes.append({
-                "name": "%s%s.%s.%s" % (kind, cat, name, cname),
+                "name": "%s.%s.%s" % (pref, name, cname),
                 "category": cat,
                 "typeId": det_uuid("Extension.%sType" % cat,
                                    "%s.%s.%s" % (ext_name, name, cname)),

@@ -114,7 +114,8 @@ def add_command(text: str, name: str, title: str | None = None) -> str:
     text = _ensure_block(text, "Commands", "Attributes")
     fragment = _localize_items(settings()["command"].format(
         name=name, id=max_id(text) + 1, title=title or name))
-    return _insert_before(text, "</Commands>", fragment)
+    anchor = "\t</Commands>" if "\t</Commands>" in text else "</Commands>"
+    return _insert_before(text, anchor, fragment)
 
 
 def add_parameter(text: str, name: str, type_xml: str | None = None) -> str:
@@ -343,11 +344,7 @@ def ensure_command(text: str, name: str, title: str | None = None) -> str:
     """Добавить команду формы с каноническим отступом, если её ещё нет."""
     if '<Command name="%s"' % name in text:
         return text
-    text = _ensure_block(text, "Commands", "Attributes")
-    fragment = _localize_items(settings()["command"].format(
-        name=name, id=max_id(text) + 1, title=title or name))
-    anchor = "\t</Commands>" if "\t</Commands>" in text else "</Commands>"
-    return _insert_before(text, anchor, fragment)
+    return add_command(text, name, title)
 
 
 def apply_structural_case(text: str, spec: dict, kind: str,
@@ -363,15 +360,15 @@ def apply_structural_case(text: str, spec: dict, kind: str,
             raise FormError("в форме нет корневого тега Form")
         text = text[:match.end()] + fragment + text[match.end():]
     elif section == "AutoCommandBar":
-        replaced, count = re.subn(
-            r"\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
-            fragment, text, count=1, flags=re.S)
-        if not count:
+        match = re.search(
+            r"(?m)^\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
+            text, flags=re.S)
+        if not match:
             raise FormError("в форме нет AutoCommandBar")
-        text = replaced
+        text = text[:match.start()] + fragment + text[match.end():]
     elif section == "Events":
         match = re.search(
-            r"\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
+            r"(?m)^\t<AutoCommandBar\b[^>]*?(?:/>|>.*?</AutoCommandBar>)\r?\n",
             text, flags=re.S)
         if match:
             text = text[:match.end()] + fragment + text[match.end():]

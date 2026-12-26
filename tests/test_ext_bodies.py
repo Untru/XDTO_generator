@@ -286,8 +286,54 @@ class DeepExtBuilders(unittest.TestCase):
                 self.assertIn(
                     'xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette"',
                     dcs)
+                self.assertIn(
+                    'xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette"',
+                    fc)
                 for text in (rights, predef, fc, ci):
                     self.assertIn('version="%s"' % xml_ver, text)
+
+    def test_local_str_follows_active_languages(self):
+        from xgen import languages
+
+        with languages.use("ru,en,ro"):
+            dcs = ext_builders.build_dcs()
+            fc = ext_builders.build_flowchart("BP0")
+            for text in (dcs, fc):
+                self._assert_valid_1c_xml(text)
+                self.assertIn("<v8:lang>ru</v8:lang>", text)
+                self.assertIn("<v8:lang>en</v8:lang>", text)
+                self.assertIn("<v8:lang>ro</v8:lang>", text)
+
+    def test_cli_gen_ext_bodies_writes_all_nine_files(self):
+        import tempfile
+        from pathlib import Path
+
+        from xgen import cli
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "ext_bodies"
+            rc = cli.main([
+                "gen", "ext-bodies",
+                "--dst", str(dst),
+                "--xml-version", "2.22",
+                "--languages", "ru,en",
+            ])
+            self.assertEqual(rc, 0)
+            written = sorted(dst.rglob("*.xml"))
+            self.assertEqual(len(written), 9)
+            for path in written:
+                raw = path.read_bytes()
+                self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), path)
+                ET.fromstring(raw.decode("utf-8-sig"))
+            dcs_text = (dst / "DCS/Ext/Template.xml").read_text(
+                encoding="utf-8-sig")
+            self.assertIn("<v8:lang>en</v8:lang>", dcs_text)
+            fc_text = (dst / "Flowchart/Ext/Flowchart.xml").read_text(
+                encoding="utf-8-sig")
+            self.assertIn('version="2.22"', fc_text)
+            self.assertIn(
+                'xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette"',
+                fc_text)
 
 
 if __name__ == "__main__":

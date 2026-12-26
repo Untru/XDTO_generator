@@ -10,9 +10,10 @@ from __future__ import annotations
 import json
 import xml.etree.ElementTree as ET
 from functools import lru_cache
+from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .. import paths, textio
+from .. import languages, paths, textio
 from ..render import det_uuid
 from . import files
 
@@ -103,12 +104,15 @@ def _sub(parent: ET.Element, tag: str, text: str | None = None,
 
 
 def _local_str(parent: ET.Element, tag: str, content: str,
-               lang: str = "ru", *, typed: bool = True) -> ET.Element:
+               lang: str | None = None, *, typed: bool = True) -> ET.Element:
     elem = _sub(parent, tag,
                 attrib={"xsi:type": "v8:LocalStringType"} if typed else None)
-    item = _sub(elem, "v8:item")
-    _sub(item, "v8:lang", lang)
-    _sub(item, "v8:content", content)
+    entries = ([{"lang": lang, "content": content}] if lang is not None
+               else languages.items(content))
+    for entry in entries:
+        item = _sub(elem, "v8:item")
+        _sub(item, "v8:lang", entry["lang"])
+        _sub(item, "v8:content", entry["content"])
     return elem
 
 
@@ -613,3 +617,36 @@ def build_command_interface(spec: dict | None = None, *,
             for name in data[key]:
                 _sub(grp, item_tag, name)
     return serialize_xml(root)
+
+
+def write_all(dst: Path, *, config_name: str = "Конфигурация",
+              xml_version: str | None = None) -> list[Path]:
+    """Write all 9 deep `Ext/*` auxiliary XML bodies under `dst`."""
+    target = Path(dst)
+    outputs = [
+        ("DCS/Ext/Template.xml", build_dcs()),
+        ("Rights/Ext/Rights.xml", build_rights(config_name)),
+        ("Flowchart/Ext/Flowchart.xml", build_flowchart("БизнесПроцесс1")),
+    ]
+    for kind, owner in (
+        ("Catalog", "Справочник1"),
+        ("ChartOfAccounts", "ПланСчетов1"),
+        ("ChartOfCharacteristicTypes", "ПланВидовХарактеристик1"),
+        ("ChartOfCalculationTypes", "ПланВидовРасчета1"),
+    ):
+        outputs.append((
+            "Predefined/%s/Ext/Predefined.xml" % kind,
+            build_predefined(kind, owner),
+        ))
+    for section in ("Subsystem", "MainSection"):
+        outputs.append((
+            "CommandInterface/%s/Ext/CommandInterface.xml" % section,
+            build_command_interface(section=section),
+        ))
+    written = []
+    for relative, text in outputs:
+        path = target / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        textio.write_binary(path, textio.encode_xml(text, xml_version=xml_version))
+        written.append(path)
+    return written

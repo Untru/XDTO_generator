@@ -610,7 +610,8 @@ def main(argv=None) -> int:
                                         "pair", "pair-case", "pairs",
                                         "pairwise", "pair-structural",
                                         "children", "form",
-                                        "form-elements", "sheets", "templates"))
+                                        "form-elements", "sheets",
+                                        "templates", "ext-bodies"))
     p_gen.add_argument("--child")
     p_gen.add_argument("--case",
                        help="структурный кейс pair-structural: "

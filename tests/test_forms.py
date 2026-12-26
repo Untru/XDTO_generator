@@ -40,10 +40,28 @@ class Add(unittest.TestCase):
         self.assertIn('name="КнопкаКоманднаяПанель1"', out)
         self.assertIn('<Command name="Команда1"', out)
 
+    def test_structural_auto_command_bar_missing_root_raises(self):
+        spec = next(
+            item for item in forms.settings()["structural_cases"]
+            if item["element_kind"] == "FormAutoCommandBar")
+        xml_without_root = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<Form xmlns="http://v8.1c.ru/8.3/xcf/logform" version="2.20">\n'
+            '\t<ChildItems>\n'
+            '\t\t<Table name="Т1" id="1">\n'
+            '\t\t\t<AutoCommandBar name="Т1КП" id="2"/>\n'
+            '\t\t</Table>\n'
+            '\t</ChildItems>\n'
+            '</Form>'
+        )
+        with self.assertRaises(forms.FormError):
+            forms.apply_structural_case(xml_without_root, spec, "Catalog", "С")
+
     def test_command_block_is_created(self):
         text = forms.add_command(forms.base("Document", "Д"), "Команда1")
         self.assertIn("<Commands>", text)
-        self.assertIn('<Command name="Команда1"', text)
+        self.assertIn('\n\t\t<Command name="Команда1"', text)
+        self.assertIn("\n\t</Commands>\n", text)
         self.assertIn("<Action>Команда1</Action>", text)
 
     def test_parameter(self):

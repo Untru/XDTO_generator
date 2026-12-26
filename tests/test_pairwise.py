@@ -178,6 +178,22 @@ class BuildKind(unittest.TestCase):
                 (dst / "pairwise.json").read_text(encoding="utf-8"))
             self.assertEqual(stored["kind"], "all")
 
+    def test_eds_subkinds_shared_and_only_forwarded_in_all_mode(self):
+        from xgen import generate
+        from xgen.commands import combine
+
+        self.assertIs(pairwise.EDS_SUBKINDS, generate.EDS_SUBKINDS)
+        self.assertIs(combine.EDS, generate.EDS_SUBKINDS)
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "only_all"
+            doc = pairwise.build(
+                self.model, "all", dst, limit=2, seed=0,
+                xml_version="2.20", only={"Server", "Global"})
+            self.assertEqual(doc["kind"], "all")
+            self.assertEqual(doc["kinds"]["CommonModule"]["factors"], 2)
+            self.assertEqual(doc["kinds"]["CommonModule"]["status"], "covered")
+            self.assertEqual(doc["kinds"]["Catalog"]["status"], "skipped")
+
 
 if __name__ == "__main__":
     unittest.main()

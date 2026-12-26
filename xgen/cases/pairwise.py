@@ -18,7 +18,7 @@ from .. import generate, identity, languages, paths, versioning
 from ..errors import XgenError
 from ..proof import digest
 
-EDS_SUBKINDS = frozenset({"Table", "Cube", "DimensionTable"})
+EDS_SUBKINDS = generate.EDS_SUBKINDS
 CONSTRAINTS_FILE = paths.DATA / "cases" / "pairwise_constraints.json"
 UUID_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -397,7 +397,8 @@ def _apply_specs(specs, objects, uuids, synonyms, markers, children,
 
 
 def _collect_kind(model, kind: str, *, limit: int | None, seed: int,
-                  rules: dict, exclude: set[str] | None,
+                  rules: dict, only: set[str] | None,
+                  exclude: set[str] | None,
                   constraints: dict) -> tuple[list[dict] | None, dict | None, str | None]:
     if kind in EDS_SUBKINDS:
         return None, None, "подвид ExternalDataSource"
@@ -405,7 +406,7 @@ def _collect_kind(model, kind: str, *, limit: int | None, seed: int,
         return None, None, "нет шаблона вида"
     factors, excluded = extract_factors(
         model, kind, rules=rules, limit=limit,
-        exclude=exclude, constraints=constraints)
+        only=only, exclude=exclude, constraints=constraints)
     if not factors:
         empty_cov = {"covered_pairs": 0, "total_pairs": 0,
                      "ratio": 1.0, "uncovered": []}
@@ -426,7 +427,8 @@ def _collect_kind(model, kind: str, *, limit: int | None, seed: int,
 def build_all(model, dst, *, kinds: list[str] | None = None,
               limit: int | None = None, seed: int = 0,
               version: str | None = None, xml_version: str = "2.20",
-              rules: dict | None = None, exclude: set[str] | None = None,
+              rules: dict | None = None, only: set[str] | None = None,
+              exclude: set[str] | None = None,
               constraints: dict | None = None) -> dict:
     """Собрать единую L2 pairwise-конфигурацию по всем корневым видам."""
     from . import helpers, variants
@@ -442,7 +444,7 @@ def build_all(model, dst, *, kinds: list[str] | None = None,
         for kind in selected:
             specs, entry, skip_reason = _collect_kind(
                 model, kind, limit=limit, seed=seed, rules=rules,
-                exclude=exclude, constraints=constraints)
+                only=only, exclude=exclude, constraints=constraints)
             if skip_reason:
                 skipped.append({"kind": kind, "reason": skip_reason})
             if entry is not None:
@@ -490,8 +492,8 @@ def build(model, kind: str, dst, *, limit: int | None = None,
     if not kind or str(kind).strip().lower() == "all":
         return build_all(
             model, dst, limit=limit, seed=seed, version=version,
-            xml_version=xml_version, rules=rules, exclude=exclude,
-            constraints=constraints)
+            xml_version=xml_version, rules=rules, only=only,
+            exclude=exclude, constraints=constraints)
     rules = rules or variants.load_rules()
     constraints = constraints if constraints is not None else load_constraints()
     with versioning.use(xml_version), versioning.use_model(model):

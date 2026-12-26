@@ -16,6 +16,9 @@ from .errors import GenerateError, ValuesError
 from .modelfilter import filter_model
 from .render import TemplateError, det_uuid, template_set
 
+# Подвиды ExternalDataSource, которые не являются самостоятельными корневыми видами.
+EDS_SUBKINDS = frozenset({"Table", "Cube", "DimensionTable"})
+
 # Коллекции и скалярные списки, которые шаблоны ожидают в контексте.
 LIST_KEYS = (
     "attributes", "tabularSections", "forms", "templates", "commands",

@@ -683,7 +683,7 @@ def validate(args) -> str | None:
         return None if args.kind else "нужен --kind"
     if args.what == "form-fields":
         return None if args.kind else "нужен --kind"
-    if args.what in ("sheets", "templates"):
+    if args.what in ("sheets", "templates", "ext-bodies"):
         return None
     if not args.kind or not args.name:
         return "нужны --kind и --name"
@@ -737,6 +737,20 @@ def templates(args) -> int:
                 textio.write_binary(path, payload)
             written += 1
     print("макеты (TemplateType): %d -> %s" % (written, target))
+    return 0
+
+
+def ext_bodies(args) -> int:
+    """Собрать все 9 глубоких `Ext/*` тел (DCS, Rights, Predefined, Flowchart, CI)."""
+    from ..bodies import ext_builders
+
+    target = Path(args.dst)
+    if target == Path("out/matrix"):
+        target = Path("out/ext-bodies")
+    with versioning.use(args.xml_version):
+        written = ext_builders.write_all(
+            target, config_name=args.config_name, xml_version=args.xml_version)
+    print("глубокие тела Ext/*: %d -> %s" % (len(written), target))
     return 0
 
 
@@ -899,6 +913,7 @@ def _run(args) -> int:
         "form-fields": form_fields,
         "sheets": sheets,
         "templates": templates,
+        "ext-bodies": ext_bodies,
     }
     if args.what == "object":
         try:

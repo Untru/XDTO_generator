@@ -554,6 +554,22 @@ class ExtensionMatrix(unittest.TestCase):
             _find_text(cfg, "KeepMappingToExtendedConfigurationObjectsByIDs"),
             "false")
 
+    def test_adopted_tabular_section_uses_descriptor_prefixes(self):
+        out = self.tmp / "ts_pref"
+        extensions.build_extension(
+            out, name="ТЧПреф", prefix="ТП_", xml_version="2.20",
+            base_objects=[("ChartOfAccounts", "БазПС")],
+            adopted_children={"ChartOfAccounts": [
+                {"childKind": "TabularSection", "name": "ПризнакиУчета"},
+            ]},
+            include_own=False, include_form=False)
+        txt = (out / "ChartsOfAccounts" / "БазПС.xml").read_text(
+            encoding="utf-8-sig")
+        self.assertIn(
+            "ChartOfAccountsTabularSection.БазПС.ПризнакиУчета", txt)
+        self.assertIn(
+            "ChartOfAccountsTabularSectionRow.БазПС.ПризнакиУчета", txt)
+
 
 if __name__ == "__main__":
     unittest.main()

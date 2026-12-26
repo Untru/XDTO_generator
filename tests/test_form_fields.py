@@ -545,11 +545,23 @@ class Cases(unittest.TestCase):
                 self.assertIn("\n\t</Commands>\n", btn_xml)
                 self.assertEqual(form_model.SKIP_NAMES, set())
 
-                # 100% testable check on active model
-                for k in form_model.kinds():
-                    for prop in form_model.properties(k):
-                        self.assertTrue(form_model.is_testable(prop, k),
-                                        (version, k, prop["name"]))
+        # 100% testable check on static form model
+        for k in form_model.kinds():
+            for prop in form_model.properties(k):
+                self.assertTrue(form_model.is_testable(prop, k),
+                                (k, prop["name"]))
+
+    def test_dynamic_list_scoped_to_catalog_owner(self):
+        cat_cases = form_fields.specs("FormDynamicList", owner_kind="Catalog")
+        doc_cases = form_fields.specs("FormDynamicList", owner_kind="Document")
+        self.assertEqual(len(cat_cases), 1)
+        self.assertEqual(doc_cases, [])
+        all_doc = {c["element_kind"]
+                   for c in form_fields.specs(owner_kind="Document", limit=1)}
+        all_cat = {c["element_kind"]
+                   for c in form_fields.specs(owner_kind="Catalog", limit=1)}
+        self.assertIn("FormDynamicList", all_cat)
+        self.assertNotIn("FormDynamicList", all_doc)
 
     def test_variant_changes_one_property(self):
         cases = form_fields.specs("InputField", limit=2)

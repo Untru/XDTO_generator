@@ -23,7 +23,7 @@ from ..cases import form_fields, helpers, variants
 from ..model import xdto
 from ..render import template_set
 
-EDS = {"Table", "Cube", "DimensionTable"}
+EDS = generate.EDS_SUBKINDS
 
 
 def _write(path: Path, text: str) -> Path:
