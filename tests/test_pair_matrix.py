@@ -523,6 +523,22 @@ class ReferencePairs(unittest.TestCase):
         self.assertTrue(any(item["name"] == "ФлагХранения"
                             for item in attributes))
 
+    def test_cases_all_values_lifts_cap(self):
+        from xgen import versioning
+        from xgen.cases import variants
+
+        tight = dict(variants.load_rules(), maxValuesPerProperty=2,
+                     maxValuesByProperty={})
+        with versioning.use("2.20"):
+            default, _ = matrix.cases(self.model, "CommonCommand", rules=tight)
+            full, _ = matrix.cases(
+                self.model, "CommonCommand", rules=tight, all_values=True)
+        default_sc = [item for item in default
+                      if item["property"] == "Shortcut"]
+        full_sc = [item for item in full if item["property"] == "Shortcut"]
+        self.assertEqual(len(default_sc), 1)
+        self.assertGreater(len(full_sc), len(default_sc))
+
 
 class Manifest(unittest.TestCase):
     def test_round_trip(self):

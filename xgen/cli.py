@@ -644,6 +644,9 @@ def main(argv=None) -> int:
     p_gen.add_argument("--edge-values", action="store_true",
                        help="краевые числовые значения (значение-1, часто -1) "
                             "в кейсах; по умолчанию только представимые")
+    p_gen.add_argument("--all-values", action="store_true",
+                       help="снять лимиты количества значений на свойство "
+                            "(maxValuesPerProperty/ByKind/ByProperty/ByList)")
     p_gen.add_argument("--body",
                        help="кейс одного тела, например ObjectModule")
     p_gen.add_argument("--verify", action="store_true",

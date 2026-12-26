@@ -32,6 +32,22 @@ NUMERIC = frozenset({"decimal", "int", "long", "short", "byte", "integer",
 # платформа нормализует (например, `PeriodAdjustmentLength: -1 → 0`).
 # По умолчанию их не генерируем; включаются флагом `--edge-values`.
 _EDGE_NUMERIC: ContextVar[bool] = ContextVar("xgen_edge_numeric", default=False)
+_ALL_VALUES: ContextVar[bool] = ContextVar("xgen_all_values", default=False)
+
+
+def all_values() -> bool:
+    """Снят ли лимит значений на свойство (`--all-values`)."""
+    return _ALL_VALUES.get()
+
+
+@contextmanager
+def use_all_values(enabled: bool):
+    """Снять лимиты количества значений на время планирования кейсов."""
+    token = _ALL_VALUES.set(bool(enabled))
+    try:
+        yield
+    finally:
+        _ALL_VALUES.reset(token)
 
 
 @contextmanager
@@ -282,6 +298,19 @@ def _type_description(model, prop, ctx):
               {"attrs": {}, "inner": fragment("type_date")}]
     catalogs = ctx.ref_pool.get("Catalog") or []
     documents = ctx.ref_pool.get("Document") or []
+    if catalogs and documents:
+        values.append({"attrs": {}, "inner": fragment(
+            "composite_type",
+            catalog=escape(catalogs[0].split(".", 1)[-1]),
+            document=escape(documents[0].split(".", 1)[-1]))})
+    # Платформа отвергает v8:TypeSet в DefinedType («Недопустимый тип»).
+    if ctx.kind != "DefinedType":
+        if documents:
+            values.append({"attrs": {}, "inner": fragment(
+                "composite_type_typeset_catalog",
+                document=escape(documents[0].split(".", 1)[-1]))})
+        values.append({"attrs": {}, "inner": fragment(
+            "composite_type_typeset_any")})
     if catalogs:
         name = catalogs[0].split(".", 1)[-1]
         values.append({"attrs": {}, "inner":

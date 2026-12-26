@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import re
+
 from .. import children, generate, identity, paths, values, versioning
 from ..cases import variants
 from ..modelfilter import parent_property_allowed
@@ -35,8 +37,6 @@ def child_name(child_kind: str) -> str:
 
 def _in_template(text: str, prop) -> bool:
     """Есть ли у свойства слот в шаблоне ребёнка (`_present`)."""
-    import re
-
     if re.search(r"<(?:xr:)?%s\b" % re.escape(prop.name), text):
         return True
     key = r"\{\{\{?\s*\w+\.%s\s*\}\}\}?" % re.escape(values.camel(prop.name))
@@ -109,7 +109,10 @@ def specs(model, parent_kind: str, child_kind: str,
             parent_kind) or []
         if prop.name == "Type" and child_kind in primitive_types:
             domain = [value for value in domain
-                      if "<v8:Type>xs:" in str(value.get("inner", ""))]
+                      if "<v8:Type>xs:" in str(value.get("inner", ""))
+                      and not re.search(
+                          r"<v8:TypeSet>|<v8:Type>(?:cfg:|v8:)",
+                          str(value.get("inner", "")))]
             if not domain:
                 continue
         cap = limit if limit is not None else variants.limit_for(

@@ -34,7 +34,9 @@ def tabular_attribute_specs(model, parent_kind: str, rules: dict,
     except generate.GenerateError:
         return []
     text = template_set(paths.TEMPLATES).partials[name]
-    cap = int(limit or rules.get("maxValuesPerProperty") or 6)
+    cap = (int(limit) if limit is not None
+           else (None if values.all_values()
+                 else int(rules.get("maxValuesPerProperty") or 6)))
     result = []
     for prop in values.testable(model, "Attribute", rules):
         if not _present(text, prop):
@@ -47,7 +49,9 @@ def tabular_attribute_specs(model, parent_kind: str, rules: dict,
                    else None)
         domain = variants._domain(model, "Attribute", ATTR_NAME, prop, rules,
                                   objects=objects)
-        for raw in domain[:cap]:
+        if cap is not None:
+            domain = domain[:cap]
+        for raw in domain:
             style_type = None
             value = raw
             if isinstance(raw, tuple):
@@ -123,7 +127,9 @@ def nested_chain_specs(model, kind: str, rules: dict,
                        limit: int | None = None) -> list[dict]:
     """Все свойства цепочек из `nestedChains`: родитель и его ребёнок."""
     chains = (rules.get("nestedChains") or {}).get(kind) or []
-    cap = int(limit or rules.get("maxValuesPerProperty") or 6)
+    cap = (int(limit) if limit is not None
+           else (None if values.all_values()
+                 else int(rules.get("maxValuesPerProperty") or 6)))
     result = []
     for chain in chains:
         parent_kind, child_kind = chain["parent"], chain["child"]
@@ -154,9 +160,12 @@ def nested_chain_specs(model, kind: str, rules: dict,
                                           prop, rules)
                 if not domain:
                     continue
-                prop_cap = int((rules.get("maxValuesByProperty") or {})
-                               .get(prop.name) or cap)
-                for raw in domain[:prop_cap]:
+                prop_cap = (cap if cap is None or limit is not None
+                            else int((rules.get("maxValuesByProperty") or {})
+                                     .get(prop.name) or cap))
+                if prop_cap is not None:
+                    domain = domain[:prop_cap]
+                for raw in domain:
                     style_type = None
                     value = raw
                     if isinstance(raw, tuple):

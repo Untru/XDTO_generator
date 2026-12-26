@@ -167,6 +167,26 @@ class Specification(unittest.TestCase):
         masks = [item for item in result[1:] if item["property"] == "DefaultPresentation"]
         self.assertEqual([item["synonym"]["value"] for item in masks], ["DefaultPresentation"])
 
+    def test_all_values_removes_all_caps(self):
+        many = ["V%d" % i for i in range(15)]
+        model = FakeModel(
+            kinds={"Catalog": [prop("ChoiceMode", "BigEnum")]},
+            enums={"BigEnum": many},
+        )
+        cfg = rules(maxValuesPerProperty=6, maxValuesByKind={"Catalog": 3},
+                    maxValuesByProperty={"ChoiceMode": 4})
+        default = [item for item in variants.specs(model, "Catalog", "Cov", cfg)[1:]
+                   if item["property"] == "ChoiceMode"]
+        self.assertEqual(len(default), 4)
+        full = [item for item in variants.specs(
+            model, "Catalog", "Cov", cfg, all_values=True)[1:]
+            if item["property"] == "ChoiceMode"]
+        self.assertEqual(len(full), 15)
+        explicit = [item for item in variants.specs(
+            model, "Catalog", "Cov", cfg, limit=2, all_values=True)[1:]
+            if item["property"] == "ChoiceMode"]
+        self.assertEqual(len(explicit), 2)
+
 
 class RealRules(unittest.TestCase):
     def test_rules_load(self):
