@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "note": "Deep DataCompositionSchema specification with DataSetUnion, DataSetObject, dataSetLink, calculatedField, totalField, parameter, selection, filter, order, group/table/chart structures, conditionalAppearance, and userFields.",
+  "dataSources": [
+    {"name": "DsLocal", "type": "Local"}
+  ],
+  "dataSets": [
+    {
+      "type": "DataSetUnion",
+      "name": "DsUnion",
+      "fields": [
+        {"dataPath": "Key0", "field": "Key0", "title": "Key 0"},
+        {"dataPath": "Group0", "field": "Group0"},
+        {"dataPath": "Amount0", "field": "Amount0"}
+      ],
+      "items": [
+        {
+          "type": "DataSetQuery",
+          "name": "DsQueryA",
+          "dataSource": "DsLocal",
+          "fields": [
+            {"dataPath": "Key0", "field": "Key0"},
+            {"dataPath": "Group0", "field": "Group0"},
+            {"dataPath": "Amount0", "field": "Amount0"}
+          ],
+          "query": "ВЫБРАТЬ\n\t\"K1\" КАК Key0,\n\t\"G1\" КАК Group0,\n\t10 КАК Amount0"
+        },
+        {
+          "type": "DataSetQuery",
+          "name": "DsQueryB",
+          "dataSource": "DsLocal",
+          "fields": [
+            {"dataPath": "Key0", "field": "Key0"},
+            {"dataPath": "Group0", "field": "Group0"},
+            {"dataPath": "Amount0", "field": "Amount0"}
+          ],
+          "query": "ВЫБРАТЬ\n\t\"K2\" КАК Key0,\n\t\"G2\" КАК Group0,\n\t25 КАК Amount0"
+        }
+      ]
+    },
+    {
+      "type": "DataSetObject",
+      "name": "DsObj",
+      "dataSource": "DsLocal",
+      "objectName": "ObjTable0",
+      "fields": [
+        {"dataPath": "Key0", "field": "Key0"},
+        {"dataPath": "Label0", "field": "Label0", "title": "Label 0"}
+      ]
+    }
+  ],
+  "dataSetLinks": [
+    {
+      "sourceDataSet": "DsUnion",
+      "destinationDataSet": "DsObj",
+      "sourceExpression": "Key0",
+      "destinationExpression": "Key0"
+    }
+  ],
+  "calculatedFields": [
+    {
+      "dataPath": "CalcField0",
+      "expression": "Amount0 * 2",
+      "title": "Calc Field 0"
+    }
+  ],
+  "totalFields": [
+    {"dataPath": "Amount0", "expression": "Сумма(Amount0)"},
+    {"dataPath": "CalcField0", "expression": "Сумма(CalcField0)"}
+  ],
+  "parameters": [
+    {
+      "name": "Param0",
+      "title": "Param 0",
+      "type": "decimal",
+      "digits": 10,
+      "fractionDigits": 0,
+      "allowedSign": "Nonnegative",
+      "value": "0",
+      "useRestriction": false
+    }
+  ],
+  "settingsVariant": {
+    "name": "DeepVariant",
+    "presentation": "Deep Variant",
+    "userFields": [
+      {
+        "dataPath": "UserField0",
+        "title": "User Field 0",
+        "detailExpression": "Amount0 + 1",
+        "totalExpression": "Сумма(Amount0 + 1)"
+      }
+    ],
+    "selection": ["Key0", "Group0", "Label0", "Amount0", "CalcField0"],
+    "filter": [
+      {
+        "left": "Amount0",
+        "comparisonType": "GreaterOrEqual",
+        "rightType": "xs:decimal",
+        "rightValue": "0"
+      }
+    ],
+    "order": [
+      {"field": "Group0", "orderType": "Asc"},
+      {"field": "Amount0", "orderType": "Desc"}
+    ],
+    "conditionalAppearance": [
+      {
+        "selectionFields": ["Amount0"],
+        "filterLeft": "Amount0",
+        "filterComparison": "Greater",
+        "filterRightType": "xs:decimal",
+        "filterRightValue": "15",
+        "parameter": "ЦветФона",
+        "valueType": "v8ui:Color",
+        "value": "web:LightGreen"
+      }
+    ],
+    "structures": [
+      {
+        "type": "StructureItemGroup",
+        "groupFields": ["Group0"]
+      },
+      {
+        "type": "StructureItemTable",
+        "rowFields": ["Group0"],
+        "columnFields": ["Key0"]
+      },
+      {
+        "type": "StructureItemChart",
+        "pointFields": ["Group0"],
+        "seriesFields": ["Key0"]
+      }
+    ]
+  }
+}

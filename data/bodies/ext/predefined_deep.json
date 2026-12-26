@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "note": "Deep Ext/Predefined.xml specifications for hierarchical Catalog, ChartOfAccounts, ChartOfCharacteristicTypes, and ChartOfCalculationTypes.",
+  "Catalog": {
+    "xsiType": "CatalogPredefinedItems",
+    "items": [
+      {
+        "name": "RootFolder0",
+        "code": "000000001",
+        "description": "Root Folder 0",
+        "isFolder": true,
+        "childItems": [
+          {
+            "name": "Leaf0",
+            "code": "000000002",
+            "description": "Leaf 0",
+            "isFolder": false
+          },
+          {
+            "name": "SubFolder0",
+            "code": "000000003",
+            "description": "Sub Folder 0",
+            "isFolder": true,
+            "childItems": [
+              {
+                "name": "DeepLeaf0",
+                "code": "000000004",
+                "description": "Deep Leaf 0",
+                "isFolder": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "TopLeaf0",
+        "code": "000000005",
+        "description": "Top Leaf 0",
+        "isFolder": false
+      }
+    ]
+  },
+  "ChartOfAccounts": {
+    "xsiType": "ChartOfAccountsPredefinedItems",
+    "items": [
+      {
+        "name": "AccGroup0",
+        "code": "01",
+        "description": "Account Group 0",
+        "accountType": "Active",
+        "offBalance": false,
+        "order": "",
+        "accountingFlags": [
+          {"ref": "ChartOfAccounts.{owner}.AccountingFlag.AccFlag0", "value": true}
+        ],
+        "extDimensionTypes": [
+          {"name": "ChartOfCharacteristicTypes.{coct}.DimKind0", "turnover": false, "flags": []}
+        ],
+        "childItems": [
+          {
+            "name": "AccSub0",
+            "code": "01.1",
+            "description": "Account Sub 0",
+            "accountType": "ActivePassive",
+            "offBalance": false,
+            "order": "",
+            "accountingFlags": [
+              {"ref": "ChartOfAccounts.{owner}.AccountingFlag.AccFlag0", "value": true}
+            ],
+            "extDimensionTypes": []
+          }
+        ]
+      },
+      {
+        "name": "AccOffBal0",
+        "code": "001",
+        "description": "Off Balance Account 0",
+        "accountType": "Active",
+        "offBalance": true,
+        "order": "",
+        "accountingFlags": [
+          {"ref": "ChartOfAccounts.{owner}.AccountingFlag.AccFlag0", "value": false}
+        ],
+        "extDimensionTypes": []
+      }
+    ]
+  },
+  "ChartOfCharacteristicTypes": {
+    "xsiType": "PlanOfCharacteristicKindPredefinedItems",
+    "items": [
+      {
+        "name": "DimKind0",
+        "code": "000000001",
+        "description": "Dimension Kind 0",
+        "isFolder": false,
+        "types": [
+          {"type": "xs:string", "stringLength": 50}
+        ]
+      },
+      {
+        "name": "FolderChar0",
+        "code": "000000002",
+        "description": "Characteristic Folder 0",
+        "isFolder": true,
+        "childItems": [
+          {
+            "name": "NumChar0",
+            "code": "000000003",
+            "description": "Numeric Characteristic 0",
+            "isFolder": false,
+            "types": [
+              {"type": "xs:decimal", "digits": 12, "fractionDigits": 2}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "ChartOfCalculationTypes": {
+    "xsiType": "CalculationTypePredefinedItems",
+    "items": [
+      {
+        "name": "CalcBase0",
+        "code": "000000001",
+        "description": "Base Calc Type 0",
+        "actionPeriodIsBase": false,
+        "displaced": [],
+        "leading": [],
+        "base": []
+      },
+      {
+        "name": "CalcBonus0",
+        "code": "000000002",
+        "description": "Bonus Calc Type 0",
+        "actionPeriodIsBase": false,
+        "displaced": ["ChartOfCalculationTypes.{owner}.CalcBase0"],
+        "leading": ["ChartOfCalculationTypes.{owner}.CalcBase0"],
+        "base": ["ChartOfCalculationTypes.{owner}.CalcBase0"]
+      }
+    ]
+  }
+}

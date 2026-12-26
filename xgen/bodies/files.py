@@ -114,16 +114,22 @@ def _add_implicit_rights(data: dict, rights: list[str]) -> list[str]:
     return rights
 
 
-def _rights_object_key(name: str) -> tuple[str, str]:
+def _rights_object_key(name: str, uuid_map: dict | None = None) -> tuple[str, str]:
     """Порядок `<object>` в `Ext/Rights.xml`: по uuid объекта, как в платформе."""
     from ..render import det_uuid
 
+    if uuid_map and name in uuid_map:
+        return (str(uuid_map[name]).lower(), "")
     parts = name.split(".")
     if len(parts) == 4 and parts[2] == "StandardAttribute":
         return (det_uuid(parts[0], parts[1]).lower(), parts[3])
     if len(parts) == 4:
         return (det_uuid("%s.%s" % (parts[0], parts[2]),
                          "%s.%s" % (parts[1], parts[3]), "child").lower(), "")
+    if len(parts) == 6 and parts[2] == "TabularSection" and parts[4] == "Attribute":
+        return (det_uuid("%s.%s.%s" % (parts[0], parts[2], parts[4]),
+                         "%s.%s.%s" % (parts[1], parts[3], parts[5]),
+                         "child").lower(), "")
     if len(parts) == 2:
         return (det_uuid(parts[0], parts[1]).lower(), "")
     return (name, "")
@@ -155,7 +161,8 @@ def _render_right_item(item) -> str:
 
 def rights_xml(config_name: str, rights: list[str] | None = None, *,
                flags: dict | None = None, objects: list[dict] | None = None,
-               templates: list[dict] | None = None) -> str:
+               templates: list[dict] | None = None,
+               uuid_map: dict | None = None) -> str:
     from xml.sax.saxutils import escape
 
     data = settings()
@@ -171,13 +178,13 @@ def rights_xml(config_name: str, rights: list[str] | None = None, *,
         entries.append(("Configuration." + config_name, root_rights))
     for obj in objects or ():
         entries.append((obj["name"], obj.get("rights") or ()))
-    entries.sort(key=lambda pair: _rights_object_key(pair[0]))
+    entries.sort(key=lambda pair: _rights_object_key(pair[0], uuid_map))
     body = []
     for obj_name, obj_rights in entries:
         blocks = "".join(_render_right_item(item) for item in obj_rights)
         body.append("\t<object>\n\t\t<name>%s</name>\n%s\t</object>\n"
                     % (escape(obj_name), blocks))
-    for tpl in templates or ():
+    for tpl in sorted(templates or (), key=lambda t: t["name"]):
         body.append(
             "\t<restrictionTemplate>\n"
             "\t\t<name>%s</name>\n"

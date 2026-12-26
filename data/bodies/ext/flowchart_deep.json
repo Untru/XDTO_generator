@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "note": "Deep Ext/Flowchart.xml (BusinessProcess) specification covering all route point types, ConnectionLine links, and Decoration item.",
+  "items": [
+    {"tag": "Start", "id": 1, "name": "Start0", "loc": [0, 0, 40, 100], "events": ["BeforeStart"]},
+    {"tag": "Activity", "id": 2, "name": "Act0", "loc": [60, 0, 100, 100], "events": ["InteractiveActivationProcessing", "BeforeCreateTasks", "OnCreateTask", "OnExecute", "CheckExecutionProcessing", "BeforeExecute", "BeforeExecuteInteractively"]},
+    {"tag": "Condition", "id": 3, "name": "Cond0", "loc": [120, 0, 160, 100], "truePort": 4, "falsePort": 3, "events": ["ConditionCheck"]},
+    {"tag": "Switch", "id": 4, "name": "Switch0", "loc": [180, 0, 220, 100], "cases": [{"name": "CaseA", "description": "Case A", "backColor": "auto"}, {"name": "CaseB", "description": "Case B", "backColor": "auto"}], "events": ["SwitchProcessing"]},
+    {"tag": "Split", "id": 5, "name": "Split0", "loc": [240, 0, 280, 100], "events": []},
+    {"tag": "Activity", "id": 6, "name": "BranchA", "loc": [300, 0, 340, 100], "events": ["InteractiveActivationProcessing", "BeforeCreateTasks", "OnCreateTask", "OnExecute", "CheckExecutionProcessing", "BeforeExecute", "BeforeExecuteInteractively"]},
+    {"tag": "Activity", "id": 7, "name": "BranchB", "loc": [300, 140, 340, 240], "events": ["InteractiveActivationProcessing", "BeforeCreateTasks", "OnCreateTask", "OnExecute", "CheckExecutionProcessing", "BeforeExecute", "BeforeExecuteInteractively"]},
+    {"tag": "Join", "id": 8, "name": "Join0", "loc": [360, 0, 400, 100], "events": []},
+    {"tag": "Processing", "id": 9, "name": "Proc0", "loc": [420, 0, 460, 100], "events": ["Processing"]},
+    {"tag": "SubBusinessProcess", "id": 10, "name": "SubBP0", "loc": [480, 0, 520, 100], "subprocess": "", "taskDescription": "", "events": ["BeforeCreateTasks", "OnCreateTask", "OnCreateSubBusinessProcesses", "OnExecute", "BeforeExecute", "BeforeCreateSubBusinessProcesses"]},
+    {"tag": "Completion", "id": 11, "name": "Finish0", "loc": [540, 0, 580, 100], "events": ["OnComplete"]},
+    {"tag": "Decoration", "id": 12, "name": "Note0", "loc": [0, 160, 40, 280], "shape": "Block", "flipMode": 0, "angle": 0}
+  ],
+  "links": [
+    {"id": 20, "name": "Link0", "from": "Start0", "fromPort": 4, "to": "Act0", "toPort": 2},
+    {"id": 21, "name": "Link1", "from": "Act0", "fromPort": 4, "to": "Cond0", "toPort": 2},
+    {"id": 22, "name": "Link2", "from": "Cond0", "fromPort": 4, "to": "Switch0", "toPort": 2},
+    {"id": 23, "name": "Link3", "from": "Cond0", "fromPort": 3, "to": "Finish0", "toPort": 3},
+    {"id": 24, "name": "Link4", "from": "Switch0", "fromPort": 4, "to": "Split0", "toPort": 2},
+    {"id": 25, "name": "Link5", "from": "Split0", "fromPort": 4, "to": "BranchA", "toPort": 2},
+    {"id": 26, "name": "Link6", "from": "Split0", "fromPort": 3, "to": "BranchB", "toPort": 2},
+    {"id": 27, "name": "Link7", "from": "BranchA", "fromPort": 4, "to": "Join0", "toPort": 2},
+    {"id": 28, "name": "Link8", "from": "BranchB", "fromPort": 4, "to": "Join0", "toPort": 3},
+    {"id": 29, "name": "Link9", "from": "Join0", "fromPort": 4, "to": "Proc0", "toPort": 2},
+    {"id": 30, "name": "Link10", "from": "Proc0", "fromPort": 4, "to": "SubBP0", "toPort": 2},
+    {"id": 31, "name": "Link11", "from": "SubBP0", "fromPort": 4, "to": "Finish0", "toPort": 2}
+  ]
+}
