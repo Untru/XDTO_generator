@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "note": "Full Ext/CommandInterface.xml specifications for Subsystem and MainSectionCommandInterface covering CommandsVisibility, CommandsPlacement, CommandsOrder, SubsystemsOrder, and GroupsOrder.",
+  "Subsystem": {
+    "visibility": [
+      {"name": "Catalog.Cat0.StandardCommand.OpenList", "common": true},
+      {"name": "Document.Doc0.StandardCommand.OpenList", "common": false}
+    ],
+    "placement": [
+      {
+        "name": "Catalog.Cat0.StandardCommand.Create",
+        "group": "ActionsPanelCreate",
+        "placement": "Auto"
+      },
+      {
+        "name": "CommonCommand.Cmd0",
+        "group": "NavigationPanelImportant",
+        "placement": "Auto"
+      }
+    ],
+    "order": [
+      {"name": "Catalog.Cat0.StandardCommand.OpenList", "group": "NavigationPanelOrdinary"},
+      {"name": "Document.Doc0.StandardCommand.OpenList", "group": "NavigationPanelOrdinary"}
+    ],
+    "subsystemsOrder": [
+      "Subsystem.Sub0.Subsystem.Sub0Child0"
+    ],
+    "groupsOrder": [
+      "NavigationPanelImportant",
+      "NavigationPanelOrdinary",
+      "ActionsPanelCreate"
+    ]
+  },
+  "MainSection": {
+    "visibility": [
+      {"name": "Catalog.Cat0.StandardCommand.OpenList", "common": true},
+      {"name": "Catalog.Cat0.StandardCommand.Create", "common": true}
+    ],
+    "placement": [
+      {
+        "name": "Catalog.Cat0.StandardCommand.Create",
+        "group": "ActionsPanelCreate",
+        "placement": "Auto"
+      }
+    ],
+    "order": [
+      {"name": "Catalog.Cat0.StandardCommand.OpenList", "group": "NavigationPanelOrdinary"}
+    ],
+    "subsystemsOrder": [
+      "Subsystem.Sub0",
+      "Subsystem.Sub1"
+    ],
+    "groupsOrder": [
+      "NavigationPanelOrdinary",
+      "ActionsPanelCreate"
+    ]
+  }
+}

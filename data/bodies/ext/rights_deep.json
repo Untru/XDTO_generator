@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "note": "Full-coverage Ext/Rights.xml across all metadata families, with object-level and field-level RLS plus multiple restrictionTemplate entries.",
+  "flags": {
+    "setForNewObjects": false,
+    "setForAttributesByDefault": true,
+    "independentRightsOfChildObjects": false
+  },
+  "root": [
+    "ThinClient",
+    "WebClient",
+    "MobileClient",
+    "SaveUserData",
+    "Output"
+  ],
+  "templates": [
+    {
+      "name": "TplByCode(MinCode)",
+      "condition": "ГДЕ Код <> \"\""
+    },
+    {
+      "name": "TplNotDeleted(Param)",
+      "condition": "ГДЕ НЕ ПометкаУдаления"
+    }
+  ],
+  "objects": [
+    {
+      "name": "Catalog.Cat0",
+      "rights": [
+        {"name": "Read", "value": true, "restriction": "#TplNotDeleted(\"\")"},
+        "Insert",
+        "Update",
+        "Delete",
+        "View",
+        "InteractiveInsert",
+        "Edit",
+        "InteractiveDelete",
+        "InteractiveSetDeletionMark",
+        "InteractiveClearDeletionMark",
+        "InputByString",
+        "ReadDataHistory",
+        "ViewDataHistory"
+      ]
+    },
+    {
+      "name": "Catalog.Cat0.Attribute.Attr0",
+      "rights": [
+        {"name": "Edit", "value": false}
+      ]
+    },
+    {
+      "name": "Catalog.Cat0.TabularSection.Tab0.Attribute.TabAttr0",
+      "rights": [
+        {"name": "Edit", "value": false}
+      ]
+    },
+    {
+      "name": "Document.Doc0",
+      "rights": [
+        {"name": "Read", "value": true, "restriction": "#TplByCode(\"\")"},
+        "Insert",
+        "Update",
+        "Delete",
+        "Posting",
+        "UndoPosting",
+        "View",
+        "InteractiveInsert",
+        "Edit",
+        "InteractivePosting",
+        "InteractiveUndoPosting",
+        "InteractiveChangeOfPosted"
+      ]
+    },
+    {
+      "name": "Document.Doc0.Attribute.Attr0",
+      "rights": [
+        {"name": "Edit", "value": false}
+      ]
+    },
+    {
+      "name": "InformationRegister.InfoReg0",
+      "rights": ["Read", "Update", "View", "Edit", "TotalsControl"]
+    },
+    {
+      "name": "AccumulationRegister.AccReg0",
+      "rights": ["Read", "Update", "View", "Edit", "TotalsControl"]
+    },
+    {
+      "name": "AccountingRegister.AcctReg0",
+      "rights": ["Read", "Update", "View", "Edit", "TotalsControl"]
+    },
+    {
+      "name": "CalculationRegister.CalcReg0",
+      "rights": ["Read", "Update", "View", "Edit"]
+    },
+    {
+      "name": "ChartOfAccounts.CoA0",
+      "rights": ["Read", "Insert", "Update", "Delete", "View", "Edit", "InputByString"]
+    },
+    {
+      "name": "ChartOfCharacteristicTypes.CoCT0",
+      "rights": ["Read", "Insert", "Update", "Delete", "View", "Edit", "InputByString"]
+    },
+    {
+      "name": "ChartOfCalculationTypes.CoCalc0",
+      "rights": ["Read", "Insert", "Update", "Delete", "View", "Edit", "InputByString"]
+    },
+    {
+      "name": "BusinessProcess.BP0",
+      "rights": ["Read", "Insert", "Update", "Delete", "View", "Edit", "Start", "InteractiveStart"]
+    },
+    {
+      "name": "Task.Task0",
+      "rights": ["Read", "Insert", "Update", "Delete", "View", "Edit", "Execute", "InteractiveExecute"]
+    },
+    {
+      "name": "ExchangePlan.ExPlan0",
+      "rights": ["Read", "Insert", "Update", "Delete", "View", "Edit", "InputByString"]
+    },
+    {
+      "name": "Constant.Const0",
+      "rights": ["Read", "Update", "View", "Edit"]
+    },
+    {
+      "name": "CommonCommand.Cmd0",
+      "rights": ["View"]
+    },
+    {
+      "name": "FilterCriterion.Filter0",
+      "rights": ["View"]
+    },
+    {
+      "name": "Report.Rep0",
+      "rights": ["Use", "View"]
+    },
+    {
+      "name": "DataProcessor.DP0",
+      "rights": ["Use", "View"]
+    },
+    {
+      "name": "DocumentJournal.DocJrn0",
+      "rights": ["Read", "View"]
+    },
+    {
+      "name": "Sequence.Seq0",
+      "rights": ["Read", "Update"]
+    },
+    {
+      "name": "SessionParameter.SessParam0",
+      "rights": ["Get", "Set"]
+    },
+    {
+      "name": "Subsystem.Sub0",
+      "rights": ["View"]
+    }
+  ]
+}
