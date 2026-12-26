@@ -14,10 +14,11 @@ import re
 import shutil
 from pathlib import Path
 
-from .. import defaults, generate, identity, paths, versioning
+from .. import generate, identity, languages, paths, versioning
 from ..errors import XgenError
 from ..proof import digest
 
+EDS_SUBKINDS = frozenset({"Table", "Cube", "DimensionTable"})
 CONSTRAINTS_FILE = paths.DATA / "cases" / "pairwise_constraints.json"
 UUID_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -338,6 +339,134 @@ def _row_identity(kind: str, index: int, assignment: dict[str, str]) -> dict:
     }
 
 
+def _row_specs(kind: str, factors: list[dict], *, seed: int,
+               rules: dict, constraints: dict) -> tuple[list[dict], list[dict], list, dict]:
+    """Построить строки IPO и описания объектов одного вида."""
+    from . import variants
+
+    factor_labels = [(item["property"], [s["label"] for s in item["states"]])
+                     for item in factors]
+    value_map = {
+        item["property"]: {s["label"]: s["value"] for s in item["states"]}
+        for item in factors
+    }
+    pair_ok = _pair_filter(kind, constraints)
+    rows = covering_array(factor_labels, pair_allowed=pair_ok, seed=seed)
+    cov = pair_coverage(factor_labels, rows, pair_allowed=pair_ok)
+    if len(factors) < 2:
+        cov["reason"] = "меньше 2 независимых факторов"
+    specs = []
+    records = []
+    for idx, assignment in enumerate(rows):
+        ident = _row_identity(kind, idx, assignment)
+        ov = [{"property": prop, "value": value_map[prop][label]}
+              for prop, label in sorted(assignment.items())]
+        specs.append({
+            "key": (kind, ident["name"]),
+            "uuid": ident["uuid"],
+            "marker": ident["marker"],
+            "children": variants._minimal_children(kind, ident["name"], rules),
+            "overrides": ov,
+        })
+        records.append({
+            "index": idx,
+            "name": ident["name"],
+            "uuid": ident["uuid"],
+            "values": dict(sorted(assignment.items())),
+        })
+    return specs, records, factor_labels, cov
+
+
+def _apply_specs(specs, objects, uuids, synonyms, markers, children,
+                 overrides, helper_input=None) -> None:
+    for item in specs:
+        key = item["key"]
+        objects.append(key)
+        uuids[key], markers[key] = item["uuid"], item["marker"]
+        synonyms[key] = [{"lang": "ru", "content": item["marker"]}]
+        if item["children"]:
+            children[key] = item["children"]
+        overrides[key] = item["overrides"]
+        if helper_input is not None:
+            helper_input.append({"kind": key[0], "name": key[1],
+                                 "uuid": item["uuid"],
+                                 "overrides": item["overrides"]})
+
+
+def build_all(model, dst, *, kinds: list[str] | None = None,
+              limit: int | None = None, seed: int = 0,
+              version: str | None = None, xml_version: str = "2.20",
+              rules: dict | None = None, exclude: set[str] | None = None,
+              constraints: dict | None = None) -> dict:
+    """Собрать единую L2 pairwise-конфигурацию по всем корневым видам."""
+    from . import helpers, variants
+
+    rules = rules or variants.load_rules()
+    constraints = constraints if constraints is not None else load_constraints()
+    selected = (list(kinds) if kinds is not None
+                else generate.resolve_kinds(None, model, xml_version))
+    objects, helper_input = [], []
+    uuids, synonyms, markers, children, options, overrides = {}, {}, {}, {}, {}, {}
+    per_kind, skipped = {}, []
+    with versioning.use(xml_version), versioning.use_model(model):
+        for kind in selected:
+            reason = ("подвид ExternalDataSource" if kind in EDS_SUBKINDS
+                      else "нет шаблона вида" if not generate.has_template(kind)
+                      else None)
+            if reason:
+                skipped.append({"kind": kind, "reason": reason})
+                continue
+            factors, excluded = extract_factors(
+                model, kind, rules=rules, limit=limit,
+                exclude=exclude, constraints=constraints)
+            if not factors:
+                skipped.append({"kind": kind, "reason": "нет независимых факторов"})
+                per_kind[kind] = {
+                    "status": "skipped", "reason": "нет независимых факторов",
+                    "objects": 0, "factors": 0, "excluded": excluded,
+                    "coverage": {"covered_pairs": 0, "total_pairs": 0,
+                                 "ratio": 1.0, "uncovered": []},
+                }
+                continue
+            specs, records, labels, cov = _row_specs(
+                kind, factors, seed=seed, rules=rules, constraints=constraints)
+            _apply_specs(specs, objects, uuids, synonyms, markers, children,
+                         overrides, helper_input)
+            per_kind[kind] = {
+                "status": "covered" if len(factors) >= 2 else "single_factor",
+                "reason": cov.get("reason"), "objects": len(records),
+                "factors": len(labels), "excluded": excluded, "coverage": cov,
+            }
+
+        helper_specs = helpers.specs(helper_input)
+        for spec in helper_specs:
+            key = (spec["kind"], spec["name"])
+            objects.append(key)
+            children[key] = helpers.children(spec)
+            synonyms[key] = languages.items(spec.get("marker") or spec["name"])
+            options[key] = {"modules": spec.get("modules", False), "help": False}
+
+        dst = Path(dst)
+        if dst.exists():
+            shutil.rmtree(dst)
+        generate.build_configuration(
+            dst, objects, model=model, version=version,
+            xml_version=xml_version, object_uuids=uuids,
+            object_synonyms=synonyms, object_markers=markers,
+            object_children=children, object_options=options,
+            object_overrides=overrides)
+        document = {
+            "schema_version": 1, "level": "L2", "kind": "all", "seed": seed,
+            "objects": len(objects) - len(helper_specs),
+            "helpers": len(helper_specs), "kinds": per_kind, "skipped": skipped,
+            "inputs_sha256": digest.tree_digest(dst),
+        }
+        (dst / "pairwise.json").write_text(
+            json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+        return document
+
+
 def build(model, kind: str, dst, *, limit: int | None = None,
           seed: int = 0, version: str | None = None,
           xml_version: str = "2.20", rules: dict | None = None,
@@ -347,6 +476,11 @@ def build(model, kind: str, dst, *, limit: int | None = None,
     """Собрать конфигурацию с L2 pairwise-объектами и записать `pairwise.json`."""
     from . import variants
 
+    if not kind or str(kind).strip().lower() == "all":
+        return build_all(
+            model, dst, limit=limit, seed=seed, version=version,
+            xml_version=xml_version, rules=rules, exclude=exclude,
+            constraints=constraints)
     rules = rules or variants.load_rules()
     constraints = constraints if constraints is not None else load_constraints()
     with versioning.use(xml_version), versioning.use_model(model):
@@ -355,46 +489,14 @@ def build(model, kind: str, dst, *, limit: int | None = None,
             only=only, exclude=exclude, constraints=constraints)
         if not factors:
             raise PairwiseError("нет совместимых свойств для pairwise: %s" % kind)
-        factor_labels = [(item["property"], [s["label"] for s in item["states"]])
-                         for item in factors]
-        value_map = {
-            item["property"]: {s["label"]: s["value"] for s in item["states"]}
-            for item in factors
-        }
-        pair_ok = _pair_filter(kind, constraints)
-        rows = covering_array(factor_labels, pair_allowed=pair_ok, seed=seed)
-        cov = pair_coverage(factor_labels, rows, pair_allowed=pair_ok)
+        specs, row_records, factor_labels, cov = _row_specs(
+            kind, factors, seed=seed, rules=rules, constraints=constraints)
 
         dst = Path(dst)
         if dst.exists():
             shutil.rmtree(dst)
-        objects = []
-        uuids = {}
-        synonyms = {}
-        markers = {}
-        children = {}
-        overrides = {}
-        row_records = []
-        for idx, assignment in enumerate(rows):
-            ident = _row_identity(kind, idx, assignment)
-            key = (kind, ident["name"])
-            objects.append(key)
-            uuids[key] = ident["uuid"]
-            synonyms[key] = [{"lang": "ru", "content": ident["marker"]}]
-            markers[key] = ident["marker"]
-            minimal = variants._minimal_children(kind, ident["name"], rules)
-            if minimal:
-                children[key] = minimal
-            overrides[key] = [
-                {"property": prop, "value": value_map[prop][label]}
-                for prop, label in sorted(assignment.items())
-            ]
-            row_records.append({
-                "index": idx,
-                "name": ident["name"],
-                "uuid": ident["uuid"],
-                "values": dict(sorted(assignment.items())),
-            })
+        objects, uuids, synonyms, markers, children, overrides = [], {}, {}, {}, {}, {}
+        _apply_specs(specs, objects, uuids, synonyms, markers, children, overrides)
 
         generate.build_configuration(
             dst, objects, model=model, version=version,

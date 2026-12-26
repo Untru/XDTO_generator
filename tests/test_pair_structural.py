@@ -53,13 +53,14 @@ class MergeSettings(unittest.TestCase):
 
 
 class StructuralPairs(unittest.TestCase):
-    def test_build_all_four_cases(self):
+    def test_build_all_six_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             dst = Path(tmp) / "struct"
             built = structural.build_all("Catalog", dst, xml_version="2.20")
             self.assertEqual(
                 set(built["cases"]),
-                {"rename", "child-add", "child-remove", "child-reorder"})
+                {"rename", "collision", "child-add", "child-remove",
+                 "child-reorder", "extension-adopted"})
 
             # rename: общий uuid, разные имена и файлы.
             ren = json.loads(
@@ -70,6 +71,21 @@ class StructuralPairs(unittest.TestCase):
             left_xml = dst / "rename" / "left" / "Catalogs" / ("%s.xml" % left_name)
             right_xml = dst / "rename" / "right" / "Catalogs" / ("%s.xml" % right_name)
             self.assertEqual(_extract_uuid(left_xml), _extract_uuid(right_xml))
+
+            # collision: одинаковое имя, разные uuid.
+            col = json.loads(
+                (dst / "collision" / "pair.json").read_text(encoding="utf-8"))
+            col_name = col["object"]["name"]
+            self.assertEqual(col_name, col["object"]["right_name"])
+            self.assertEqual(
+                col["identity"],
+                {"uuid": "own", "name": "shared", "child_uuids": "own"})
+            self.assertEqual(col["compare_mapping"], "ByObjectName")
+            col_left = dst / "collision" / "left" / "Catalogs" / ("%s.xml" % col_name)
+            col_right = dst / "collision" / "right" / "Catalogs" / ("%s.xml" % col_name)
+            self.assertNotEqual(_extract_uuid(col_left), _extract_uuid(col_right))
+            self.assertEqual(_extract_uuid(col_left), col["object"]["uuid"])
+            self.assertEqual(_extract_uuid(col_right), col["object"]["right_uuid"])
 
             # child-add: [Attribute1] -> [Attribute1, Attribute2].
             add_doc = json.loads(
@@ -107,6 +123,35 @@ class StructuralPairs(unittest.TestCase):
             self.assertEqual(
                 ord_doc["expected_merge"]["object_order"],
                 "GetFromSecondConfiguration")
+
+            # extension-adopted: общий uuid расширения и заимствованных объектов,
+            # единственная дельта — ConfigurationExtensionPurpose.
+            ext_dir = dst / "extension-adopted"
+            ext_doc = json.loads(
+                (ext_dir / "pair.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                ext_doc["identity"],
+                {"uuid": "shared", "name": "shared", "child_uuids": "shared"})
+            self.assertTrue((ext_dir / "base" / "Configuration.xml").is_file())
+            left_cfg = ext_dir / "left" / "Configuration.xml"
+            right_cfg = ext_dir / "right" / "Configuration.xml"
+            self.assertEqual(_extract_uuid(left_cfg), _extract_uuid(right_cfg))
+            self.assertIn("Customization", left_cfg.read_text(encoding="utf-8-sig"))
+            self.assertIn("AddOn", right_cfg.read_text(encoding="utf-8-sig"))
+            left_files = {
+                p.relative_to(ext_dir / "left"): p.read_bytes()
+                for p in (ext_dir / "left").rglob("*") if p.is_file()
+            }
+            right_files = {
+                p.relative_to(ext_dir / "right"): p.read_bytes()
+                for p in (ext_dir / "right").rglob("*") if p.is_file()
+            }
+            self.assertEqual(set(left_files), set(right_files))
+            for rel, data in left_files.items():
+                if rel.as_posix() == "Configuration.xml":
+                    self.assertNotEqual(data, right_files[rel])
+                else:
+                    self.assertEqual(data, right_files[rel], rel)
 
 
 if __name__ == "__main__":

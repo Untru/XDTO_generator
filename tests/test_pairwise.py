@@ -115,6 +115,50 @@ class BuildKind(unittest.TestCase):
             self.assertEqual(stored["coverage"]["ratio"], 1.0)
             self.assertEqual(stored["objects"], len(stored["rows"]))
 
+    def test_all_kinds_build_and_full_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "all"
+            doc = pairwise.build_all(
+                self.model, dst, limit=2, seed=0, xml_version="2.20")
+            self.assertEqual(doc["level"], "L2")
+            self.assertEqual(doc["kind"], "all")
+            self.assertGreater(doc["helpers"], 0)
+            self.assertGreater(doc["objects"], 200)
+            covered = 0
+            for kind, info in doc["kinds"].items():
+                if info["status"] == "covered":
+                    covered += 1
+                    self.assertEqual(info["coverage"]["ratio"], 1.0, kind)
+                    self.assertEqual(
+                        info["coverage"]["covered_pairs"],
+                        info["coverage"]["total_pairs"],
+                        kind)
+                else:
+                    self.assertTrue(info.get("reason"), kind)
+            self.assertGreaterEqual(covered, 30)
+            ws_excl = {e["property"] for e in doc["kinds"]["WebService"]["excluded"]}
+            hs_excl = {e["property"] for e in doc["kinds"]["HTTPService"]["excluded"]}
+            self.assertIn("DescriptorFileName", ws_excl)
+            self.assertIn("RootURL", hs_excl)
+            stored = json.loads(
+                (dst / "pairwise.json").read_text(encoding="utf-8"))
+            self.assertEqual(stored["objects"], doc["objects"])
+
+    def test_cli_pairwise_omitted_kind(self):
+        from xgen import cli
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp) / "cli_all"
+            rc = cli.main([
+                "gen", "pairwise", "--limit", "2",
+                "--version", "8.3.27.2214", "--xml-version", "2.20",
+                "--dst", str(dst),
+            ])
+            self.assertEqual(rc, 0)
+            stored = json.loads(
+                (dst / "pairwise.json").read_text(encoding="utf-8"))
+            self.assertEqual(stored["kind"], "all")
+
 
 if __name__ == "__main__":
     unittest.main()

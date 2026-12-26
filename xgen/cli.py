@@ -614,7 +614,8 @@ def main(argv=None) -> int:
     p_gen.add_argument("--child")
     p_gen.add_argument("--case",
                        help="структурный кейс pair-structural: "
-                            "rename, child-add, child-remove, child-reorder, all")
+                            "rename, collision, child-add, child-remove, "
+                            "child-reorder, extension-adopted, all")
     p_gen.add_argument("--seed", type=int, default=0,
                        help="seed генератора pairwise (по умолчанию 0)")
     p_gen.add_argument("--form")
@@ -624,7 +625,7 @@ def main(argv=None) -> int:
     p_gen.add_argument("--element", action="append")
     p_gen.add_argument(
         "--kind",
-        help="вид для matrix/pair/minimal-unchecked; "
+        help="вид для matrix/pair/pairwise/minimal-unchecked; "
              "без флага или all — все корневые виды")
     p_gen.add_argument("--name")
     p_gen.add_argument("--property")

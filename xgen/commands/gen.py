@@ -542,19 +542,41 @@ def form_elements(args) -> int:
 
 
 def pairwise(args) -> int:
-    """L2 pairwise-покрытие совместимых свойств одного вида."""
+    """L2 pairwise-покрытие совместимых свойств одного вида или всех (`all`)."""
     from ..cases import pairwise as pairwise_cases
 
     model = _model(args)
     target = Path(args.dst)
+    is_all = not args.kind or str(args.kind).strip().lower() == "all"
     try:
-        document = pairwise_cases.build(
-            model, args.kind, target, limit=args.limit,
-            seed=getattr(args, "seed", 0), version=args.version,
-            xml_version=args.xml_version)
+        document = (
+            pairwise_cases.build_all(
+                model, target, limit=args.limit,
+                seed=getattr(args, "seed", 0), version=args.version,
+                xml_version=args.xml_version)
+            if is_all else pairwise_cases.build(
+                model, args.kind, target, limit=args.limit,
+                seed=getattr(args, "seed", 0), version=args.version,
+                xml_version=args.xml_version)
+        )
     except Exception as error:  # noqa: BLE001 - CLI: показать причину
         print("pairwise не собрался: %s" % error, file=sys.stderr)
         return 2
+    if is_all:
+        print("all pairwise: %d объектов (+%d helpers), %d видов -> %s"
+              % (document["objects"], document["helpers"],
+                 len(document["kinds"]), target))
+        for kind, info in sorted(document["kinds"].items()):
+            cov = info["coverage"]
+            if info["status"] == "covered":
+                print("  %-32s %d obj, %d factors, %d/%d (%.3f)"
+                      % (kind, info["objects"], info["factors"],
+                         cov["covered_pairs"], cov["total_pairs"], cov["ratio"]))
+            else:
+                print("  %-32s %s (%s)" % (kind, info["status"], info["reason"]))
+        if getattr(args, "verify", False):
+            return verify_set.run(args, target, collection=None)
+        return 0
     cov = document["coverage"]
     print("%s pairwise: %d объектов, %d факторов, пары %d/%d (%.3f) -> %s"
           % (args.kind, document["objects"], len(document["factors"]),
@@ -641,7 +663,7 @@ def validate(args) -> str | None:
             return "имя пары вычисляется из маркера; --name не используется"
         return None
     if args.what == "pairwise":
-        return None if args.kind else "нужен --kind"
+        return None
     if args.what == "pair-structural":
         return None if args.kind else "нужен --kind"
     if args.what == "children":

@@ -16,7 +16,14 @@ from .. import generate, identity, versioning
 from ..errors import XgenError
 from ..proof import digest
 
-CASES = ("rename", "child-add", "child-remove", "child-reorder")
+CASES = (
+    "rename",
+    "collision",
+    "child-add",
+    "child-remove",
+    "child-reorder",
+    "extension-adopted",
+)
 DEFAULT_CHILD = "Attribute"
 
 
@@ -88,6 +95,34 @@ def _plan(kind: str, case: str, child_kind: str) -> dict:
             "object_order": None,
         }
 
+    if case == "collision":
+        name = base["name"]
+        right_id = identity.variant(kind, "structural", "collision:right",
+                                    role="pair")
+        return {
+            "left_name": name,
+            "right_name": name,
+            "uuid": base["uuid"],
+            "right_uuid": right_id["uuid"],
+            "marker": base["marker"],
+            "identity": {"uuid": "own", "name": "shared",
+                         "child_uuids": "own"},
+            "left_children": None,
+            "right_children": None,
+            "delta": [{
+                "file": "%s/%s.xml" % (collection, name),
+                "xml_path": "%s/@uuid" % kind,
+                "left": base["uuid"],
+                "right": right_id["uuid"],
+            }],
+            "expected_compare": {"objects": 2, "changed": 0,
+                                 "added": 1, "deleted": 1, "order_only": 0},
+            "compare_mapping": "ByObjectName",
+            "merge_rule": "GetFromSecondConfiguration",
+            "allow_deletion": False,
+            "object_order": None,
+        }
+
     name = base["name"]
     xml_file = "%s/%s.xml" % (collection, name)
     if case == "child-add":
@@ -128,31 +163,102 @@ def _plan(kind: str, case: str, child_kind: str) -> dict:
     }
 
 
+def _write_pair_json(dst: Path, document: dict) -> dict:
+    (dst / "pair.json").write_text(
+        json.dumps(document, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    return document
+
+
+def _sides_digest(dst: Path) -> dict:
+    return {
+        side: {"tree": side, "inputs_sha256": digest.tree_digest(dst / side)}
+        for side in ("left", "right")
+    }
+
+
+def _build_extension_adopted(kind: str, dst: Path, *, model=None,
+                             version: str | None = None,
+                             xml_version: str = "2.20") -> dict:
+    """Собрать пару расширений над общей базой с одной дельтой свойства."""
+    from ..cases import extensions
+
+    profile = extensions.load_profile()
+    base_objs = [(item["kind"], item["name"]) for item in profile["baseObjects"]]
+    base_dir = dst / "base"
+    if dst.exists():
+        shutil.rmtree(dst)
+    enum_name = next((n for k, n in base_objs if k == "Enum"), None)
+    base_children = ({
+        ("Enum", enum_name): {"enumValues": [child_data.child_data(
+            "EnumValue", profile["defaultEnumValueName"], "Enum", enum_name)]},
+    } if enum_name else None)
+    ext_name = identity.variant(kind, "structural", "extension-adopted",
+                                role="pair")["name"]
+    left_purpose, right_purpose = "Customization", "AddOn"
+    with versioning.use(xml_version):
+        generate.build_configuration(
+            base_dir, base_objs, name="База", model=model, version=version,
+            xml_version=xml_version, object_children=base_children)
+        for side, purpose in (("left", left_purpose), ("right", right_purpose)):
+            extensions.build_extension(
+                dst / side, name=ext_name, prefix="РП_", purpose=purpose,
+                base_dir=base_dir, base_objects=base_objs,
+                xml_version=xml_version, include_form=False, model=model)
+    return _write_pair_json(dst, {
+        "schema_version": 1, "case": "structural/extension-adopted",
+        "kind": kind, "collection": "Configuration",
+        "object": {"name": ext_name, "right_name": ext_name,
+                   "uuid": extensions.det_uuid("Extension", ext_name)},
+        "base_dir": "base",
+        "identity": {"uuid": "shared", "name": "shared",
+                     "child_uuids": "shared"},
+        "delta": [{"file": "Configuration.xml",
+                   "xml_path": "Configuration/Properties/ConfigurationExtensionPurpose",
+                   "left": left_purpose, "right": right_purpose}],
+        "platform_delta": [],
+        "expected_compare": {"objects": 1, "changed": 1,
+                             "added": 0, "deleted": 0, "order_only": 0},
+        "expected_merge": {"rule": "GetFromSecondConfiguration",
+                           "relation": "ConfigurationsNotRelated",
+                           "allow_deletion": False, "object_order": None,
+                           "objects": ["Configuration.%s" % ext_name]},
+        "sides": _sides_digest(dst),
+    })
+
+
 def build(kind: str, case: str, dst, *, model=None,
           version: str | None = None, xml_version: str = "2.20",
           child_kind: str = DEFAULT_CHILD) -> dict:
     """Собрать один структурный парный кейс (`left/`, `right/`, `pair.json`)."""
     dst = Path(dst)
+    if case == "extension-adopted":
+        return _build_extension_adopted(
+            kind, dst, model=model, version=version, xml_version=xml_version)
     collection = generate.collection_of(kind)
     with versioning.use(xml_version):
         plan = _plan(kind, case, child_kind)
         _render_side(dst / "left", kind, plan["left_name"], plan["uuid"],
                      plan["marker"], plan["left_children"],
                      model=model, version=version, xml_version=xml_version)
-        _render_side(dst / "right", kind, plan["right_name"], plan["uuid"],
+        _render_side(dst / "right", kind, plan["right_name"],
+                     plan.get("right_uuid", plan["uuid"]),
                      plan["marker"], plan["right_children"],
                      model=model, version=version, xml_version=xml_version)
 
+    obj_info = {
+        "name": plan["left_name"],
+        "right_name": plan["right_name"],
+        "uuid": plan["uuid"],
+    }
+    if "right_uuid" in plan:
+        obj_info["right_uuid"] = plan["right_uuid"]
     document = {
         "schema_version": 1,
         "case": "structural/%s" % case,
         "kind": kind,
         "collection": collection,
-        "object": {
-            "name": plan["left_name"],
-            "right_name": plan["right_name"],
-            "uuid": plan["uuid"],
-        },
+        "object": obj_info,
         "identity": plan["identity"],
         "delta": plan["delta"],
         "platform_delta": [],
@@ -164,23 +270,17 @@ def build(kind: str, case: str, dst, *, model=None,
             "object_order": plan["object_order"],
             "objects": ["%s.%s" % (kind, plan["left_name"])],
         },
-        "sides": {
-            "left": {"tree": "left",
-                     "inputs_sha256": digest.tree_digest(dst / "left")},
-            "right": {"tree": "right",
-                      "inputs_sha256": digest.tree_digest(dst / "right")},
-        },
+        "sides": _sides_digest(dst),
     }
-    (dst / "pair.json").write_text(
-        json.dumps(document, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8")
-    return document
+    if "compare_mapping" in plan:
+        document["compare_mapping"] = plan["compare_mapping"]
+    return _write_pair_json(dst, document)
 
 
 def build_all(kind: str, dst, *, model=None, version: str | None = None,
               xml_version: str = "2.20",
               child_kind: str = DEFAULT_CHILD) -> dict:
-    """Собрать все 4 структурных кейса в подкаталоги `<dst>/<case>`."""
+    """Собрать все структурные кейсы в подкаталоги `<dst>/<case>`."""
     dst = Path(dst)
     results = {}
     for case in CASES:
