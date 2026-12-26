@@ -260,6 +260,85 @@
           "xml": "\t\t<Attribute name=\"Таблица1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>v8:ValueTable</v8:Type>\n\t\t\t</Type>\n\t\t\t<Columns>\n\t\t\t\t<Column name=\"КолонкаТекст\" id=\"1\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t\t\t</v8:StringQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t</Columns>\n\t\t</Attribute>\n"
         }
       ]
+    },
+    {
+      "element_kind": "FormDynamicList",
+      "property": "ManualQuery+Table",
+      "value": "Catalog",
+      "section": "ChildItems",
+      "xml": "\t<ChildItems>\n\t\t<Table name=\"Список1\" id=\"2\">\n\t\t\t<DataPath>Список1</DataPath>\n\t\t\t<AutoRefresh>false</AutoRefresh>\n\t\t\t<AutoRefreshPeriod>60</AutoRefreshPeriod>\n\t\t\t<Period>\n\t\t\t\t<v8:variant xsi:type=\"v8:StandardPeriodVariant\">Custom</v8:variant>\n\t\t\t\t<v8:startDate>0001-01-01T00:00:00</v8:startDate>\n\t\t\t\t<v8:endDate>0001-01-01T00:00:00</v8:endDate>\n\t\t\t</Period>\n\t\t\t<ChoiceFoldersAndItems>Items</ChoiceFoldersAndItems>\n\t\t\t<RestoreCurrentRow>false</RestoreCurrentRow>\n\t\t\t<TopLevelParent xsi:nil=\"true\"/>\n\t\t\t<ShowRoot>true</ShowRoot>\n\t\t\t<AllowRootChoice>false</AllowRootChoice>\n\t\t\t<UpdateOnDataChange>Auto</UpdateOnDataChange>\n\t\t\t<AllowGettingCurrentRowURL>true</AllowGettingCurrentRowURL>\n\t\t\t<ContextMenu name=\"Список1КонтекстноеМеню\" id=\"3\"/>\n\t\t\t<AutoCommandBar name=\"Список1КоманднаяПанель\" id=\"4\"/>\n\t\t\t<ExtendedTooltip name=\"Список1РасширеннаяПодсказка\" id=\"5\"/>\n\t\t\t<SearchStringAddition name=\"Список1СтрокаПоиска\" id=\"6\">\n\t\t\t\t<AdditionSource>\n\t\t\t\t\t<Item>Список1</Item>\n\t\t\t\t\t<Type>SearchStringRepresentation</Type>\n\t\t\t\t</AdditionSource>\n\t\t\t\t<ContextMenu name=\"Список1СтрокаПоискаКонтекстноеМеню\" id=\"7\"/>\n\t\t\t\t<ExtendedTooltip name=\"Список1СтрокаПоискаРасширеннаяПодсказка\" id=\"8\"/>\n\t\t\t</SearchStringAddition>\n\t\t\t<ViewStatusAddition name=\"Список1СостояниеПросмотра\" id=\"9\">\n\t\t\t\t<AdditionSource>\n\t\t\t\t\t<Item>Список1</Item>\n\t\t\t\t\t<Type>ViewStatusRepresentation</Type>\n\t\t\t\t</AdditionSource>\n\t\t\t\t<ContextMenu name=\"Список1СостояниеПросмотраКонтекстноеМеню\" id=\"10\"/>\n\t\t\t\t<ExtendedTooltip name=\"Список1СостояниеПросмотраРасширеннаяПодсказка\" id=\"11\"/>\n\t\t\t</ViewStatusAddition>\n\t\t\t<SearchControlAddition name=\"Список1УправлениеПоиском\" id=\"12\">\n\t\t\t\t<AdditionSource>\n\t\t\t\t\t<Item>Список1</Item>\n\t\t\t\t\t<Type>SearchControl</Type>\n\t\t\t\t</AdditionSource>\n\t\t\t\t<ContextMenu name=\"Список1УправлениеПоискомКонтекстноеМеню\" id=\"13\"/>\n\t\t\t\t<ExtendedTooltip name=\"Список1УправлениеПоискомРасширеннаяПодсказка\" id=\"14\"/>\n\t\t\t</SearchControlAddition>\n\t\t\t<ChildItems>\n\t\t\t\t<LabelField name=\"Список1Ссылка\" id=\"15\">\n\t\t\t\t\t<DataPath>Список1.Ref</DataPath>\n\t\t\t\t\t<ContextMenu name=\"Список1СсылкаКонтекстноеМеню\" id=\"16\"/>\n\t\t\t\t\t<ExtendedTooltip name=\"Список1СсылкаРасширеннаяПодсказка\" id=\"17\"/>\n\t\t\t\t</LabelField>\n\t\t\t\t<LabelField name=\"Список1Наименование\" id=\"18\">\n\t\t\t\t\t<DataPath>Список1.Description</DataPath>\n\t\t\t\t\t<ContextMenu name=\"Список1НаименованиеКонтекстноеМеню\" id=\"19\"/>\n\t\t\t\t\t<ExtendedTooltip name=\"Список1НаименованиеРасширеннаяПодсказка\" id=\"20\"/>\n\t\t\t\t</LabelField>\n\t\t\t</ChildItems>\n\t\t</Table>\n\t</ChildItems>\n",
+      "extra": [
+        {
+          "section": "Attributes",
+          "xml": "\t\t<Attribute name=\"Список1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>cfg:DynamicList</v8:Type>\n\t\t\t</Type>\n\t\t\t<UseAlways>\n\t\t\t\t<Field>Список1.Ref</Field>\n\t\t\t</UseAlways>\n\t\t\t<Settings xsi:type=\"DynamicList\">\n\t\t\t\t<ManualQuery>true</ManualQuery>\n\t\t\t\t<DynamicDataRead>true</DynamicDataRead>\n\t\t\t\t<QueryText>ВЫБРАТЬ\n\tСпр.Ссылка,\n\tСпр.Наименование\nИЗ\n\tСправочник.{owner} КАК Спр</QueryText>\n\t\t\t\t<MainTable>{kind}.{owner}</MainTable>\n\t\t\t\t<ListSettings>\n\t\t\t\t\t<dcsset:filter>\n\t\t\t\t\t\t<dcsset:viewMode>Normal</dcsset:viewMode>\n\t\t\t\t\t\t<dcsset:userSettingID>dfcece9d-5077-440b-b6b3-45a5cb4538eb</dcsset:userSettingID>\n\t\t\t\t\t</dcsset:filter>\n\t\t\t\t\t<dcsset:order>\n\t\t\t\t\t\t<dcsset:viewMode>Normal</dcsset:viewMode>\n\t\t\t\t\t\t<dcsset:userSettingID>88619765-ccb3-46c6-ac52-38e9c992ebd4</dcsset:userSettingID>\n\t\t\t\t\t</dcsset:order>\n\t\t\t\t\t<dcsset:conditionalAppearance>\n\t\t\t\t\t\t<dcsset:viewMode>Normal</dcsset:viewMode>\n\t\t\t\t\t\t<dcsset:userSettingID>b75fecce-942b-4aed-abc9-e6a02e460fb3</dcsset:userSettingID>\n\t\t\t\t\t</dcsset:conditionalAppearance>\n\t\t\t\t\t<dcsset:itemsViewMode>Normal</dcsset:itemsViewMode>\n\t\t\t\t\t<dcsset:itemsUserSettingID>911b6018-f537-43e8-a417-da56b22f9aec</dcsset:itemsUserSettingID>\n\t\t\t\t</ListSettings>\n\t\t\t</Settings>\n\t\t</Attribute>\n"
+        }
+      ]
+    },
+    {
+      "element_kind": "FormAttribute",
+      "property": "FunctionalOptions+View+Edit",
+      "value": "Role+FunctionalOption",
+      "section": "Attributes",
+      "xml": "\t\t<Attribute name=\"РеквизитУправ\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t\t<View>\n\t\t\t\t<xr:Common>false</xr:Common>\n\t\t\t\t<xr:Value name=\"Role.Роль_UpdateDBCfg\">true</xr:Value>\n\t\t\t</View>\n\t\t\t<Edit>\n\t\t\t\t<xr:Common>false</xr:Common>\n\t\t\t\t<xr:Value name=\"Role.Роль_UpdateDBCfg\">true</xr:Value>\n\t\t\t</Edit>\n\t\t\t<FunctionalOptions>\n\t\t\t\t<Item>FunctionalOption.ФункциональнаяОпция_UpdateDBCfg</Item>\n\t\t\t</FunctionalOptions>\n\t\t</Attribute>\n"
+    },
+    {
+      "element_kind": "FormCommand",
+      "property": "FunctionalOptions+Use",
+      "value": "Role+FunctionalOption",
+      "section": "Commands",
+      "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Use>\n\t\t\t\t<xr:Common>false</xr:Common>\n\t\t\t\t<xr:Value name=\"Role.Роль_UpdateDBCfg\">true</xr:Value>\n\t\t\t</Use>\n\t\t\t<Action>Команда1</Action>\n\t\t\t<FunctionalOptions>\n\t\t\t\t<Item>FunctionalOption.ФункциональнаяОпция_UpdateDBCfg</Item>\n\t\t\t</FunctionalOptions>\n\t\t</Command>\n"
+    },
+    {
+      "element_kind": "FormElementAccess",
+      "property": "UserVisible",
+      "value": "Role",
+      "section": "ChildItems",
+      "xml": "\t<ChildItems>\n\t\t<InputField name=\"Поле1\" id=\"2\">\n\t\t\t<DataPath>Реквизит1</DataPath>\n\t\t\t<UserVisible>\n\t\t\t\t<xr:Common>false</xr:Common>\n\t\t\t\t<xr:Value name=\"Role.Роль_UpdateDBCfg\">true</xr:Value>\n\t\t\t</UserVisible>\n\t\t\t<ContextMenu name=\"Поле1КонтекстноеМеню\" id=\"3\"/>\n\t\t\t<ExtendedTooltip name=\"Поле1РасширеннаяПодсказка\" id=\"4\"/>\n\t\t</InputField>\n\t</ChildItems>\n",
+      "extra": [
+        {
+          "section": "Attributes",
+          "xml": "\t\t<Attribute name=\"Реквизит1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t</Attribute>\n"
+        }
+      ]
+    },
+    {
+      "element_kind": "FormChoiceList",
+      "property": "ChoiceList",
+      "value": "DesTimeItems",
+      "section": "ChildItems",
+      "xml": "\t<ChildItems>\n\t\t<InputField name=\"Поле1\" id=\"2\">\n\t\t\t<DataPath>Реквизит1</DataPath>\n\t\t\t<ChoiceList>\n\t\t\t\t<xr:Item>\n\t\t\t\t\t<xr:Presentation/>\n\t\t\t\t\t<xr:CheckState>0</xr:CheckState>\n\t\t\t\t\t<xr:Value xsi:type=\"FormChoiceListDesTimeValue\">\n\t\t\t\t\t\t<Presentation>\n\t\t\t\t\t\t\t<v8:item>\n\t\t\t\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t\t\t\t<v8:content>Первый</v8:content>\n\t\t\t\t\t\t\t</v8:item>\n\t\t\t\t\t\t</Presentation>\n\t\t\t\t\t\t<Value xsi:type=\"xs:string\">val1</Value>\n\t\t\t\t\t</xr:Value>\n\t\t\t\t</xr:Item>\n\t\t\t\t<xr:Item>\n\t\t\t\t\t<xr:Presentation/>\n\t\t\t\t\t<xr:CheckState>0</xr:CheckState>\n\t\t\t\t\t<xr:Value xsi:type=\"FormChoiceListDesTimeValue\">\n\t\t\t\t\t\t<Presentation>\n\t\t\t\t\t\t\t<v8:item>\n\t\t\t\t\t\t\t\t<v8:lang>ru</v8:lang>\n\t\t\t\t\t\t\t\t<v8:content>Второй</v8:content>\n\t\t\t\t\t\t\t</v8:item>\n\t\t\t\t\t\t</Presentation>\n\t\t\t\t\t\t<Value xsi:type=\"xs:string\">val2</Value>\n\t\t\t\t\t</xr:Value>\n\t\t\t\t</xr:Item>\n\t\t\t</ChoiceList>\n\t\t\t<ContextMenu name=\"Поле1КонтекстноеМеню\" id=\"3\"/>\n\t\t\t<ExtendedTooltip name=\"Поле1РасширеннаяПодсказка\" id=\"4\"/>\n\t\t</InputField>\n\t</ChildItems>\n",
+      "extra": [
+        {
+          "section": "Attributes",
+          "xml": "\t\t<Attribute name=\"Реквизит1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t</Attribute>\n"
+        }
+      ]
+    },
+    {
+      "element_kind": "FormAutoCommandBar",
+      "property": "NestedButtons",
+      "value": "Button",
+      "section": "AutoCommandBar",
+      "xml": "\t<AutoCommandBar name=\"ФормаКоманднаяПанель\" id=\"-1\">\n\t\t<ChildItems>\n\t\t\t<Button name=\"КнопкаКоманднаяПанель1\" id=\"2\">\n\t\t\t\t<Type>CommandBarButton</Type>\n\t\t\t\t<CommandName>Form.Command.Команда1</CommandName>\n\t\t\t\t<ExtendedTooltip name=\"КнопкаКоманднаяПанель1РасширеннаяПодсказка\" id=\"3\"/>\n\t\t\t</Button>\n\t\t</ChildItems>\n\t</AutoCommandBar>\n",
+      "extra": [
+        {
+          "section": "Commands",
+          "xml": "\t\t<Command name=\"Команда1\" id=\"1\">\n\t\t\t<Action>Команда1</Action>\n\t\t</Command>\n"
+        }
+      ]
+    },
+    {
+      "element_kind": "FormMultipleValues",
+      "property": "MultipleValueDataPath",
+      "value": "ValueTableColumns",
+      "section": "ChildItems",
+      "xml": "\t<ChildItems>\n\t\t<InputField name=\"ПолеМнож\" id=\"2\">\n\t\t\t<DataPath>Таблица1</DataPath>\n\t\t\t<MultipleValueDataPath>Таблица1.Значение</MultipleValueDataPath>\n\t\t\t<MultipleValuePictureDataPath>Таблица1.Картинка</MultipleValuePictureDataPath>\n\t\t\t<MultipleValuePresentDataPath>Таблица1.Представление</MultipleValuePresentDataPath>\n\t\t\t<ContextMenu name=\"ПолеМножКонтекстноеМеню\" id=\"3\"/>\n\t\t\t<ExtendedTooltip name=\"ПолеМножРасширеннаяПодсказка\" id=\"4\"/>\n\t\t</InputField>\n\t</ChildItems>\n",
+      "extra": [
+        {
+          "section": "Attributes",
+          "xml": "\t\t<Attribute name=\"Таблица1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>v8:ValueTable</v8:Type>\n\t\t\t</Type>\n\t\t\t<Columns>\n\t\t\t\t<Column name=\"Значение\" id=\"1\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t\t\t</v8:StringQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t\t<Column name=\"Картинка\" id=\"2\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:decimal</v8:Type>\n\t\t\t\t\t\t<v8:NumberQualifiers>\n\t\t\t\t\t\t\t<v8:Digits>10</v8:Digits>\n\t\t\t\t\t\t\t<v8:FractionDigits>0</v8:FractionDigits>\n\t\t\t\t\t\t\t<v8:AllowedSign>Any</v8:AllowedSign>\n\t\t\t\t\t\t</v8:NumberQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t\t<Column name=\"Представление\" id=\"3\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t\t\t<v8:Length>50</v8:Length>\n\t\t\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t\t\t</v8:StringQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t</Columns>\n\t\t</Attribute>\n"
+        }
+      ]
     }
   ],
   "path_attributes": {
@@ -267,6 +346,7 @@
     "Таблица1": "\t\t<Attribute name=\"Таблица1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>v8:ValueTable</v8:Type>\n\t\t\t</Type>\n\t\t\t<Columns>\n\t\t\t\t<Column name=\"Колонка1\" id=\"1\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t\t\t<v8:Length>20</v8:Length>\n\t\t\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t\t\t</v8:StringQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t\t<Column name=\"КолонкаЧисло\" id=\"2\">\n\t\t\t\t\t<Type>\n\t\t\t\t\t\t<v8:Type>xs:decimal</v8:Type>\n\t\t\t\t\t\t<v8:NumberQualifiers>\n\t\t\t\t\t\t\t<v8:Digits>10</v8:Digits>\n\t\t\t\t\t\t\t<v8:FractionDigits>0</v8:FractionDigits>\n\t\t\t\t\t\t\t<v8:AllowedSign>Any</v8:AllowedSign>\n\t\t\t\t\t\t</v8:NumberQualifiers>\n\t\t\t\t\t</Type>\n\t\t\t\t</Column>\n\t\t\t</Columns>\n\t\t</Attribute>\n",
     "РезультатОтчета": "\t\t<Attribute name=\"РезультатОтчета\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type xmlns:mxl=\"http://v8.1c.ru/8.2/data/spreadsheet\">mxl:SpreadsheetDocument</v8:Type>\n\t\t\t</Type>\n\t\t</Attribute>\n",
     "ДанныеРасшифровки": "\t\t<Attribute name=\"ДанныеРасшифровки\" id=\"3\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>0</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t</Attribute>\n",
-    "ОформлениеВарианта": "\t\t<Attribute name=\"ОформлениеВарианта\" id=\"4\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>0</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t</Attribute>\n"
+    "ОформлениеВарианта": "\t\t<Attribute name=\"ОформлениеВарианта\" id=\"4\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>xs:string</v8:Type>\n\t\t\t\t<v8:StringQualifiers>\n\t\t\t\t\t<v8:Length>0</v8:Length>\n\t\t\t\t\t<v8:AllowedLength>Variable</v8:AllowedLength>\n\t\t\t\t</v8:StringQualifiers>\n\t\t\t</Type>\n\t\t</Attribute>\n",
+    "СписокЗначений1": "\t\t<Attribute name=\"СписокЗначений1\" id=\"2\">\n\t\t\t<Type>\n\t\t\t\t<v8:Type>v8:ValueListType</v8:Type>\n\t\t\t</Type>\n\t\t</Attribute>\n"
   }
 }

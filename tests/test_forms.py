@@ -22,6 +22,24 @@ class Add(unittest.TestCase):
         self.assertIn("<v8:Type>xs:string</v8:Type>", text)
         self.assertEqual(text.count('<Attribute name="Реквизит1"'), 1)
 
+    def test_ensure_command_idempotent_and_indented(self):
+        base = forms.base("Catalog", "С")
+        once = forms.ensure_command(base, "Команда1")
+        twice = forms.ensure_command(once, "Команда1")
+        self.assertEqual(once, twice)
+        self.assertIn('\n\t\t<Command name="Команда1"', once)
+        self.assertIn("\n\t</Commands>\n", once)
+
+    def test_structural_auto_command_bar_replaces_tag(self):
+        base = forms.base("Catalog", "С")
+        spec = next(
+            item for item in forms.settings()["structural_cases"]
+            if item["element_kind"] == "FormAutoCommandBar")
+        out = forms.apply_structural_case(base, spec, "Catalog", "С")
+        self.assertEqual(out.count("<AutoCommandBar"), 1)
+        self.assertIn('name="КнопкаКоманднаяПанель1"', out)
+        self.assertIn('<Command name="Команда1"', out)
+
     def test_command_block_is_created(self):
         text = forms.add_command(forms.base("Document", "Д"), "Команда1")
         self.assertIn("<Commands>", text)

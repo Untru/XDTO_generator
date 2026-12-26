@@ -218,6 +218,12 @@ def render(kind: str, object_name: str, case: dict,
             data_path = "Таблица1"
         elif case.get("property") == "DataPath":
             data_path = inner
+        elif "." in inner and root_attr in path_attrs:
+            data_path = root_attr
+    if (case.get("element_kind") == "Button"
+            and case.get("property") == "CommandName"
+            and inner and inner.startswith("Form.Command.")):
+        text = forms.ensure_command(text, inner.split(".", 2)[2])
     if case.get("element_kind") == "Form":
         return forms.set_root_property(text, case.get("property"), inner)
     return forms.add_model_element(text, case["element_kind"], case["name"],

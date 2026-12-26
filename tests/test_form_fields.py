@@ -396,7 +396,10 @@ class Cases(unittest.TestCase):
                     root = ET.fromstring(xml.encode("utf-8"))
                     self.assertTrue(root.tag.endswith("Form"))
                     if case["structural"]["section"] == "ChildItems":
-                        self.assertIn("<ChildItems>", xml)
+                        self.assertIn("\n\t<ChildItems>", xml)
+                    elif case["structural"]["section"] == "AutoCommandBar":
+                        self.assertIn("\n\t\t<ChildItems>", xml)
+                        self.assertNotIn("\n\t<ChildItems>", xml)
                     else:
                         self.assertNotIn("<ChildItems>", xml)
         with versioning.use("2.21"):
@@ -449,17 +452,13 @@ class Cases(unittest.TestCase):
         prof = form_model.profile()
         self.assertIn("model_path_values", prof["provenance"])
         self.assertIn("model_skipped_path_properties", prof["provenance"])
-        skipped = prof["model"]["skipped_path_properties"]["InputField"]
-        self.assertEqual(set(skipped), {
-            "MultipleValueDataPath",
-            "MultipleValuePictureDataPath",
-            "MultipleValuePresentDataPath",
-        })
+        skipped = prof["model"]["skipped_path_properties"]
+        self.assertEqual(skipped, {})
 
         with versioning.use("2.21"):
             cat_paths = [c for c in form_fields.specs(owner_kind="Catalog")
                          if c.get("property_type") == "path"]
-            self.assertEqual(len(cat_paths), 46)
+            self.assertEqual(len(cat_paths), 49)
             for case in cat_paths:
                 xml = form_fields.render("Catalog", "Catalog_1", case)
                 ET.fromstring(xml.encode("utf-8"))
@@ -468,6 +467,9 @@ class Cases(unittest.TestCase):
                 if case["element_kind"] == "Table":
                     self.assertIn('<Attribute name="Таблица1"', xml)
                     self.assertIn('<RowFilter xsi:nil="true"/>', xml)
+                elif case["property"].startswith("MultipleValue"):
+                    self.assertIn('<Attribute name="СписокЗначений1"', xml)
+                    self.assertIn('<DataPath>СписокЗначений1</DataPath>', xml)
                 else:
                     self.assertIn('<Attribute name="РеквизитСтрока"', xml)
 
@@ -497,6 +499,57 @@ class Cases(unittest.TestCase):
             cb_xml = form_fields.render("Catalog", "Catalog_1", cb_vis)
             self.assertLess(cb_xml.index("<Visible>false</Visible>"),
                             cb_xml.index("<CheckBoxType>Auto</CheckBoxType>"))
+
+    def test_wave2_structural_cases_and_button_command_name(self):
+        from xgen import versioning
+
+        expected = {
+            "FormDynamicList": ("<ManualQuery>true</ManualQuery>",
+                                "<QueryText>", "<UseAlways>",
+                                "<AutoRefresh>false</AutoRefresh>"),
+            "FormAttribute": ("<View>", "<Edit>", "<FunctionalOptions>"),
+            "FormCommand": ("<Use>", "<FunctionalOptions>"),
+            "FormElementAccess": ("<UserVisible>",
+                                  'name="Role.Роль_UpdateDBCfg"'),
+            "FormChoiceList": ("<ChoiceList>",
+                               'xsi:type="FormChoiceListDesTimeValue"'),
+            "FormAutoCommandBar": ('<AutoCommandBar name="ФормаКоманднаяПанель"',
+                                   "<CommandName>Form.Command.Команда1</CommandName>"),
+            "FormMultipleValues": ("<MultipleValueDataPath>Таблица1.Значение",
+                                   "<MultipleValuePictureDataPath>Таблица1.Картинка",
+                                   "<MultipleValuePresentDataPath>Таблица1.Представление"),
+        }
+        for version in ("2.20", "2.21", "2.22"):
+            with versioning.use(version):
+                for ek, tokens in expected.items():
+                    cases = form_fields.specs(ek)
+                    matched = [
+                        form_fields.render("Catalog", "Catalog_1", c)
+                        for c in cases
+                    ]
+                    self.assertTrue(any(
+                        all(tok in xml for tok in tokens)
+                        for xml in matched), (version, ek, tokens))
+                    for xml in matched:
+                        ET.fromstring(xml.encode("utf-8"))
+
+                btn_cases = [c for c in form_fields.specs("Button")
+                             if c.get("property") == "CommandName"]
+                self.assertEqual(len(btn_cases), 1)
+                btn_xml = form_fields.render("Catalog", "Catalog_1", btn_cases[0])
+                ET.fromstring(btn_xml.encode("utf-8"))
+                self.assertEqual(btn_xml.count("<CommandName>"), 1)
+                self.assertIn(
+                    "<CommandName>Form.Command.Команда1</CommandName>", btn_xml)
+                self.assertIn('\t\t<Command name="Команда1"', btn_xml)
+                self.assertIn("\n\t</Commands>\n", btn_xml)
+                self.assertEqual(form_model.SKIP_NAMES, set())
+
+                # 100% testable check on active model
+                for k in form_model.kinds():
+                    for prop in form_model.properties(k):
+                        self.assertTrue(form_model.is_testable(prop, k),
+                                        (version, k, prop["name"]))
 
     def test_variant_changes_one_property(self):
         cases = form_fields.specs("InputField", limit=2)
